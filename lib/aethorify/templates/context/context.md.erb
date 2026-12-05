@@ -1,0 +1,22 @@
+# Current Sprint Context — <%= app_alias %>
+
+> **Agent hand-off:** Fill **Active Task** from the operator's current sprint or active plan.
+> Do **not** invent product goals. Update tracking checklists before marking work complete.
+
+## 1. Active Task
+
+- **Goal:** _(operator / agent: current objective)_
+- **Status:** _(not started | in progress | blocked | done)_
+- **Active plans:** `plans/active/` _(link the plan file)_
+
+## 2. Progress tracker
+
+_(Agent: add phase checklists for the active plan.)_
+
+## 3. Documentation synchronization
+
+Before marking any task complete:
+
+- [ ] In-code changes align with `doc/architecture.md`
+- [ ] Tracking checklist updated in this file
+- [ ] Phase gate: `lefthook run pre-commit` green (or equivalent rubocop/reek/rspec when unstaged)

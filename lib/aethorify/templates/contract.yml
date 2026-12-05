@@ -1,0 +1,232 @@
+# Contract for `aethorify init` domains (scaffold, ruby, hooks, context, docs, deploy)
+# and Gemfile inserts.
+#
+# Hook file `source` paths are relative to templates/hooks/.
+# Context file `source` paths are relative to templates/context/ (`.erb` rendered).
+# Docs file `source` paths are relative to templates/docs/ (`.erb` rendered; `.tt` copied).
+# Deploy file `source` paths are relative to templates/deploy/ (`.erb` rendered).
+# The production `Dockerfile`, `bin/docker-entrypoint`, `.dockerignore` and `config/database.yml`
+# are the ones Rails generates and are kept as generated; the `ruby` domain only patches the
+# Ruby version in the Dockerfile.
+# Scaffold file `source` paths are relative to templates/scaffold/ (`.erb` rendered).
+# Destination `path` values (and ruby pin/mise/Dockerfile names) are relative
+# to the application checkout. `ruby.mise_source` is relative to templates/.
+---
+hooks:
+  files:
+    - path: lefthook.yml
+      source: lefthook.yml
+      force: convention
+    - path: script/helpers/compose_app.sh
+      source: script/helpers/compose_app.sh
+      force: convention
+      executable: true
+    - path: script/helpers/container_rspec.sh
+      source: script/helpers/container_rspec.sh
+      force: convention
+      executable: true
+    - path: script/helpers/unit_tests.sh
+      source: script/helpers/unit_tests.sh
+      force: convention
+      executable: true
+    - path: spec/support/coverage.rb
+      source: spec/support/coverage.rb.tt
+      force: skip_existing
+    - path: .rubocop.yml
+      source: rubocop.yml
+      force: skip_existing
+    - path: .reek.yml
+      source: reek.yml
+      force: skip_existing
+
+  gems:
+    development:
+      - name: brakeman
+        constraint: "~> 8.0"
+      - name: bundler-audit
+        constraint: "~> 0.9"
+      - name: lefthook
+        constraint: "~> 2.1"
+      - name: reek
+        constraint: "~> 6.5"
+      - name: rubocop
+        constraint: "~> 1.89"
+      - name: rubocop-factory_bot
+        constraint: "~> 2.28"
+      - name: rubocop-performance
+        constraint: "~> 1.26"
+      - name: rubocop-rails
+        constraint: "~> 2.36"
+      - name: rubocop-rake
+        constraint: "~> 0.7"
+      - name: rubocop-rspec
+        constraint: "~> 3.10"
+      - name: rubocop-rspec_rails
+        constraint: "~> 2.32"
+      - name: rubocop-shopify
+        constraint: "~> 3.0"
+      - name: rubocop-thread_safety
+        constraint: "~> 0.7"
+    test:
+      - name: simplecov
+        require: false
+      - name: vcr
+        constraint: "~> 6.3"
+      - name: webmock
+        constraint: "~> 3.25"
+
+ruby:
+  pin: .ruby-version
+  mise: mise.toml
+  mise_source: ruby/mise.toml
+  gemfile: Gemfile
+  dockerfiles:
+    - Dockerfile
+    - Dockerfile.dev
+    - Dockerfile.review
+
+context:
+  files:
+    - path: AGENTS.md
+      source: AGENTS.md.erb
+      force: skip_existing
+    - path: doc/standards.md
+      source: standards.md.erb
+      force: skip_existing
+    - path: doc/architecture.md
+      source: architecture.md.erb
+      force: skip_existing
+    - path: doc/context.md
+      source: context.md.erb
+      force: skip_existing
+    - path: app/operations/application_operation.rb
+      source: operations/application_operation.rb.tt
+      force: skip_existing
+    - path: app/operations/application_organizer.rb
+      source: operations/application_organizer.rb.tt
+      force: skip_existing
+    - path: app/operations/operation_context.rb
+      source: operations/operation_context.rb.tt
+      force: skip_existing
+  gems:
+    default:
+      - name: dry-operation
+        constraint: "~> 1.2"
+
+docs:
+  files:
+    - path: spec/swagger_helper.rb
+      source: swagger_helper.rb.erb
+      force: skip_existing
+    - path: config/initializers/rswag_api.rb
+      source: rswag_api.rb.tt
+      force: skip_existing
+    - path: app/controllers/docs_controller.rb
+      source: docs_controller.rb.tt
+      force: skip_existing
+    - path: spec/controllers/docs_controller_spec.rb
+      source: docs_controller_spec.rb.tt
+      force: skip_existing
+    - path: app/views/docs/index.html.erb
+      source: views/docs/index.html.erb.tt
+      force: skip_existing
+    - path: public/rapidoc/rapidoc-min.js
+      source: public/rapidoc/rapidoc-min.js
+      force: skip_existing
+    - path: swagger/v1/swagger.yaml
+      source: swagger/v1/swagger.yaml.erb
+      force: skip_existing
+    # JSON:API conventions: the base classes of the blueprints and contracts, the controller concern
+    # (included in ApplicationController) and the media type.
+    - path: app/controllers/concerns/json_api.rb
+      source: json_api/json_api.rb.tt
+      force: skip_existing
+    - path: app/blueprints/application_blueprint.rb
+      source: json_api/application_blueprint.rb.tt
+      force: skip_existing
+    - path: app/contracts/application_contract.rb
+      source: json_api/application_contract.rb.tt
+      force: skip_existing
+    - path: config/initializers/json_api.rb
+      source: json_api/json_api_initializer.rb.tt
+      force: skip_existing
+    # The `aethor:endpoint` and `aethor:page` generators (`aethorify g resource`, `entity`, `page` and
+    # `endpoint` run them): the generators follow the gem on `--force`; their templates belong to the app.
+    - path: lib/generators/aethor/endpoint/endpoint_generator.rb
+      source: generators/aethor/endpoint/endpoint_generator.rb.tt
+      force: convention
+    - path: lib/generators/aethor/endpoint/USAGE
+      source: generators/aethor/endpoint/USAGE
+      force: convention
+    - path: lib/generators/aethor/endpoint/templates/blueprint.rb.tt
+      source: generators/aethor/endpoint/templates/blueprint.rb.tt
+      force: skip_existing
+    - path: lib/generators/aethor/endpoint/templates/contract.rb.tt
+      source: generators/aethor/endpoint/templates/contract.rb.tt
+      force: skip_existing
+    - path: lib/generators/aethor/endpoint/templates/operation.rb.tt
+      source: generators/aethor/endpoint/templates/operation.rb.tt
+      force: skip_existing
+    - path: lib/generators/aethor/endpoint/templates/operation_spec.rb.tt
+      source: generators/aethor/endpoint/templates/operation_spec.rb.tt
+      force: skip_existing
+    - path: lib/generators/aethor/endpoint/request_spec_writer.rb
+      source: generators/aethor/endpoint/request_spec_writer.rb.tt
+      force: convention
+    - path: lib/generators/aethor/page/page_generator.rb
+      source: generators/aethor/page/page_generator.rb.tt
+      force: convention
+    - path: lib/generators/aethor/page/USAGE
+      source: generators/aethor/page/USAGE
+      force: convention
+    - path: lib/generators/aethor/page/templates/page_spec.rb.tt
+      source: generators/aethor/page/templates/page_spec.rb.tt
+      force: skip_existing
+  gems:
+    default:
+      - name: rswag-api
+        constraint: "~> 2.17"
+      - name: blueprinter
+        constraint: "~> 1.3"
+      - name: dry-validation
+        constraint: "~> 1.11"
+    development_test:
+      - name: rswag-specs
+        constraint: "~> 2.17"
+
+deploy:
+  files:
+    - path: .github/workflows/verify.yml
+      source: workflows/verify.yml.erb
+      force: skip_existing
+    - path: .github/workflows/image.yml
+      source: workflows/image.yml
+      force: skip_existing
+
+scaffold:
+  files:
+    - path: Dockerfile.dev
+      source: Dockerfile.dev.erb
+      force: skip_existing
+    - path: bin/docker-entrypoint.dev
+      source: bin/docker-entrypoint.dev
+      force: convention
+      executable: true
+    - path: docs/containers.md
+      source: docs/containers.md.erb
+      force: skip_existing
+    - path: spec/spec_helper.rb
+      source: spec/spec_helper.rb.tt
+      force: skip_existing
+    - path: spec/rails_helper.rb
+      source: spec/rails_helper.rb.tt
+      force: skip_existing
+    - path: spec/factory_bot_spec.rb
+      source: spec/factory_bot_spec.rb.tt
+      force: skip_existing
+  gems:
+    development_test:
+      - name: rspec-rails
+        constraint: "~> 8.0"
+      - name: factory_bot_rails
+        constraint: "~> 6.5"

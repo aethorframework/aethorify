@@ -1,0 +1,33 @@
+# Lefthook configuration for security and quality checks
+# https://github.com/evilmartians/lefthook
+#
+# pre-commit -> fast feedback, scoped ONLY to the staged/modified files.
+# pre-push   -> broader guarantees, scoped to the WHOLE project.
+#
+# Gem-scoped (no Rails container helpers).
+# Prefer `bundle exec` so hooks work without a global gem install.
+
+pre-commit:
+  parallel: true
+  commands:
+    rubocop:
+      glob: "**/*.rb"
+      run: bundle exec rubocop {staged_files}
+      stage_fixed: true
+
+    reek:
+      glob: "**/*.rb"
+      run: bundle exec reek {staged_files}
+
+    unit-tests:
+      glob: "**/*.rb"
+      run: bundle exec rspec --fail-fast
+
+pre-push:
+  parallel: false
+  commands:
+    tests:
+      run: bundle exec rspec --fail-fast
+
+    rubocop-security:
+      run: bundle exec rubocop --only ThreadSafety,Security,Performance,Naming,Bundler,Gemspec,Rake

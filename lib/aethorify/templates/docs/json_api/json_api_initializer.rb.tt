@@ -1,0 +1,5 @@
+# frozen_string_literal: true
+
+# Accept JSON:API request bodies (`Content-Type: application/vnd.api+json`) like JSON.
+Mime::Type.register "application/vnd.api+json", :jsonapi
+ActionDispatch::Request.parameter_parsers[:jsonapi] = ActionDispatch::Request.parameter_parsers.fetch(:json)

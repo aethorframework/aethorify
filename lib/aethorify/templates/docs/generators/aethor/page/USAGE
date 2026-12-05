@@ -1,0 +1,9 @@
+Description:
+    Documents the actions of a controller that has no model with an rswag request spec.
+    Run it after `rails g controller` (`aethorify g page` does both).
+
+Example:
+    bin/rails generate aethor:page Health show
+
+    This will create:
+        spec/requests/health_spec.rb

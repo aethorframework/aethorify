@@ -1,0 +1,12 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# Every factory (and trait) in spec/factories must build a valid record: specs take their data from
+# factories, so a broken factory fails here first. `lint` saves each record (inside the example's
+# transaction), because `strategy: :build` would not run the validations. Installed by `aethorify init`.
+RSpec.describe(FactoryBot) do
+  it "creates a valid record from every factory and trait" do
+    expect { described_class.lint(traits: true) }.not_to(raise_error)
+  end
+end

@@ -1,0 +1,22 @@
+Description:
+    Adds the Aethor layer to a resource, for the actions you ask for: a Blueprinter blueprint,
+    Dry::Validation contracts, an rswag request spec, and a controller that renders JSON:API.
+    The model must exist. Use `aethorify g resource`, `entity` or `endpoint` to run it after Rails.
+
+Example:
+    bin/rails generate aethor:endpoint Group name:string --actions index create
+
+    This will create:
+        app/blueprints/group_blueprint.rb
+        app/contracts/create_group_contract.rb
+        spec/requests/groups_spec.rb
+    and add the index and create actions to app/controllers/groups_controller.rb and its route.
+    An existing spec/requests/groups_spec.rb gets the missing operations and schemas; nothing else changes.
+    With --operations it also creates app/operations/groups/{index,create}.rb, and the controller actions call them.
+
+Options:
+    --actions            index show create update destroy (none by default: only the blueprint)
+    --collection         NAME is the plural resource name, as in `aethorify g endpoint post orders`
+    -o, --operations     Write one operation (and its spec) per action in app/operations/<plural>/ and make the
+                         controller call them with render_result (needs app/operations/application_operation.rb)
+    --replace-controller Write the controller from scratch instead of adding the actions to it

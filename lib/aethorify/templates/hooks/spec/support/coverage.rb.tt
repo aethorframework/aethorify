@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+
+# Configures and starts SimpleCov.
+#
+# Must load before application code so SimpleCov sees every require.
+#
+# Threshold modes (env-gated so plain `rspec` still reports coverage for
+# Octocov without failing the run):
+#   COVERAGE=true            -> whole-project thresholds (pre-push / CI).
+#   COVERAGE_FILES=a.rb:b.rb -> per-file thresholds for those paths only
+#                               (pre-commit; PATH_SEPARATOR-delimited).
+#
+# Floors start conservative for a new app. After the first
+# COVERAGE=true suite, ratchet GLOBAL_* just under current coverage.
+# Suggested later targets: global branch 70, per-file line/branch 90/70.
+module SpecCoverage
+  GLOBAL_LINE_MINIMUM = 0
+  GLOBAL_BRANCH_MINIMUM = 0
+  PER_FILE_LINE_MINIMUM = 90
+  PER_FILE_BRANCH_MINIMUM = 50
+
+  module_function
+
+  # @return [void]
+  def start!
+    require "simplecov"
+    configure!
+  end
+
+  # @return [Boolean]
+  def enforce_thresholds?
+    global? || scoped_files.any?
+  end
+
+  # @return [Boolean]
+  def global?
+    ENV["COVERAGE"] == "true"
+  end
+
+  # @return [Array<String>] relative paths from COVERAGE_FILES
+  def scoped_files
+    ENV.fetch("COVERAGE_FILES", "").split(File::PATH_SEPARATOR).reject(&:empty?)
+  end
+
+  # @return [void]
+  def configure!
+    files = scoped_files
+
+    SimpleCov.start do
+      if files.any?
+        SpecCoverage.apply_per_file!(self, files)
+      elsif SpecCoverage.global?
+        SpecCoverage.apply_global!(self)
+      end
+    end
+  end
+
+  # @param simplecov [SimpleCov::Configuration]
+  # @param files [Array<String>]
+  # @return [void]
+  def apply_per_file!(simplecov, files)
+    scope_to_files!(simplecov, files)
+    simplecov.coverage(:line) { minimum_per_file(PER_FILE_LINE_MINIMUM) }
+    simplecov.coverage(:branch) { minimum_per_file(PER_FILE_BRANCH_MINIMUM) }
+  end
+
+  # @param simplecov [SimpleCov::Configuration]
+  # @param files [Array<String>]
+  # @return [void]
+  def scope_to_files!(simplecov, files)
+    targets = files.map { |path| File.join(SimpleCov.root, path) }
+    simplecov.skip { |source_file| targets.none?(source_file.filename) }
+  end
+
+  # @param simplecov [SimpleCov::Configuration]
+  # @return [void]
+  def apply_global!(simplecov)
+    simplecov.coverage(:line, minimum: GLOBAL_LINE_MINIMUM)
+    simplecov.coverage(:branch, minimum: GLOBAL_BRANCH_MINIMUM)
+  end
+end

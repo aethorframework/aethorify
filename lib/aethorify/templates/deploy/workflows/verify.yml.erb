@@ -1,0 +1,75 @@
+# L0 verify (the `deploy` domain of `aethorify init`). skip_existing once created.
+<% if security -%>
+# Lint/security + RSpec. Does not include Octocov or product env vars.
+<% else -%>
+# Lint + RSpec. Brakeman and bundler-audit already run in another workflow (the one Rails generates).
+<% end -%>
+
+name: Verify
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  lint:
+    name: <%= security ? "Lint and Security" : "Lint" %>
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install Ruby and gems
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version-file: .ruby-version
+          bundler-cache: true
+<% if security -%>
+      - name: Security audit application code
+        run: bundle exec brakeman -q -w2
+<% end -%>
+      - name: Lint Ruby files
+        run: bundle exec rubocop --parallel
+      - name: Smell Ruby files
+        run: bundle exec reek .
+<% if security -%>
+      - name: Audit gems
+        run: bundle exec bundle-audit check --update
+<% end -%>
+
+  test:
+    name: Tests and Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        ports:
+          - "5432:5432"
+        env:
+          POSTGRES_DB: rails_test
+          POSTGRES_USER: rails
+          POSTGRES_PASSWORD: password
+        options: >-
+          --health-cmd "pg_isready -U rails -d rails_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://rails:password@localhost:5432/rails_test
+      RAILS_ENV: test
+      COVERAGE: "true"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Install Ruby and gems
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version-file: .ruby-version
+          bundler-cache: true
+      - name: Set up database schema
+        run: bin/rails db:schema:load
+      - name: Run tests
+        run: bundle exec rspec

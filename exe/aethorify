@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# From a checkout, resolve gems with the checkout's own Gemfile. An installed gem has no
+# Gemfile next to it, so it must not load the Gemfile of the app it runs in.
+checkout_gemfile = File.expand_path("../Gemfile", __dir__)
+if File.file?(checkout_gemfile)
+  ENV["BUNDLE_GEMFILE"] ||= checkout_gemfile
+  require "bundler/setup"
+end
+
+require "aethorify"
+
+exit Aethorify::CLI.run(ARGV)

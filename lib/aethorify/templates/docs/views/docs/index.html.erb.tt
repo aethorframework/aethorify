@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API docs</title>
+  <script type="module" src="/rapidoc/rapidoc-min.js"></script>
+</head>
+<body>
+  <rapi-doc spec-url="/api-docs/v1/swagger.yaml" render-style="read" show-header="false"></rapi-doc>
+</body>
+</html>

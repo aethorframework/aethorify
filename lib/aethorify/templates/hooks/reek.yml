@@ -1,0 +1,42 @@
+# Reek configuration — intentional detector policy only (no smell silencers).
+# IrresponsibleModule is enabled (default): every class/module needs a descriptive comment.
+---
+detectors:
+  LongParameterList:
+    max_params: 4
+  TooManyConstants:
+    max_constants: 6
+  TooManyStatements:
+    # `initialize` is excluded by Reek's own defaults.
+    exclude:
+      - initialize
+    max_statements: 5
+  UncommunicativeMethodName:
+    accept:
+      - "/base64$/"
+  UncommunicativeModuleName:
+    # Allow version modules (V1, V40, …). Default also rejects `/[0-9]$/`.
+    reject:
+      - "/^.$/"
+  UncommunicativeVariableName:
+    accept:
+      - "/base64$/"
+      - e
+      - g
+      - i
+  UnusedPrivateMethod:
+    enabled: true
+  UtilityFunction:
+    public_methods_only: true
+# Directories and files below will not be scanned at all.
+# `vendor/bundle/` is where ruby/setup-ruby bundler-cache installs gems in CI;
+# without it, `reek .` walks the entire gem tree.
+exclude_paths:
+  - db/
+  - vendor/bundle/
+  - tmp/
+  - log/
+  - coverage/
+  - node_modules/
+  # The Aethor generators that `aethorify init` installs: tooling, not app logic.
+  - lib/generators/

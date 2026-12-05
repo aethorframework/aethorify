@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+require_relative "process_runner"
+
+module Aethorify
+  # Runs the external tools of a command: it streams what they print with `--verbose`, and
+  # otherwise keeps their output unless they fail.
+  class ToolRunner
+    # @param io [IO] where the output of a failed tool goes
+    # @param output [Symbol] +:stream+ to show what the tools print, +:quiet+ to keep it
+    def initialize(io: $stdout, output: :quiet)
+      @io = io
+      @output = output
+    end
+
+    # @return [Boolean] whether the tool succeeded
+    def run(*command, chdir: nil)
+      return ProcessRunner.stream(*command, chdir: chdir) == true if @output == :stream
+
+      result = ProcessRunner.capture(*command, chdir: chdir)
+      success = result.success
+      @io.puts(result.failure_detail) unless success
+      success
+    end
+
+    # @return [Array<String>] +flags+ when the tools run quietly, no flags otherwise
+    def quiet(*flags)
+      @output == :stream ? [] : flags
+    end
+  end
+end

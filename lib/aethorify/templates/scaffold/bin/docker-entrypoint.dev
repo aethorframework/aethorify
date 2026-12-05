@@ -1,0 +1,23 @@
+#!/bin/bash -e
+# Local Compose entrypoint (Dockerfile.dev).
+# Production uses bin/docker-entrypoint with Thruster — keep them separate.
+#
+# When CMD launches the Rails server, prepare the DB first (idempotent).
+# Requires DATABASE_URL on the platform network (see docs/containers.md).
+
+if [ -z "${LD_PRELOAD+x}" ]; then
+  LD_PRELOAD=$(find /usr/lib -name libjemalloc.so.2 -print -quit)
+  export LD_PRELOAD
+fi
+
+bundle check >/dev/null 2>&1 || bundle install
+
+for arg in "$@"; do
+  if [ "$arg" = "server" ]; then
+    rm -f tmp/pids/server.pid
+    ./bin/rails db:prepare
+    break
+  fi
+done
+
+exec "${@}"
