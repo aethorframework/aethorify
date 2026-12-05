@@ -1,0 +1,29 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/aethorify/release"
+
+if ARGV.include?("-h") || ARGV.include?("--help")
+  warn <<~USAGE
+    Usage: bin/release
+
+    Tags the current VERSION (latest bump) as annotated vX.Y.Z and pushes
+    origin/main + the tag (triggers .github/workflows/release.yml).
+
+    Requires: branch main, clean worktree, tag not already present.
+
+    Typical flows:
+      bin/bump patch && git commit … && bin/release
+      bin/bump patch --release          # bump, commit, then bin/release
+  USAGE
+  exit 0
+end
+
+begin
+  result = Aethorify::Release.call(root: File.expand_path("..", __dir__))
+rescue Aethorify::Release::Error => e
+  warn "error  #{e.message}"
+  exit 1
+end
+
+puts "Released #{result[:tag]} (VERSION #{result[:version]}; tagged and pushed to origin)"

@@ -1,0 +1,47 @@
+# Lefthook configuration for security and quality checks
+# https://github.com/evilmartians/lefthook
+#
+# pre-commit -> fast feedback, scoped ONLY to the staged/modified files.
+# pre-push   -> broader guarantees, scoped to the WHOLE project.
+#
+# Commands assume the project toolchain is already on PATH (e.g. via
+# `mise activate`). Keep this file tool-manager agnostic.
+
+pre-commit:
+  parallel: true
+  commands:
+    rubocop:
+      glob: "**/*.rb"
+      run: rubocop {staged_files}
+      stage_fixed: true
+
+    reek:
+      glob: "**/*.rb"
+      run: reek {staged_files}
+
+    unit-tests:
+      # See script/helpers/unit_tests.sh (new-file specs, targeted rspec, per-file coverage).
+      glob: "**/*.rb"
+      run: bash script/helpers/unit_tests.sh {staged_files}
+
+pre-push:
+  parallel: false
+  commands:
+    tests:
+      # Full suite in the Compose app service (DATABASE_URL on the Compose network).
+      # See script/helpers/container_rspec.sh. --fail-fast surfaces breakage early.
+      run: COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast
+
+    brakeman:
+      run: bundle exec brakeman -q -w2
+
+    rubocop-security:
+      run: rubocop --only ThreadSafety,Security,Performance,Naming,Bundler,Gemspec,Rake
+
+    reek:
+      # Explicit path required: bare `reek` reads STDIN when not a TTY
+      # (e.g. CI / non-interactive lefthook), so smells never surface.
+      run: reek .
+
+    bundler-audit:
+      run: bundle-audit check --update

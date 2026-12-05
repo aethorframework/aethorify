@@ -1,0 +1,10 @@
+# frozen_string_literal: true
+
+# Renders <%= plural_name.tr("_", " ") %> as JSON:API resource objects of type `<%= resource_type %>`.
+class <%= class_name %>Blueprint < ApplicationBlueprint
+  identifier :id
+<% if columns.any? -%>
+
+  fields <%= columns.map { |column| ":#{column}" }.join(", ") %>
+<% end -%>
+end

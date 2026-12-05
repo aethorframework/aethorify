@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+# Base of every contract. A contract validates the JSON:API body of one request
+# (see `app/contracts/`), with Dry::Validation.
+class ApplicationContract < Dry::Validation::Contract
+end
+
+# `result.to_monad` turns a validation result into Success or Failure; `ApplicationOperation#validate` uses it.
+Dry::Validation.load_extensions(:monads)

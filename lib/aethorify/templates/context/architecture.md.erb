@@ -1,0 +1,55 @@
+# System Architecture — <%= app_alias %> (<%= workspace_name %>)
+
+> **Agent hand-off:** Explore this checkout (`app/`, `config/`, `lib/`, `spec/`, …) and
+> replace this skeleton with the real directory map and layer boundaries. This is a Rails
+> API microservice.
+
+## 1. Directory tree (skeleton)
+
+```
+app/
+  controllers/       # ActionController::API; thin actions
+  controllers/concerns/
+  models/
+  operations/        # dry-operation orchestration (#call entry points); organizers for multi-step flows
+  blueprints/        # Blueprinter blueprints (when HTTP API phase)
+  contracts/         # Dry::Validation contracts, one per write action
+  jobs/              # Active Job / Sidekiq workers (when §7.1 applies)
+config/
+  routes/v1.rb       # Versioned HTTP surface (when HTTP API phase)
+db/
+lib/                 # Autoloaded library code (e.g. discovery.rb)
+spec/
+  requests/v1/       # Request specs for HTTP endpoints
+  operations/
+  models/
+docs/                # Operator docs (e.g. containers.md)
+plans/               # Active and archived implementation plans
+swagger/v1/          # OpenAPI artifacts (when HTTP API phase)
+```
+
+See `doc/standards.md` for phase gates — do not scaffold HTTP layers until routes exist.
+
+## 2. Request flow (HTTP API phase)
+
+```
+HTTP request
+  → V1::*Controller (params, auth concerns)
+  → app/operations/* (#call, step chain, Success or Failure)
+  → models / external gateways
+  → <Model>Blueprint.render (or an error payload)
+```
+
+Unhandled exceptions: `ApplicationController` + the `JsonApi` concern (`rescue_from` fallback, JSON:API errors).
+
+## 3. Workspace integration
+
+- **Postgres:** prefer `DATABASE_URL` on the `<%= workspace_name %>` Docker network when running under Compose.
+- **Container contract:** see `docs/containers.md`.
+- **Re-applying conventions:** run `aethorify init --force` (re-runs every domain). It manages the
+  quality hooks, Ruby pin, agent docs, API docs (RSwag JSON + RapiDoc on `/`) and CI (L0 verify + L1 GHCR).
+
+## 4. Boundaries
+
+_(Agent: document domain aggregates, event schemas, Sidekiq queues, and RabbitMQ exchanges
+after exploration. Update when introducing new top-level directories.)_

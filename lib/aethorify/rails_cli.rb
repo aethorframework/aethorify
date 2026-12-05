@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+require "rbconfig"
+require_relative "process_runner"
+
+module Aethorify
+  # Finds and runs the `rails` command-line tool of the Rails installed with RubyGems.
+  class RailsCli
+    GEM_NAME = "railties"
+
+    # Both scripts run in a fresh Ruby outside the current bundle, so the answer does not depend
+    # on the Gemfile of the directory `aethorify` was started from.
+    INSTALLED = %(exit(Gem::Specification.find_all_by_name("#{GEM_NAME}").any? ? 0 : 1)).freeze
+    LOAD_RAILS = [RbConfig.ruby, "-e", %(load Gem.bin_path("#{GEM_NAME}", "rails"))].freeze
+
+    # Installs Rails without its documentation.
+    INSTALL = %w[gem install rails --no-document].freeze
+
+    # @param runner [#capture, #stream] runs the commands
+    def initialize(runner: ProcessRunner)
+      @runner = runner
+    end
+
+    # @return [Boolean]
+    def installed?
+      @runner.capture(RbConfig.ruby, "-e", INSTALLED).success
+    end
+
+    # @param flags [Array<String>] long options such as `--skip-kamal` or `--database=postgresql`
+    # @return [Array<String>] the flags `rails new` does not know in the installed version
+    def unsupported(flags)
+      help = @runner.capture(*LOAD_RAILS, "new", "--help").stdout
+      flags.reject { |flag| help.include?(flag.split("=").first) }
+    end
+
+    # Runs `rails new NAME ARGS` in +chdir+, streaming its output.
+    #
+    # @return [Boolean]
+    def new_app(name, args, chdir:)
+      @runner.stream(*LOAD_RAILS, "new", name, *args, chdir: chdir) == true
+    end
+  end
+end

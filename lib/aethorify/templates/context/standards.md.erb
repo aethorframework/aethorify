@@ -1,0 +1,361 @@
+# Development & Quality Standards — <%= app_alias %>
+
+Internal engineering regulation for this Rails API microservice (workspace **<%= workspace_name %>**).
+Agents **MUST** follow these rules before creating, refactoring, or testing code.
+**MUST NOT** paste unrelated platform CLI rules or expand this file beyond operator extensions (§9).
+
+---
+
+## Application phases (what to apply when)
+
+| Phase | Signals in this checkout | Standards to apply |
+|-------|--------------------------|-------------------|
+| **Infrastructure** | Health route only (`/up`); no domain API | §1–§5, §8; domain models/lib only when required |
+| **Domain** | ActiveRecord models; `config/routes/v1.rb` empty or absent | Above + model/lib specs; **do not** add HTTP layers prematurely |
+| **HTTP API** | Versioned routes under `config/routes/v1.rb` | Above + **§6–§7** in full |
+
+> **Agent rule:** Apply **§6–§7 only** when adding or changing HTTP endpoints, serializers, or
+> OpenAPI. Do not scaffold controllers, request specs, or job/messaging infrastructure until
+> the phase requires it.
+
+---
+
+## 1. Workspace tooling contract
+
+Enforced via `aethorify init` and shared templates:
+
+| Concern | Command / artifact |
+|---------|-------------------|
+| Ruby pin | `.ruby-version` is the sole MRI source (`aethorify init` only rewrites pins that read it) |
+| Quality hooks | `aethorify init` → `lefthook.yml`, RuboCop/Reek, `script/helpers/*` |
+| Containers | `docs/containers.md` → `Dockerfile.dev`, `DATABASE_URL` on network `<%= workspace_name %>` |
+| Agent bootstrap | `aethorify init` → `AGENTS.md`, `doc/*` |
+| CI / image | `aethorify init` → `.github/workflows/verify.yml` + `image.yml` |
+| Contract SoT | `templates/contract.yml` in the `aethorify` gem |
+
+### 1.1 Platform defaults
+
+- **`config.api_only = true`** — API microservice; no server-rendered HTML unless explicitly added.
+- **Default locale `es-MX`** unless the operator documents otherwise.
+- **Versioned HTTP surface:** `namespace :v1` in routes; request specs under `spec/requests/v1/`.
+- **Service discovery:** when enabled, `lib/discovery.rb` + Consul env vars; register via project bins.
+- **Continuous integration:** GitHub Actions runs **Brakeman** and the full test suite (see §5.3).
+- **RSpec layout:** Example Layout Density (see the RSpec section of `AGENTS.md`).
+
+---
+
+## 2. Scripting and automation
+
+| Location | Requirement |
+|----------|-------------|
+| **`script/helpers/*.sh`** | `set -euo pipefail` + header: **Purpose**, **Preconditions**, **Arguments** (and **Env** if needed). Installed/managed via `aethorify init`. |
+| **Other `script/**/*.sh`** | Same bash contract when added. |
+| **`bin/*` (bash)** | `set -e` minimum; **`set -euo pipefail`** for non-trivial scripts. |
+| **`bin/*` (Ruby)** | Rails conventions; `# frozen_string_literal: true`; RuboCop-clean. |
+
+Test helper preconditions: Docker engine up, Compose app service running (`docker compose up -d`), `DATABASE_URL`
+on network `<%= workspace_name %>`. Do not document Redis, message brokers, or cloud keys until the Gemfile and
+deployment contract require them.
+
+`bin/docker-entrypoint.dev` follows the container boot contract; it is not required to duplicate
+the full helper header unless you are intentionally aligning it.
+
+---
+
+## 3. RuboCop, Reek, Brakeman, and refactor policy
+
+### 3.1 Agent obligation
+
+**Do not silence; adjust repository configuration or refactor.** Fix offenses and smells first.
+Inline `# rubocop:disable` or `# :reek:` only with a one-line rationale when a global rule would
+be overly broad. Remove bare silences when touching legacy files.
+
+### 3.2 RuboCop
+
+- Base: **`rubocop-shopify`** via `inherit_gem` in `.rubocop.yml` (from `aethorify init`).
+- Plugins: factory_bot, performance, rails, rake, rspec, rspec_rails, thread_safety.
+- Local hooks use `rubocop` on `PATH` (mise); `bundle exec rubocop <file>` is equivalent.
+
+### 3.3 Reek
+
+- Policy in **`.reek.yml`** (detector thresholds; `exclude_paths` minimum:
+  `db/`, `vendor/bundle/`, `tmp/`, `log/`, `coverage/`, `node_modules/` —
+  `vendor/bundle/` is required so CI `reek .` does not scan gems installed by
+  `ruby/setup-ruby` bundler-cache).
+- **`IrresponsibleModule` is enabled.** Every new or modified class/module **MUST** have a
+  descriptive comment immediately above the declaration explaining its role.
+- Domain-specific exclusions (e.g. Rails callbacks referenced only by symbol) belong in `.reek.yml`
+  with a comment — not inline silences.
+- Pre-push runs **`reek .`** (explicit path). Never use bare `reek` in hooks (non-TTY reads STDIN).
+
+### 3.4 Brakeman
+
+- **Brakeman runs in CI** (`.github/workflows/verify.yml`, seeded by `aethorify init`) on every push/PR to main.
+- **Brakeman runs locally** on **pre-push** via `lefthook.yml` (`bundle exec brakeman -q -w2`).
+- Resolve warnings or document intentional false positives in operator extensions (§9) — do not
+  disable Brakeman globally without operator approval.
+
+---
+
+## 4. Testing (RSpec)
+
+### 4.1 Execution
+
+1. **Targeted:** only the spec for the changed file:
+   ```bash
+   bundle exec rspec spec/path/to/modified_file_spec.rb --fail-fast
+   ```
+2. **In-container (local / lefthook):** `script/helpers/container_rspec.sh` — specs use Compose
+   `DATABASE_URL`, not the host Postgres socket.
+3. **Coverage (`spec/support/coverage.rb`):**
+   - **`COVERAGE_FILES=app/a.rb:app/b.rb`** — pre-commit via `unit_tests.sh`; per-file floors (default line 90% / branch 50%; ratchet in file).
+   - **`COVERAGE=true`** — pre-push full suite; global floors (ratchet in file).
+4. **Spec companion rule:** `script/helpers/unit_tests.sh` rejects new `app/**/*.rb` without a
+   matching `spec/**/*_spec.rb` (exempt: `application_record`, `application_job`, `application_mailer`).
+
+### 4.2 Layout (HTTP and domain)
+
+| Kind | Path | Rule |
+|------|------|------|
+| **Request specs** | `spec/requests/v1/...` | **Required** for every HTTP endpoint — full stack (routing, params, status, JSON body). |
+| **Controller specs** | `spec/controllers/...` | **Discouraged.** Allowed only for isolated concern tests without a real route; document why. |
+| **Model specs** | `spec/models/...` | Required for model behavior before or alongside API work. |
+| **Operation specs** | `spec/operations/...` | **Required** for every operation; one example per `Success` and `Failure` branch. |
+| **Lib specs** | `spec/lib/...` | May use `spec_helper` only when Rails boot is unnecessary. |
+
+**Test data comes from FactoryBot (mandatory).** Every record a spec needs is built from a factory in
+`spec/factories/` (`build`, `build_stubbed`, `create`, `attributes_for`); never from fixtures, and
+never with `Model.create` / `Model.new` in a spec. Prefer `build` / `build_stubbed` over `create`
+unless persistence or DB constraints are under test. `spec/factory_bot_spec.rb` lints every factory
+and trait, so a factory that does not build a valid record fails the suite.
+
+Operations generated with `aethorify g ... -o` come with a spec per action in `spec/operations/`.
+They cover the generated behavior only: extend them with each branch of the logic you add.
+
+### 4.3 External boundaries
+
+- **HTTP:** WebMock or VCR — no real outbound calls.
+- **VCR:** `spec/support/vcr.rb`; opt in with `:vcr` metadata (default off).
+- **Time:** `travel_to` / Timecop for expirations and timestamps.
+- **Jobs (when present):** `ActiveJob::TestHelper` / Sidekiq test helpers — see §7.1.
+
+---
+
+## 5. Lefthook and CI parity
+
+Installed via `aethorify init`. After hook or Gemfile changes: `bundle install` and `lefthook install -f`.
+
+### 5.1 Pre-commit (staged `**/*.rb`, parallel)
+
+| Command | Role |
+|---------|------|
+| `rubocop {staged_files}` | lint + `stage_fixed` |
+| `reek {staged_files}` | smells on staged paths |
+| `bash script/helpers/unit_tests.sh {staged_files}` | targeted in-container rspec + `COVERAGE_FILES` |
+
+### 5.2 Pre-push (whole project, serial)
+
+| Command | Role |
+|---------|------|
+| `COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast` | full suite in-container |
+| `bundle exec brakeman -q -w2` | security scan (matches CI) |
+| `rubocop --only ThreadSafety,Security,Performance,Naming,Bundler,Gemspec,Rake` | security cops |
+| `reek .` | whole-tree smells |
+| `bundle-audit check --update` | gem audit |
+
+Before marking Ruby work complete (stack up for test hooks):
+
+```bash
+lefthook run pre-commit
+lefthook run pre-push   # before push or when validating the full suite
+```
+
+### 5.3 CI (GitHub Actions)
+
+Seed with **`aethorify init`** (**skip_existing**). Managed workflow names:
+
+| Workflow | Purpose |
+|----------|---------|
+| **`verify.yml`** | L0: Brakeman, RuboCop, Reek, bundler-audit, RSpec (`COVERAGE=true`, Postgres 17) |
+| **`image.yml`** | L1: production `Dockerfile` build; GHCR push on `main` (`RUBY_VERSION` from `.ruby-version`) |
+
+Do **not** deploy from this verb (deploying to a runtime platform is L2, deferred). Living
+Octocov / `code_analysis.yml` / `test_suite_analysis.*` files stay operator-owned
+(§9); committing both L0 files double-runs tests.
+
+Local hooks optimize for **fast staged feedback**; CI provides the **authoritative merge gate**.
+Both must pass before merge. When local and CI differ (e.g. in-container vs service Postgres in CI),
+treat **CI as the merge gate** and use pre-push to approximate it; document operator-specific
+overrides in §9.
+
+---
+
+## 6. HTTP API architecture (Phase: HTTP API)
+
+Apply when `config/routes/v1.rb` exposes domain endpoints.
+
+### 6.1 Controllers (`ActionController::API`)
+
+- No business logic, raw SQL, or outbound HTTP in controllers.
+- Actions delegate to **`app/operations/`** and render with explicit HTTP status codes.
+- **No action-level `begin/rescue`.**
+- **`ApplicationController` MUST include `JsonApi`** (`app/controllers/concerns/json_api.rb`, installed
+  by `aethorify init`). It renders JSON:API documents and errors, and rescues `RecordNotFound` (404),
+  `RecordInvalid` (422), `ParameterMissing` (400) and, outside tests, any `StandardError` (500), so
+  failures not caught by an operation still return JSON:API-shaped error payloads. Expected failures
+  are `Failure` values of the operation, which `render_result` and `render_failure` map to 404 and 422.
+- Auth, deserialization, and shared before-actions live in **`app/controllers/concerns/`**.
+
+### 6.2 Operations — dry-operation (mandatory)
+
+All business orchestration **MUST** use [**dry-operation**](https://hanakai.org/learn/dry/dry-operation/):
+
+1. **`gem "dry-operation", "~> 1.2"`** in the Gemfile (installed by `aethorify init`).
+2. Operations live in **`app/operations/`** and inherit from **`ApplicationOperation`**.
+3. Operation pattern:
+   - Single public entry: **`#call`**. Every unit of work is a private method that returns
+     `Success(value)` or `Failure(reason)`, and `#call` chains them with **`step`**.
+   - **`#call` returns `Success(value)` or the first `Failure`.** It never raises for an expected failure.
+   - Writes to more than one record run inside **`transaction do ... end`**, which rolls back when a step fails.
+   - Call another operation with **`step(Other.new.call(...))`**. Without `step`, its `Failure` is lost
+     and its writes are not rolled back when it runs inside a transaction.
+   - Failures that controllers render: **`Failure(:not_found)`** (404) and **`Failure([:invalid, errors])`** (422).
+     `ApplicationOperation` provides `validate(contract, input)` and `find_record(model, id)`.
+   - Controllers call `render_result(Operation.new.call(...), Blueprint)`. For other responses, match the
+     result with `case ... in Success(value)` / `in Failure(...)`.
+   - `transaction(requires_new: true)` is not fully supported by dry-operation. Do not rely on a savepoint.
+   - `aethorify g resource|entity|endpoint ... -o` writes one operation and one spec per action. They are
+     starting points: Reek flags an operation that only wraps one model call (`UtilityFunction` on
+     `Index#call`) until it holds real logic. If it never will, keep that action in the controller.
+
+#### 6.2.1 Organizers (alternative for large operations)
+
+When one operation grows into a long `#call` with several independent stages, split it into small
+operations and compose them with **`ApplicationOrganizer`** (`app/operations/application_organizer.rb`,
+installed by `aethorify init`; no generator writes organizers):
+
+```ruby
+class Members::Enroll < ApplicationOrganizer
+  expects :input
+  promises :member, :seat
+
+  steps Members::ValidateEnrollment, Members::Persist, Members::ReserveSeat
+end
+
+class Members::Persist < ApplicationOperation
+  expects :attributes
+  promises :member
+
+  def call(context)
+    { member: Member.create!(context.attributes) }
+  end
+end
+```
+
+- Steps run in order inside **one transaction**. The first `Failure` stops the flow and rolls back
+  every write of the flow, including those of a nested organizer used as a step.
+- Each step receives an immutable **`OperationContext`** (`context.member`, `context[:member]`) and
+  returns a Hash with the keys it `promises`. The organizer returns `Success(OperationContext)`;
+  controllers render one value with `render_result result.fmap(&:member), MemberBlueprint`.
+- **`expects` / `promises`** are checked before any step runs (`check_keys`) and after each step.
+  A broken declaration raises `ApplicationOrganizer::ContractError`: a programming error, not a
+  `Failure`. Add `expect { Members::Enroll.check_keys }.not_to raise_error` to the organizer spec.
+- Context keys cannot be named like a method of `OperationContext` (`keys`, `merge`, `to_h`, ...).
+- Use an organizer for **three or more** stages that read well on their own; otherwise keep one
+  operation with `step` calls in `#call`. Steps that call external systems are not undone by the
+  rollback: compensate them explicitly.
+
+Do **not** introduce parallel Result-object gems or an `app/interactors/` layer unless the
+operator documents an exception in §9.
+
+### 6.3 Validation and JSON serialization (mandatory for HTTP MS)
+
+- **Format:** [JSON:API](https://jsonapi.org/format/), media type `application/vnd.api+json`.
+  Resource objects are `{ "id", "type", "attributes" }` inside `{ "data": ... }`; errors are
+  `{ "errors": [{ "status", "title", "detail", "source": { "pointer" } }] }`.
+- **Inbound:** one **`Dry::Validation`** contract per write action in **`app/contracts/`**
+  (`CreateGroupContract`, `UpdateGroupContract`, both `< ApplicationContract`), validating the JSON:API
+  body. Controllers call `validated_attributes(CreateGroupContract)`, which renders a 422 with one
+  error per failed rule. Never parse `params[:data]` by hand in a controller.
+- **Outbound:** **Blueprinter** + **`app/blueprints/`** (`GroupBlueprint < ApplicationBlueprint`).
+  `ApplicationBlueprint` turns each record into a JSON:API resource object. Controllers use
+  `render_jsonapi GroupBlueprint, record`. Expose fields explicitly; never render a model directly.
+- **Generators:** `aethorify g` runs Rails' generator and then the Aethor layer
+  (`lib/generators/aethor/`): **`resource`** (Rails `scaffold`: the five CRUD actions), **`entity`**
+  (Rails `resource`: model and blueprint, plus the actions in `--actions`), **`page`** (Rails
+  `controller`) and **`endpoint VERB PATH`** (one action of an existing model, e.g. `post orders`).
+  Each writes the blueprint, the contracts, the rswag spec and the controller code. With **`-o`**
+  (`--operations`) it also writes one operation per action in `app/operations/` and the controller
+  calls them (§6.2).
+- Do **not** override `#as_json` / `#to_json` on models for API responses.
+- Eager-load associations before serialization to avoid N+1 queries.
+- Optional supporting layers (`app/decorators/`, `app/builders/`, `app/lib/`) require documentation
+  in `doc/architecture.md` when introduced.
+
+### 6.4 OpenAPI (mandatory for HTTP MS)
+
+Every microservice with versioned HTTP endpoints **MUST** maintain machine-readable OpenAPI:
+
+- Gems: **`rswag-specs`** (`:development, :test`) and **`rswag-api`** (default group so JSON
+  loads in production). Seed with **`aethorify init`**. Do **not** add **`rswag-ui`** as the
+  human home.
+- **Request specs are the source of truth** — annotate with rswag (`path`, `parameter`, `response`)
+  and run **`rails rswag:specs:swaggerize`** so **`swagger/v1/swagger.yaml`** stays current.
+  `aethorify g resource` generates the spec; adjust its schemas and responses as the endpoint grows.
+- **JSON** is served at **`/api-docs/v1/swagger.yaml`** (`Rswag::Api`).
+- **Human UI** is **RapiDoc** on **`/`**, env-gated:
+  - **development:** public UI + JSON
+  - **staging:** UI HTTP basic auth (`DOCS_BASIC_AUTH_USER` / `DOCS_BASIC_AUTH_PASSWORD`);
+    missing creds → **404** the UI (fail closed). JSON stays unauthenticated.
+  - **production:** no public UI (**404**); OpenAPI JSON remains reachable for aggregation.
+- New or changed endpoints **MUST** ship with updated OpenAPI in the same change set.
+
+### 6.5 Models
+
+- Validations, associations, encryption, and persistence-scoped logic.
+- Extract orchestration beyond ~10 lines or multiple aggregates to operations.
+- Mirror important validations with DB constraints; use **`strong_migrations`** when in the Gemfile.
+
+---
+
+## 7. Background jobs and messaging (when implemented)
+
+Not required at project inception. When the capability is needed, follow these paths:
+
+### 7.1 Internal background jobs → Sidekiq
+
+When this microservice needs **asynchronous work inside the process boundary** (retries, scheduled
+jobs, fan-out workers):
+
+- Use **Sidekiq** as the Active Job / worker backend (not Solid Queue or ad-hoc threads unless
+  documented in §9).
+- Add gems and Redis connection contract; document env vars in `docs/containers.md` and §9.
+- Test with **`ActiveJob::TestHelper`** / Sidekiq testing APIs; no live Redis in unit specs.
+
+### 7.2 Cross-microservice events → RabbitMQ
+
+When this microservice participates in **event-driven integration** (publish/subscribe across MS):
+
+- Use **RabbitMQ** as the message broker; define exchanges, queues, and routing keys in
+  `doc/architecture.md`.
+- Consumers MUST be idempotent; publishers MUST use versioned event schemas.
+- Test with doubles or contract tests — no live broker in default spec suite unless tagged.
+
+Until §7.1 or §7.2 applies, do not add Sidekiq, RabbitMQ, or worker containers to the project.
+
+---
+
+## 8. Security and dependencies
+
+- **`bundle-audit`** runs on pre-push; remediate or document CVE exceptions in §9.
+- Never commit secrets; use env vars and Rails credentials per operator policy.
+- CORS, host authorization, and TLS termination follow workspace Compose / Traefik contract in
+  `docs/containers.md`.
+
+---
+
+## 9. Operator extensions
+
+_(Operator: product-specific rules — domain regulations, auth schemes, encryption, SLAs, CI
+overrides, Brakeman false positives, event schemas — below this line. Agents: do not invent
+content here.)_

@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+# Validates the JSON:API body of `<%= @contract_action %>` <%= plural_name.tr("_", " ") %>.
+class <%= contract_name(@contract_action) %> < ApplicationContract
+  params do
+    required(:data).hash do
+      required(:type).filled(:string, eql?: "<%= resource_type %>")
+      required(:attributes).hash do
+<% contract_lines(@contract_action).each do |line| -%>
+        <%= line %>
+<% end -%>
+      end
+    end
+  end
+end

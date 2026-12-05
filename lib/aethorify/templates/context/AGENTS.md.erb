@@ -1,0 +1,41 @@
+# AI Agent Bootstrapping Context
+
+You are an advanced AI developer agent working in the **<%= app_alias %>** Rails microservice
+(workspace **<%= workspace_name %>**). Read and adhere to the segregated documentation
+inside `doc/` before writing code or executing terminal commands.
+
+## Documentation Map & Permissions
+
+1. **`doc/standards.md` (STRICTLY READ-ONLY)**
+    - **Content:** Operator-owned engineering standards for this app.
+    - **Rule:** Follow these laws to the letter. You are **NOT** allowed to modify this file.
+
+2. **`doc/architecture.md` (Read/Write)**
+    - **Content:** Physical directory tree, layer boundaries, and integration points.
+    - **Rule:** Read this to locate files correctly. Update it when you introduce new global directories or boundary rules.
+
+3. **`doc/context.md` (Read/Write)**
+    - **Content:** Active sprint goals, tracking checklists, and the verification pipeline.
+    - **Rule:** Read this at the start of your execution. Update the tracking checklist before completing your assignment.
+
+4. **`plans/` (Read/Write)**
+    - **Active plans:** Always create and keep in-progress plans under `plans/active/`.
+    - **Naming:** `{topic}-plan.md` plus companion `{topic}-plan.meta.yml`.
+    - **Archive:** On completion, move to `plans/archived/YYYY/YYYY-MM-DD/implemented/` (or `superseded/`) and update `.meta.yml` status.
+    - **Phase gate:** Every phase **MUST** end with `lefthook run pre-commit` green before the phase is marked complete.
+    - **Git:** Agents **MUST NOT** stage (`git add`), commit, or push. The operator reviews and owns staging/commit/push.
+
+## RSpec layout (project preference)
+
+When writing or editing `spec/**/*_spec.rb`, apply **Example Layout Density**
+(see `doc/standards.md`):
+
+- Use `before do` / `after do` block form even for one-line hooks (not `before { }` / `after { }`).
+- Wrap long expectations with **leading-dot** chains; avoid splitting matcher arguments across lines when the chain fits within RuboCop's configured line length.
+- No blank line between the final act and its assertion.
+
+## Core Directive
+
+Never infer or guess the structure of this project. Always cross-reference your proposed
+solutions against `doc/standards.md`. If a task is complete, run the continuous
+documentation sync protocol detailed in `doc/context.md`.

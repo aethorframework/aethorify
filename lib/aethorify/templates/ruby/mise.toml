@@ -1,0 +1,6 @@
+# Ruby version lives in .ruby-version (single source of truth).
+# Prefer precompiled binaries so installs do not need host OpenSSL/zlib/libffi
+# headers. Falls back to ruby-build if no binary exists.
+[settings]
+idiomatic_version_file_enable_tools = ["ruby"]
+ruby.compile = false

@@ -1,0 +1,10 @@
+---
+exclude_paths:
+  - vendor/bundle/
+  - tmp/
+  - coverage/
+  - pkg/
+  - doc/
+  - .yardoc/
+  - .idea/
+  - spec/reports/

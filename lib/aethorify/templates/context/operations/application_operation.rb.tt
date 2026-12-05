@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+require "dry/operation"
+require "dry/operation/extensions/active_record"
+
+# Base of every operation: one business action, written as steps that stop at the first Failure.
+# Installed by `aethorify init`.
+#
+#   class CreateOrder < ApplicationOperation
+#     def call(input)
+#       transaction do
+#         attributes = step(validate(CreateOrderContract, input))
+#         Order.create!(attributes)
+#       end
+#     end
+#   end
+#
+# `call` returns `Success(value)` or the first `Failure`. Failures that controllers render:
+#   Failure(:not_found)
+#   Failure([:invalid, errors])
+#
+# Call another operation with `step(Other.new.call(...))`. Without `step`, its Failure is lost, and when
+# it runs inside a `transaction` its writes are not rolled back.
+#
+# As a step of an ApplicationOrganizer, an operation declares the context keys it reads and the ones it
+# adds, and `call(context)` returns a Hash with the promised keys:
+#
+#   class Members::Persist < ApplicationOperation
+#     expects :attributes
+#     promises :member
+#
+#     def call(context)
+#       { member: Member.create!(context.attributes) }
+#     end
+#   end
+class ApplicationOperation < Dry::Operation
+  include Dry::Operation::Extensions::ActiveRecord
+
+  class << self
+    # The context keys this operation reads when it runs as a step of an ApplicationOrganizer.
+    def expects(*keys)
+      expected = (expected_keys | keys).freeze
+      define_singleton_method(:expected_keys) { expected }
+    end
+
+    # The context keys this operation adds when it runs as a step of an ApplicationOrganizer.
+    def promises(*keys)
+      promised = (promised_keys | keys).freeze
+      define_singleton_method(:promised_keys) { promised }
+    end
+
+    # @return [Array<Symbol>]
+    def expected_keys = []
+
+    # @return [Array<Symbol>]
+    def promised_keys = []
+  end
+
+  # Protected, not private: operations call these helpers on themselves.
+  protected
+
+  # @param contract [Class] a Dry::Validation contract that inherits from ApplicationContract
+  # @return [Dry::Monads::Result] Success(attributes) or Failure([:invalid, errors])
+  def validate(contract, input)
+    contract.new.call(input).to_monad.fmap(&:to_h).alt_map { |result| [:invalid, result.errors] }
+  end
+
+  # @return [Dry::Monads::Result] Success(record) or Failure(:not_found)
+  def find_record(model, id)
+    record = model.find_by(id: id)
+    record ? Success(record) : Failure(:not_found)
+  end
+end

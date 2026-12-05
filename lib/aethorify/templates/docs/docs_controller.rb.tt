@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+# Serves the RapiDoc OpenAPI home (the `docs` domain of `aethorify init`).
+# Uses ActionController::Base (not ApplicationController)
+# so HTTP basic and HTML views work in an API-only app.
+# Env-gated:
+#   - Public in development
+#   - HTTP basic in staging
+#   - 404 in production
+class DocsController < ActionController::Base
+  before_action :reject_hidden_docs
+  before_action :authenticate_staging_docs, if: :authenticate_staging_docs?
+
+  def index
+    render(:index, layout: false)
+  end
+
+  private
+
+  def reject_hidden_docs
+    head(:not_found) if hide_docs?
+  end
+
+  def authenticate_staging_docs
+    authenticate_or_request_with_http_basic do |user, password|
+      user_ok = ActiveSupport::SecurityUtils.secure_compare(user, docs_basic_auth_user)
+      password_ok = ActiveSupport::SecurityUtils.secure_compare(password, docs_basic_auth_password)
+      user_ok & password_ok
+    end
+  end
+
+  def hide_docs?
+    Rails.env.production? || (staging_docs? && missing_docs_credentials?)
+  end
+
+  def authenticate_staging_docs?
+    staging_docs? && !missing_docs_credentials?
+  end
+
+  def staging_docs?
+    Rails.env.staging?
+  end
+
+  def missing_docs_credentials?
+    docs_basic_auth_user.empty? || docs_basic_auth_password.empty?
+  end
+
+  def docs_basic_auth_user
+    ENV["DOCS_BASIC_AUTH_USER"].to_s
+  end
+
+  def docs_basic_auth_password
+    ENV["DOCS_BASIC_AUTH_PASSWORD"].to_s
+  end
+end
