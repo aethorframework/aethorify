@@ -21,6 +21,21 @@ module Aethorify
       def failure_detail
         [stderr, stdout].map { |chunk| chunk.to_s.strip }.reject(&:empty?).join("\n")
       end
+
+      # @return [String] the first line of {#failure_detail}: for a Ruby that crashed, the error
+      #   itself (e.g. a missing gem) without its backtrace
+      def failure_headline
+        failure_detail.lines.first.to_s.strip
+      end
+
+      # @param error [Class] the exception to raise when the command failed
+      # @param command [String] how to name the command in the message
+      # @return [String] what the command printed
+      def stdout_or_raise(error, command)
+        return stdout if success
+
+        raise error, "could not run #{command}: #{failure_headline}"
+      end
     end
 
     module_function

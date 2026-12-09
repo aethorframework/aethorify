@@ -31,7 +31,7 @@ pre-push:
   commands:
     tests:
       # Full suite in the Compose app service (DATABASE_URL on the Compose network), or on the
-      # host with DATABASE_URL when no service runs.
+      # host with DATABASE_URL when no service runs; skipped with a notice when neither exists.
       # See script/helpers/container_rspec.sh. --fail-fast surfaces breakage early.
       run: COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast
 

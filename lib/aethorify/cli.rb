@@ -24,6 +24,7 @@ module Aethorify
       Generate::Error,
       Init::Error,
       NewApp::Error,
+      RailsCli::Error,
       UpdateActions::Error,
       UpdateGems::Error,
     ].freeze

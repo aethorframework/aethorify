@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Purpose: Run RSpec inside the running Compose app service; without one, on the host against
-#          the database in DATABASE_URL.
+#          the database in DATABASE_URL; with neither, skip with a notice (CI runs the suite).
 # Preconditions: either Docker with the app service up (`docker compose up -d`, bind-mounted
 #                source), or DATABASE_URL set on the host to a reachable PostgreSQL over TCP.
 # Arguments: forwarded to `bundle exec rspec` (e.g. --fail-fast, spec paths).
@@ -54,11 +54,14 @@ if CID="$(compose_app_container_id 2>/dev/null)"; then
 elif [[ -n "${DATABASE_URL:-}" ]]; then
   run_on_host "$@"
 else
+  # No PostgreSQL to run against: skip rather than block the commit or push. CI (verify.yml)
+  # runs the suite against a PostgreSQL service, so it stays the gate.
   cat >&2 <<MESSAGE
-No running Compose service "$(compose_app_service)" and no DATABASE_URL: cannot run RSpec.
-  - Start the stack that runs this app (the aethor workspace, or your own compose.yml), or
+Skipping RSpec: no running Compose service "$(compose_app_service)" and no DATABASE_URL.
+CI runs the suite against PostgreSQL. To run it here:
+  - start the stack that runs this app (the aethor workspace, or your own compose.yml), or
   - set DATABASE_URL to a PostgreSQL reachable over TCP, e.g.
     DATABASE_URL=postgres://user:password@localhost:5432/$(compose_app_service)_test
 MESSAGE
-  exit 1
+  exit 0
 fi

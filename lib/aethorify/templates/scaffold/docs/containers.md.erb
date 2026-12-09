@@ -62,4 +62,4 @@ Without a running service (e.g. the app outside its workspace), they run RSpec o
 export DATABASE_URL=postgres://user:password@localhost:5432/<%= app_alias %>_development
 ```
 
-With neither, the hooks stop and say so.
+With neither, the hooks skip RSpec with a notice instead of blocking the commit or push: CI (`verify.yml`) runs the suite against PostgreSQL.
