@@ -30,17 +30,16 @@ It works on one app at a time and needs no other tool. It is part of the [Aethor
    $ aethorify new billing
    ```
 
-   where "billing" is the app name (lowercase letters and digits, 2 to 32 characters, starting with a letter). It needs Rails: if it is missing, Aethorify offers to install it. Run with `--dry-run` to see what it would do.
+   where "billing" is the app name (lowercase letters and digits, 2 to 32 characters, starting with a letter). It needs Rails 8 (`~> 8.0`, the versions the templates are written for): it runs the newest Rails 8 installed even when a later major is installed too, and if none is, Aethorify offers to install the newest Rails 8. Run with `--dry-run` to see what it would do.
 
 3. Change directory to `billing` and follow the generated `AGENTS.md` and `doc/standards.md` to start developing your service.
 
-To apply the conventions to an existing Rails app instead, run Aethorify from its root (it must have a `config/application.rb` and a `Gemfile`):
+To apply the conventions to an existing Rails app instead, run Aethorify from its root (it must have a `config/application.rb` and a `Gemfile`, and run Rails 8: `init` stops when `Gemfile.lock` resolves another major):
 
 ```bash
 $ cd myapp
 $ aethorify init --dry-run
 $ aethorify init
-$ bundle install
 ```
 
 Run with `--help` or `-h` for options.
@@ -86,10 +85,12 @@ Active Storage stays. The options are checked against the installed Rails, and `
 |---|---|
 | `scaffold` | `Dockerfile.dev`, `bin/docker-entrypoint.dev`, `docs/containers.md`, and the RSpec harness (`rspec-rails`, and `factory_bot_rails` as the only source of test data, with a spec that lints every factory) |
 | `ruby` | `mise.toml`, a Gemfile that reads the Ruby version from `.ruby-version`, and the production `Dockerfile` with the version Rails baked into `ARG RUBY_VERSION` removed so the build takes it from `.ruby-version`. It never writes `.ruby-version` |
-| `hooks` | `lefthook.yml`, RuboCop and Reek configuration, scripts that run RSpec in the Compose app service, SimpleCov, and the quality gems (`brakeman`, `bundler-audit`, `reek`, `rubocop-*`, `vcr`, `webmock`) |
+| `hooks` | `lefthook.yml`, RuboCop and Reek configuration, scripts that run RSpec in the Compose app service (or on the host with `DATABASE_URL` when none runs), SimpleCov, and the quality gems (`brakeman`, `bundler-audit`, `reek`, `rubocop-*`, `vcr`, `webmock`) |
 | `context` | `AGENTS.md`, `doc/standards.md`, `doc/architecture.md`, `doc/context.md` and `app/operations/`: `ApplicationOperation`, the base class of operations built on [dry-operation](https://hanakai.org/learn/dry/dry-operation/), and `ApplicationOrganizer` with `OperationContext`, to compose small operations with `expects` and `promises` when one grows too large |
 | `docs` | OpenAPI with `rswag-api` and `rswag-specs`, a RapiDoc home page served at `/` and the API spec at `/api-docs`, the JSON:API conventions (`JsonApi` concern included in `ApplicationController`, `ApplicationBlueprint`, `ApplicationContract`, the `application/vnd.api+json` media type), the `blueprinter` and `dry-validation` gems, and the `aethor:endpoint` and `aethor:page` generators that `aethorify g` runs |
 | `deploy` | GitHub Actions `verify.yml` (RuboCop, Reek and RSpec, plus Brakeman and bundler-audit when no other workflow runs Brakeman) and `image.yml` (production image to GHCR) |
+
+When `init` adds gems, it runs `bundle install` so each one resolves to its newest release inside the range aethorify is tested with, then pins it in the Gemfile to the minor it got and installs again to record the pin in `Gemfile.lock`. Gems that aethorify's configuration, templates or generated code depend on (RuboCop and its plugins, Reek, RSpec, FactoryBot, rswag, Blueprinter, dry-rb, SimpleCov) are capped at a major (`gem "rubocop", "~> 1.0"` becomes `"~> 1.93"`); tools aethorify only runs (Brakeman, bundler-audit, Lefthook, VCR, WebMock) have no cap. A version you set yourself, or a `git:` or `path:` source, is left alone. From then on the versions are yours: `aethorify gems update` moves them within their pins and `aethorify gems upgrade` moves the pins. Brakeman and bundler-audit run on `pre-push` and in CI.
 
 ## Generators
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "process_runner"
+require_relative "spinner"
 
 module Aethorify
   # Runs the external tools of a command: it streams what they print with `--verbose`, and
@@ -17,7 +18,7 @@ module Aethorify
     def run(*command, chdir: nil)
       return ProcessRunner.stream(*command, chdir: chdir) == true if @output == :stream
 
-      result = ProcessRunner.capture(*command, chdir: chdir)
+      result = capture(command, chdir)
       success = result.success
       @io.puts(result.failure_detail) unless success
       success
@@ -26,6 +27,16 @@ module Aethorify
     # @return [Array<String>] +flags+ when the tools run quietly, no flags otherwise
     def quiet(*flags)
       @output == :stream ? [] : flags
+    end
+
+    private
+
+    # Shows that a quiet tool is still running.
+    def capture(command, chdir)
+      spinner = Spinner.new(@io)
+      ProcessRunner.capture(*command, chdir: chdir) { spinner.tick }
+    ensure
+      spinner&.finish
     end
   end
 end

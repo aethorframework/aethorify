@@ -57,6 +57,13 @@ RSpec.describe Aethorify::CLI do
           .with(hash_including(app_alias: "billing", root: "/work/app", options: forced))
       end
 
+      it "gives Init the tools to install the gems" do
+        run_cli("init", "--force", "--alias", "billing")
+        expect(Aethorify::Init)
+          .to have_received(:new)
+          .with(hash_including(tools: an_instance_of(Aethorify::ToolRunner)))
+      end
+
       it "returns success" do
         expect(run_cli("init", "--force", "--alias", "billing").status).to eq(0)
       end

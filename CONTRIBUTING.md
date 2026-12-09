@@ -19,6 +19,20 @@ bundle exec rubocop
 
 The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec and RuboCop.
 
+### Trying the packaged gem
+
+`bin/sandbox` builds the gem from your checkout and installs it in a sandbox, `~/.cache/aethorify/sandbox` (or `$AETHORIFY_SANDBOX`), apart from the gems of your machine, so you try a change the way a user gets it. Run it again after every change: it rebuilds and reinstalls. The sandbox lives outside the checkout because RuboCop skips every file under a `tmp/` directory, so an app created there would not be linted like a real one.
+
+```bash
+bin/sandbox new core                      # build, install, then `aethorify new core` in the sandbox
+eval "$(bin/sandbox env)"                 # the sandbox `aethorify` comes first in this shell
+cd "$(bin/sandbox apps)/core"
+aethorify g resource Order name:string -o
+bin/sandbox clean                         # from the checkout: remove the sandbox
+```
+
+`new NAME` replaces an app left by an earlier run. `rake "sandbox[new core]"` does the same as `bin/sandbox new core`. The gemspec only ships files git tracks, so `bin/sandbox` warns about untracked files under `lib/` and `exe/`: `git add` them to try them. The `unit-tests` pre-commit hook of the app runs RSpec in its Compose service, so start Docker and `docker compose up -d` before committing in a sandbox app.
+
 ## Licensing of contributions
 
 This project is licensed under the [Apache License 2.0](LICENSE.txt), and Aethor Framework also develops separate commercial editions that build on it. To make that possible, every contributor agrees to the [Contributor License Agreement](CLA.md) (CLA) before a contribution is merged.
@@ -44,29 +58,34 @@ The Aethor names and logo are not covered by the code license. See [TRADEMARKS.m
 
 ## Releasing (maintainers)
 
-Releases are published to [RubyGems.org](https://rubygems.org/gems/aethorify) by the **Release** workflow when an annotated `vX.Y.Z` tag whose commit is on `main` is pushed. Tags such as `v1` or `v-test` do not match and do not publish. A published version cannot be reused, only yanked.
+Releases are published to [RubyGems.org](https://rubygems.org/gems/aethorify) by the **Release** workflow (`.github/workflows/release.yml`) when `main` receives a version that has no `vX.Y.Z` tag yet. Merging the pull request that bumps the version is the release: there is no manual tag or local command. A push to `main` that keeps the version publishes nothing. A published version cannot be reused, only yanked.
 
-Publishing uses RubyGems.org [trusted publishing](https://guides.rubygems.org/trusted-publishing/) (OIDC), so no API key is stored in the repository.
+Publishing uses RubyGems.org [trusted publishing](https://guides.rubygems.org/trusted-publishing/) (OIDC) through [rubygems/release-gem](https://github.com/rubygems/release-gem), so no API key is stored in the repository. The workflow creates the tag itself, as `github-actions[bot]`.
 
-### One-time setup
+### Setup
 
-1. On RubyGems.org, create a pending trusted publisher for `aethorify` with owner `aethorframework`, repository `aethorify`, workflow `release.yml` and environment `release`.
-2. Create the GitHub environment `release`.
-3. Set the repository variable `RUBYGEMS_OWNER_ID` to the account ID shown on the pending publishers page.
+The trusted publisher of `aethorify` on RubyGems.org names the workflow `release.yml` and the environment `release`: renaming either breaks publishing until the publisher is updated. The `release` environment must allow the `main` branch.
 
 ### Cutting a release
 
+`main` is protected: it requires a pull request, passing checks and signed commits, so nothing is committed or pushed to it directly.
+
 1. Add notes under `## [Unreleased]` in `CHANGELOG.md`.
-2. From a clean `main`, run:
+2. On a branch, run `bin/bump patch` (or `minor`, `major`, or an exact `X.Y.Z`). It rewrites `lib/aethorify/version.rb`, folds `## [Unreleased]` into a dated section, and updates the pins in `README.md` and `Gemfile.lock`. Commit those files.
+3. Open a pull request, wait for the checks and the CLA job, and merge it.
+4. The workflow sees the untagged version, runs RSpec and RuboCop, then `rake release`: it builds the gem, tags `vX.Y.Z`, pushes the tag and the gem, and creates the GitHub Release with the `.gem` attached.
 
-   ```bash
-   bin/bump patch --release
-   ```
+If the workflow fails after the merge, fix the cause and run **Release** again from the Actions tab (`workflow_dispatch`): it releases as long as the tag is still missing.
 
-   This bumps the version, commits, then tags and pushes through `bin/release`. To do it in steps, run `bin/bump patch`, commit `lib/aethorify/version.rb`, `CHANGELOG.md`, `README.md` and `Gemfile.lock`, push `main`, then run `bin/release`. When the version is already bumped and committed, `bin/release` alone tags and pushes.
+### Raising a gem cap
 
-3. `bin/release` requires the `main` branch, a clean worktree and no existing `vX.Y.Z` tag.
-4. The workflow runs RSpec and RuboCop, builds the gem, pushes it to RubyGems.org and creates the GitHub Release.
+The gem catalog in `lib/aethorify/templates/contract.yml` caps each gem that aethorify's configuration, templates or generated code depend on at a major (`constraint: "~> 1.0"`). Rails has its own cap, `RailsCli::REQUIREMENT` in `lib/aethorify/rails_cli.rb` (`~> 8.0`): `new` installs and runs the newest Rails inside it, and `init` refuses an app whose `Gemfile.lock` resolves Rails outside it. When a new major comes out:
+
+1. On a branch, raise the cap and adapt the templates (`.rubocop.yml`, `.reek.yml`, the base classes, the generators) to it.
+2. Run the **Canary** workflow on that branch (`workflow_dispatch`). It creates an app with `aethorify new`, generates a resource with operations, and runs RuboCop, Reek and RSpec on it.
+3. Release it as a minor of aethorify, with the new cap in `CHANGELOG.md`.
+
+Canary also runs every Monday on `main`. A failure there means a release inside a cap broke new apps: fix the templates, or lower the cap, in a patch release.
 
 ## Reporting security issues
 

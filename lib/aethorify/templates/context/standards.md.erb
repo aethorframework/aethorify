@@ -83,7 +83,8 @@ be overly broad. Remove bare silences when touching legacy files.
   `vendor/bundle/` is required so CI `reek .` does not scan gems installed by
   `ruby/setup-ruby` bundler-cache).
 - **`IrresponsibleModule` is enabled.** Every new or modified class/module **MUST** have a
-  descriptive comment immediately above the declaration explaining its role.
+  descriptive comment immediately above the declaration explaining its role. The generators
+  (`aethorify g`) write classes without one on purpose: describe what each class does before committing.
 - Domain-specific exclusions (e.g. Rails callbacks referenced only by symbol) belong in `.reek.yml`
   with a comment — not inline silences.
 - Pre-push runs **`reek .`** (explicit path). Never use bare `reek` in hooks (non-TTY reads STDIN).
@@ -111,7 +112,7 @@ be overly broad. Remove bare silences when touching legacy files.
    - **`COVERAGE_FILES=app/a.rb:app/b.rb`** — pre-commit via `unit_tests.sh`; per-file floors (default line 90% / branch 50%; ratchet in file).
    - **`COVERAGE=true`** — pre-push full suite; global floors (ratchet in file).
 4. **Spec companion rule:** `script/helpers/unit_tests.sh` rejects new `app/**/*.rb` without a
-   matching `spec/**/*_spec.rb` (exempt: `application_record`, `application_job`, `application_mailer`).
+   matching `spec/**/*_spec.rb` (exempt: the bases without logic of their own: `application_record`, `application_job`, `application_mailer`, `application_controller`, `application_contract`). `init` installs specs for the bases with logic, which live in the app and are yours to extend: `json_api`, `application_blueprint`, `application_operation`, `application_organizer`, `operation_context`.
 
 ### 4.2 Layout (HTTP and domain)
 
@@ -149,15 +150,15 @@ Installed via `aethorify init`. After hook or Gemfile changes: `bundle install` 
 
 | Command | Role |
 |---------|------|
-| `rubocop {staged_files}` | lint + `stage_fixed` |
-| `reek {staged_files}` | smells on staged paths |
-| `bash script/helpers/unit_tests.sh {staged_files}` | targeted in-container rspec + `COVERAGE_FILES` |
+| `rubocop --force-exclusion {staged_files}` | lint + `stage_fixed` |
+| `reek --force-exclusion {staged_files}` | smells on staged paths |
+| `bash script/helpers/unit_tests.sh {staged_files}` | targeted rspec + `COVERAGE_FILES`: in-container, or on the host with `DATABASE_URL` when no service runs |
 
 ### 5.2 Pre-push (whole project, serial)
 
 | Command | Role |
 |---------|------|
-| `COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast` | full suite in-container |
+| `COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast` | full suite: in-container, or on the host with `DATABASE_URL` |
 | `bundle exec brakeman -q -w2` | security scan (matches CI) |
 | `rubocop --only ThreadSafety,Security,Performance,Naming,Bundler,Gemspec,Rake` | security cops |
 | `reek .` | whole-tree smells |

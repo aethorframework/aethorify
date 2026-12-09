@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-# The <%= @operation_action %> action of <%= plural_name.tr("_", " ") %>: a Success with the result, or a Failure the controller renders.
 class <%= operation_name(@operation_action) %> < ApplicationOperation
 <% case @operation_action -%>
 <% when "index" -%>

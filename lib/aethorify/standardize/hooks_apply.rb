@@ -4,6 +4,7 @@ require_relative "applicator"
 require_relative "body_apply"
 require_relative "contract"
 require_relative "hooks_reek_exclude_patch"
+require_relative "module_comment_patch"
 require_relative "path_outcome"
 require_relative "quality_gems"
 require_relative "report"
@@ -13,6 +14,17 @@ module Aethorify
     # File + Gemfile mutations for the `hooks` domain of `aethorify init`.
     class HooksApply
       REEK = ".reek.yml"
+      # Rails generates these classes without a comment, which Reek reports (IrresponsibleModule).
+      DESCRIBED = {
+        "app/controllers/application_controller.rb" =>
+          ModuleCommentPatch.new("ApplicationController", "Base of every controller of the API."),
+        "app/jobs/application_job.rb" =>
+          ModuleCommentPatch.new("ApplicationJob", "Base of every background job."),
+        "app/models/application_record.rb" =>
+          ModuleCommentPatch.new("ApplicationRecord", "Base of every Active Record model."),
+        "config/application.rb" =>
+          ModuleCommentPatch.new("Application", "The Rails application: its configuration starts here."),
+      }.freeze
 
       def initialize(context)
         @context = context
@@ -26,7 +38,7 @@ module Aethorify
       # @return [Report]
       def report
         files = Applicator.apply(@context, Contract.operations_for(:hooks))
-        Report.new(outcomes: files.outcomes + [gemfile_outcome, reek_outcome])
+        Report.new(outcomes: files.outcomes + [gemfile_outcome, reek_outcome, *described_outcomes])
       end
 
       # @return [void]
@@ -46,10 +58,18 @@ module Aethorify
       end
 
       def reek_outcome
-        full = File.join(@context.root, REEK)
-        return PathOutcome.skipped(REEK) unless File.file?(full)
+        patch_outcome(REEK, HooksReekExcludePatch)
+      end
 
-        BodyApply.call(@context, REEK, HooksReekExcludePatch.apply(File.read(full)))
+      def described_outcomes
+        DESCRIBED.map { |relative, patch| patch_outcome(relative, patch) }
+      end
+
+      def patch_outcome(relative, patch)
+        full = File.join(@context.root, relative)
+        return PathOutcome.skipped(relative) unless File.file?(full)
+
+        BodyApply.call(@context, relative, patch.apply(File.read(full)))
       end
 
       def chmod_one(relative)

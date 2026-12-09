@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+require "aethorify/sandbox"
+
+RSpec.describe Aethorify::Sandbox do
+  include TmpRoot
+
+  subject(:sandbox) { described_class.new(root: root, home: home, io: io, runner: runner) }
+
+  let(:io) { StringIO.new }
+  let(:runner) { class_double(Aethorify::ProcessRunner, capture: ToolResult.ok(""), stream: true) }
+  let(:home) { File.join(root, "sandbox") }
+  let(:package) { File.join(home, "aethorify-#{Aethorify::VERSION}.gem") }
+
+  describe "#call" do
+    it "builds the gem into the sandbox" do
+      sandbox.call([])
+      expect(runner)
+        .to have_received(:capture)
+        .with(RbConfig.ruby, "-S", "gem", "build", "aethorify.gemspec", "--silent", "--output", package, chdir: root, env: {})
+    end
+
+    it "installs the gem in the sandbox" do
+      sandbox.call([])
+      expect(runner)
+        .to have_received(:capture)
+        .with(RbConfig.ruby, "-S", "gem", "install", package, "--no-document", "--silent", chdir: root, env: sandbox.env)
+    end
+
+    it "only installs without arguments" do
+      sandbox.call([])
+      expect(runner).not_to have_received(:stream)
+    end
+
+    it "runs the sandbox aethorify in the apps directory" do
+      sandbox.call(%w[new core])
+      expect(runner)
+        .to have_received(:stream)
+        .with(File.join(home, "gems/bin/aethorify"), "new", "core", chdir: File.join(home, "apps"), env: sandbox.env)
+    end
+
+    it "is false when aethorify fails" do
+      allow(runner).to receive(:stream).and_return(false)
+      expect(sandbox.call(%w[new core])).to be(false)
+    end
+
+    it "replaces an app left by an earlier run" do
+      FileUtils.mkdir_p(File.join(home, "apps/core"))
+      sandbox.call(%w[new core])
+      expect(File).not_to exist(File.join(home, "apps/core"))
+    end
+
+    it "warns about untracked files that do not ship" do
+      allow(runner).to receive(:capture).with("git", any_args).and_return(ToolResult.ok("lib/aethorify/new.rb\n"))
+      sandbox.call([])
+      expect(io.string).to include("warn   lib/aethorify/new.rb is untracked: it does not ship")
+    end
+
+    it "fails when the gem cannot be built" do
+      allow(runner)
+        .to receive(:capture)
+        .with(RbConfig.ruby, "-S", "gem", "build", any_args)
+        .and_return(ToolResult.failed("bad gemspec"))
+      expect { sandbox.call([]) }.to raise_error(described_class::Error, /gem build failed\nbad gemspec/)
+    end
+  end
+
+  describe ".default_home" do
+    it "is the aethorify sandbox in the user cache directory" do
+      allow(ENV).to receive(:fetch).and_call_original
+      allow(ENV).to receive(:fetch).with("AETHORIFY_SANDBOX").and_yield
+      allow(ENV).to receive(:fetch).with("XDG_CACHE_HOME").and_return("/cache")
+      expect(described_class.default_home).to eq("/cache/aethorify/sandbox")
+    end
+
+    it "is AETHORIFY_SANDBOX when it is set" do
+      allow(ENV).to receive(:fetch).with("AETHORIFY_SANDBOX").and_return("/elsewhere")
+      expect(described_class.default_home).to eq("/elsewhere")
+    end
+  end
+
+  describe "#env" do
+    it "installs gems in the sandbox" do
+      expect(sandbox.env).to include("GEM_HOME" => File.join(home, "gems"))
+    end
+
+    it "still finds the gems of the machine" do
+      expect(sandbox.env.fetch("GEM_PATH").split(File::PATH_SEPARATOR)).to include(File.join(home, "gems"), *Gem.path)
+    end
+
+    it "puts the sandbox executables first" do
+      expect(sandbox.env.fetch("PATH")).to start_with(File.join(home, "gems/bin"))
+    end
+  end
+
+  describe "#clean" do
+    it "removes the sandbox" do
+      FileUtils.mkdir_p(home)
+      sandbox.clean
+      expect(File).not_to exist(home)
+    end
+  end
+end

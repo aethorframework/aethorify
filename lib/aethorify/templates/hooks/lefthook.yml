@@ -12,12 +12,14 @@ pre-commit:
   commands:
     rubocop:
       glob: "**/*.rb"
-      run: rubocop {staged_files}
+      # --force-exclusion: files passed by name still honour AllCops/Exclude.
+      run: rubocop --force-exclusion {staged_files}
       stage_fixed: true
 
     reek:
       glob: "**/*.rb"
-      run: reek {staged_files}
+      # --force-exclusion: files passed by name still honour exclude_paths (e.g. lib/generators/).
+      run: reek --force-exclusion {staged_files}
 
     unit-tests:
       # See script/helpers/unit_tests.sh (new-file specs, targeted rspec, per-file coverage).
@@ -28,7 +30,8 @@ pre-push:
   parallel: false
   commands:
     tests:
-      # Full suite in the Compose app service (DATABASE_URL on the Compose network).
+      # Full suite in the Compose app service (DATABASE_URL on the Compose network), or on the
+      # host with DATABASE_URL when no service runs.
       # See script/helpers/container_rspec.sh. --fail-fast surfaces breakage early.
       run: COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast
 

@@ -18,7 +18,15 @@ module Aethorify
   #
   # Run it through {.run}, which returns the process exit status.
   class CLI < Thor
-    COMMAND_ERRORS = [AppSetup::Error, Generate::Error, Init::Error, NewApp::Error, UpdateGems::Error, UpdateActions::Error, ArgumentError].freeze
+    COMMAND_ERRORS = [
+      ArgumentError,
+      GemSetup::Error,
+      Generate::Error,
+      Init::Error,
+      NewApp::Error,
+      UpdateActions::Error,
+      UpdateGems::Error,
+    ].freeze
     HOMEPAGE = "https://aethorframework.org/"
 
     # A flag accepted by every command, defined once for Thor and for `--help`.
@@ -122,10 +130,12 @@ module Aethorify
       desc: "App alias for templates (default: app directory name)"
     method_option :force, type: :boolean, desc: "Re-apply every convention, even if already present"
     def init
+      init_options = command_options(scope: options[:force] ? :force : :gaps)
       Init.new(
         root: Dir.pwd,
         app_alias: options[:alias],
-        options: command_options(scope: options[:force] ? :force : :gaps)
+        options: init_options,
+        tools: ToolRunner.new(output: init_options.verbose? ? :stream : :quiet)
       ).call
     end
 

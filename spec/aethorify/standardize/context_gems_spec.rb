@@ -5,7 +5,7 @@ RSpec.describe Aethorify::Standardize::ContextGems do
     let(:body) { %(source "https://rubygems.org"\ngem "rails"\n) }
 
     it "adds dry-operation" do
-      expect(described_class.apply(body)).to include('gem "dry-operation", "~> 1.2"')
+      expect(described_class.apply(body)).to include(%(gem "dry-operation", "~> 1.0"\n))
     end
 
     it "does not add waterfall" do

@@ -1,5 +1,34 @@
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-09
+
+### Changed
+
+- `aethorify new`: on a terminal, the quiet steps (`bundle install`, `rubocop --autocorrect-all`) show a spinner with the seconds elapsed under the step line, so a long step no longer looks stuck. It disappears when the step ends, and nothing is drawn when the output is not a terminal or with `--verbose`.
+- The gemspec reads the minimum Ruby version from `.ruby-version` (`Aethorify::Support::RubyVersion`), so `required_ruby_version` follows the pin instead of a hardcoded `>= 4.0.0`.
+- `init` adds a descriptive comment to the classes Rails generates without one (`ApplicationController`, `ApplicationJob`, `ApplicationRecord` and the app's `Application` class), so Reek no longer reports `IrresponsibleModule` in a new app. No Reek rule is relaxed.
+- The pre-commit unit-test gate (`script/helpers/unit_tests.sh`) no longer asks for a companion spec for the bases without logic of their own: `application_controller` and `application_contract`, besides the Rails ones. `doc/standards.md` lists the exemptions.
+- `init` installs specs for the bases with logic, which live in the app and can be extended: `JsonApi` (`spec/controllers/concerns/json_api_spec.rb`), `ApplicationBlueprint` (`spec/blueprints/`), and `ApplicationOperation`, `ApplicationOrganizer` and `OperationContext` (`spec/operations/`).
+- The generators (`aethorify g`) no longer write a comment above the classes they create (controller, blueprint, contracts and operations): Reek's `IrresponsibleModule` asks for one that describes what the class actually does. `doc/standards.md` says so.
+- `config/initializers/json_api.rb` registers the `jsonapi` encoder for tests, so `response.parsed_body` decodes `application/vnd.api+json` responses and `as: :jsonapi` encodes request bodies.
+- The `rubocop` and `reek` pre-commit hooks in `lefthook.yml` pass `--force-exclusion`: lefthook gives them the staged files by name, and without it both tools ignored their exclusions, so the first commit of a new app reported the `lib/generators/` that Reek excludes.
+- `script/helpers/container_rspec.sh` (used by the `unit-tests` pre-commit and the `tests` pre-push hooks) runs RSpec on the host against `DATABASE_URL` when no Compose service runs the app, turning a `_development` URL into its `_test` sibling. With neither, it stops and says how to provide one. An app created outside an aethor workspace can now commit. `docs/containers.md` and `doc/standards.md` describe the fallback.
+- `spec/support/coverage.rb` uses `minimum N, per: :file`, which replaces the deprecated `minimum_per_file` of SimpleCov; the catalog asks for `simplecov ~> 1.3`.
+
+### Gems
+
+- Rails is capped at `~> 8.0` (`RailsCli::REQUIREMENT`), the versions the templates are written for. `aethorify new` runs the newest installed Rails 8 even when a later major is installed, and installs the newest Rails 8 when none is (`gem install rails --version "~> 8.0"`). `aethorify init` stops, before writing anything, when the app's `Gemfile.lock` resolves Rails outside the cap.
+- The gem catalog of `init` caps the gems that aethorify's configuration, templates or generated code depend on at the major it is tested with (`~> 1.0`), and leaves the tools it only runs (Brakeman, bundler-audit, Lefthook, VCR, WebMock) without a version. `init` (and `new`) run `bundle install`, so every gem it adds resolves to its newest release inside its cap, then pin it in the Gemfile to the resolved minor (`~> 1.0` becomes `~> 1.93`) and install again so `Gemfile.lock` records the pin. A version the operator set, or a `git:` or `path:` source, is left as it is. `brakeman` and `bundler-audit` get pinned too, also when Rails declared them. `aethorify gems update` and `gems upgrade` move the pins afterwards.
+- A weekly `Canary` workflow runs `aethorify new` and `aethorify g resource -o` with the newest gems inside the caps, then RuboCop, Reek and RSpec on the app, so a gem release that breaks new apps shows up before a user hits it.
+- `aethorify init` installs the gems itself when it changed the Gemfile (not with `--dry-run`), so `bundle install` is no longer a manual step.
+- `Init` no longer takes `workspace_name:`; nothing passed it.
+
+### Documentation
+
+- `bin/sandbox` (and `rake sandbox`) builds the gem from the checkout, installs it in `~/.cache/aethorify/sandbox` (or `$AETHORIFY_SANDBOX`) apart from the gems of the machine, and runs `aethorify` from there, so maintainers can try a change as users get it. `CONTRIBUTING.md` explains it. Built `.gem` files in the root are ignored by git.
+
+- Releases publish on merge: the **Release** workflow runs on every push to `main` and, when `lib/aethorify/version.rb` names a version without its `vX.Y.Z` tag, runs RSpec and RuboCop and then `rubygems/release-gem` (`rake release`), which tags the version and pushes the gem with trusted publishing, and creates the GitHub Release. `bin/release` and `bin/bump --release` are gone. `Gemfile.lock` lists `x86_64-linux`, so installing on the runner leaves the tree clean. `CONTRIBUTING.md` describes the flow.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

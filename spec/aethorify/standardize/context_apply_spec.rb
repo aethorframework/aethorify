@@ -43,7 +43,7 @@ RSpec.describe Aethorify::Standardize::ContextApply do
     end
 
     it "adds the dry-operation gem" do
-      expect(File.read(File.join(root, "Gemfile"))).to include('gem "dry-operation", "~> 1.2"')
+      expect(File.read(File.join(root, "Gemfile"))).to include(%(gem "dry-operation", "~> 1.0"\n))
     end
 
     it "does not write the Waterfall extension" do

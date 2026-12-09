@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "lib/aethorify/version"
+require_relative "lib/aethorify/support/ruby_version"
+
+ruby_version = Aethorify::Support::RubyVersion.read
 
 Gem::Specification.new do |spec|
   spec.name = "aethorify"
@@ -8,18 +11,14 @@ Gem::Specification.new do |spec|
   spec.authors = ["Aethor Framework"]
   spec.email = ["dev@aethorframework.org"]
 
-  spec.summary = "Turn a Rails app into an API microservice"
-  spec.description = <<~DESC
-    A Rails wrapper for API microservices. `aethorify new` runs `rails new` for an API service with
-    PostgreSQL, and `aethorify init` adds the conventions to an existing Rails app: containers,
-    RSpec with FactoryBot, quality hooks, JSON:API with Blueprinter and Dry::Validation, dry-operation,
-    OpenAPI docs and CI. `aethorify g resource|entity|page|endpoint` extends Rails' generators with
-    blueprints, contracts, rswag specs and, with `-o`, operations. `aethorify gems|actions
-    update|upgrade` keeps gems and GitHub Actions pins current.
+  spec.summary = "Rails wrapper for API microservices."
+  spec.description = <<~DESC.tr("\n", " ").strip
+    Rails wrapper for API microservices.
+    Generator / initializer based on the Aethor Framework.
   DESC
   spec.homepage = "https://aethorframework.org/"
   spec.license = "Apache-2.0"
-  spec.required_ruby_version = ">= 4.0.0"
+  spec.required_ruby_version = ">= #{ruby_version}"
 
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = "https://github.com/aethorframework/aethorify"

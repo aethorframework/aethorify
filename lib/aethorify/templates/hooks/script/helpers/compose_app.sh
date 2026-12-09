@@ -43,3 +43,14 @@ compose_app_test_database_url() {
   fi
   printf '%s' "${url%_development}_test"
 }
+
+# @param $1 a DATABASE_URL set on the host
+# @return the URL of its `_test` database when it names a `_development` one, the URL as it is otherwise
+compose_app_test_url() {
+  local url="$1"
+  if [[ "${url}" == *_development ]]; then
+    printf '%s' "${url%_development}_test"
+  else
+    printf '%s' "${url}"
+  fi
+}

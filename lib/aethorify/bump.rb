@@ -1,19 +1,15 @@
 # frozen_string_literal: true
 
 require "date"
-require_relative "git_repo"
-require_relative "process_runner"
-require_relative "release"
 
 module Aethorify
-  # Maintainer helper: bump VERSION, fold CHANGELOG [Unreleased], refresh README pins.
-  # With `mode: :release`, commits the bump then calls {Release} (tag + push).
+  # Maintainer helper: bump VERSION, fold CHANGELOG [Unreleased], refresh README pins. The bump goes
+  # in a pull request; merging it into main publishes the version (.github/workflows/release.yml).
   class Bump
-    # Raised when the target version is invalid or git/release steps fail.
+    # Raised when the target version is invalid.
     class Error < StandardError
     end
 
-    MODES = { bump: :call, release: :release }.freeze
     UNRELEASED_HEADER = /^## \[Unreleased\]\s*$/
     VERSION_HEADER = /^## \[\d+\.\d+\.\d+\].*$/
     VERSION_LINE = /VERSION = "[^"]+"/
@@ -43,33 +39,21 @@ module Aethorify
     end
 
     class << self
-      def call(target, mode: :bump, **init_args)
-        new(**init_args).public_send(MODES.fetch(mode), target)
+      def call(target, **init_args)
+        new(**init_args).call(target)
       end
     end
 
-    def initialize(root: Dir.pwd, date: Date.today, runner: ProcessRunner)
-      expanded = File.expand_path(root)
-      @runner = runner
-      @git = GitRepo.new(root: expanded, runner: runner)
-      @files = Files.new(expanded, date)
+    def initialize(root: Dir.pwd, date: Date.today)
+      @files = Files.new(File.expand_path(root), date)
     end
 
     # @param target [String] semver (`0.2.0`) or `patch` / `minor` / `major`
-    # @return [Hash] `:from`, `:to`, `:paths`, `:released`
+    # @return [Hash] `:from`, `:to`, `:paths`
     def call(target)
       pair = resolve_pair(target)
       paths = @files.write_all(pair)
-      { from: pair.from, to: pair.to, paths: paths, released: false }
-    end
-
-    # Like {#call}, then commit and invoke {Release}.
-    def release(target)
-      pair = resolve_pair(target)
-      to = pair.to
-      prepare_release_tag(to)
-      paths = @files.write_all(pair)
-      commit_and_tag(from: pair.from, to: to, paths: paths)
+      { from: pair.from, to: pair.to, paths: paths }
     end
 
     private
@@ -81,20 +65,6 @@ module Aethorify
       raise Error, "version #{to} must be greater than #{from}" unless pair.increasing?
 
       pair
-    end
-
-    def prepare_release_tag(to)
-      @git.assert_ready_for_tag("v#{to}")
-    rescue GitRepo::Error => error
-      raise Error, error.message
-    end
-
-    def commit_and_tag(from:, to:, paths:)
-      @git.add_commit(paths, "Release v#{to}")
-      tagged = Release.call(root: @files.root, runner: @runner)
-      { from: from, to: to, paths: paths, released: true, tag: tagged[:tag] }
-    rescue GitRepo::Error, Release::Error => error
-      raise Error, error.message
     end
 
     # Resolves patch/minor/major or explicit semver targets.

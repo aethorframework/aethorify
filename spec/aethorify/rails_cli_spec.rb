@@ -16,8 +16,18 @@ RSpec.describe Aethorify::RailsCli do
   end
 
   describe "INSTALL" do
-    it "installs Rails without its documentation" do
-      expect(described_class::INSTALL).to eq(%w[gem install rails --no-document])
+    it "installs the newest Rails inside the supported range, without its documentation" do
+      expect(described_class::INSTALL).to eq(["gem", "install", "rails", "--version", "~> 8.0", "--no-document"])
+    end
+  end
+
+  describe "REQUIREMENT" do
+    it "limits the installed check to the supported range" do
+      expect(described_class::INSTALLED).to include(%("railties", "~> 8.0"))
+    end
+
+    it "runs the newest rails inside the supported range" do
+      expect(described_class::LOAD_RAILS.last).to include(%(Gem.bin_path("railties", "rails", "~> 8.0")))
     end
   end
 
