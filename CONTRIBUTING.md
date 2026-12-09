@@ -25,11 +25,13 @@ The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec and
 
 ```bash
 bin/sandbox new core                      # build, install, then `aethorify new core` in the sandbox
-eval "$(bin/sandbox env)"                 # the sandbox `aethorify` comes first in this shell
-cd "$(bin/sandbox apps)/core"
+bin/sandbox shell core                    # a shell in the app, with the sandbox `aethorify` first
 aethorify g resource Order name:string -o
-bin/sandbox clean                         # from the checkout: remove the sandbox
+exit                                      # back to the checkout
+bin/sandbox clean                         # remove the sandbox
 ```
+
+`bin/sandbox shell` without a name opens the apps directory; the shell sets `AETHORIFY_SANDBOX_SHELL` to its directory, for a prompt that shows you are inside. To use the sandbox `aethorify` in the current shell instead, run `eval "$(bin/sandbox env)"`.
 
 `new NAME` replaces an app left by an earlier run. `rake "sandbox[new core]"` does the same as `bin/sandbox new core`. The gemspec only ships files git tracks, so `bin/sandbox` warns about untracked files under `lib/` and `exe/`: `git add` them to try them. The `unit-tests` pre-commit hook of the app runs RSpec in its Compose service, so start Docker and `docker compose up -d` before committing in a sandbox app.
 

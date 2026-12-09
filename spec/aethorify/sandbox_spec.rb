@@ -93,6 +93,29 @@ RSpec.describe Aethorify::Sandbox do
     end
   end
 
+  describe "#shell" do
+    it "opens in the app directory" do
+      FileUtils.mkdir_p(File.join(home, "apps/core"))
+      expect(sandbox.shell("core").first).to eq(File.join(home, "apps/core"))
+    end
+
+    it "opens in the apps directory without a name" do
+      FileUtils.mkdir_p(File.join(home, "apps"))
+      expect(sandbox.shell.first).to eq(File.join(home, "apps"))
+    end
+
+    it "puts the sandbox install first and marks the shell" do
+      FileUtils.mkdir_p(File.join(home, "apps/core"))
+      expect(sandbox.shell("core").last)
+        .to include(sandbox.env).and(include("AETHORIFY_SANDBOX_SHELL" => File.join(home, "apps/core")))
+    end
+
+    it "explains how to create a missing app" do
+      expect { sandbox.shell("billing") }
+        .to raise_error(described_class::Error, "no sandbox app billing: run bin/sandbox new billing")
+    end
+  end
+
   describe "#clean" do
     it "removes the sandbox" do
       FileUtils.mkdir_p(home)

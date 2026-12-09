@@ -7,38 +7,51 @@ require_relative "../lib/aethorify/sandbox"
 sandbox = Aethorify::Sandbox.new(root: File.expand_path("..", __dir__))
 
 usage = <<~USAGE
-  Usage: bin/sandbox [ARGS]     build and install the gem from this checkout in the sandbox,
-                                then run `aethorify ARGS` in its apps directory (`new NAME`
-                                replaces an app left by an earlier run)
-         bin/sandbox apps       print the apps directory
-         bin/sandbox env        print the exports that put the sandbox install first, to run
-                                `aethorify` anywhere: eval "$(bin/sandbox env)"
-         bin/sandbox clean      remove the sandbox
+  Usage: bin/sandbox [ARGS]       build and install the gem from this checkout in the sandbox,
+                                  then run `aethorify ARGS` in its apps directory (`new NAME`
+                                  replaces an app left by an earlier run)
+         bin/sandbox shell [NAME] open a shell in the app NAME (or the apps directory) with the
+                                  sandbox `aethorify` first in PATH; `exit` returns here
+         bin/sandbox apps         print the apps directory
+         bin/sandbox env          print the exports that put the sandbox install first, to run
+                                  `aethorify` anywhere: eval "$(bin/sandbox env)"
+         bin/sandbox clean        remove the sandbox
 
   The sandbox is #{Aethorify::Sandbox.default_home} (set AETHORIFY_SANDBOX to move it).
   It lives outside the checkout: RuboCop skips files under a tmp/ directory.
 
   Examples:
     bin/sandbox new core
-    eval "$(bin/sandbox env)" && cd "$(bin/sandbox apps)/core" && aethorify g resource Order name:string -o
+    bin/sandbox shell core      # then: aethorify g resource Order name:string -o
 
   Only tracked files ship: a new file under lib/ or exe/ needs `git add` first.
 USAGE
 
-case ARGV
-in ["-h" | "--help"]
-  puts usage
-in ["apps"]
-  puts sandbox.apps
-in ["env"]
-  sandbox.env.each { |name, value| puts "export #{name}=#{Shellwords.escape(value)}" }
-in ["clean"]
-  sandbox.clean
-else
-  begin
+def open_shell(sandbox, name)
+  directory, env = sandbox.shell(name)
+  shell = ENV.fetch("SHELL", "/bin/sh")
+  warn "sandbox  #{directory} (exit to leave)"
+  exec(env, shell, chdir: directory)
+end
+
+begin
+  case ARGV
+  in ["-h" | "--help"]
+    puts usage
+  in ["shell"]
+    open_shell(sandbox, nil)
+  in ["shell", name]
+    open_shell(sandbox, name)
+  in ["apps"]
+    puts sandbox.apps
+  in ["env"]
+    sandbox.env.each { |name, value| puts "export #{name}=#{Shellwords.escape(value)}" }
+  in ["clean"]
+    sandbox.clean
+  else
     exit(sandbox.call(ARGV) ? 0 : 1)
-  rescue Aethorify::Sandbox::Error => e
-    warn "error  #{e.message}"
-    exit 1
   end
+rescue Aethorify::Sandbox::Error => e
+  warn "error  #{e.message}"
+  exit 1
 end

@@ -75,6 +75,11 @@ jobs:
         working-directory: ${{ runner.temp }}/canary
         run: bundle exec reek .
 
+      # A new app must push cleanly: the pre-push hook runs bundler-audit too.
+      - name: bundler-audit
+        working-directory: ${{ runner.temp }}/canary
+        run: bundle exec bundle-audit check --update
+
       - name: RSpec
         working-directory: ${{ runner.temp }}/canary
         run: |

@@ -4,6 +4,7 @@ require_relative "applicator"
 require_relative "body_apply"
 require_relative "contract"
 require_relative "hooks_reek_exclude_patch"
+require_relative "image_processing_patch"
 require_relative "module_comment_patch"
 require_relative "path_outcome"
 require_relative "quality_gems"
@@ -53,7 +54,7 @@ module Aethorify
       end
 
       def gemfile_outcome
-        rewritten = QualityGems.apply(File.read(gemfile_path))
+        rewritten = QualityGems.apply(ImageProcessingPatch.apply(File.read(gemfile_path)))
         BodyApply.call(@context, Contract.gemfile, rewritten)
       end
 
