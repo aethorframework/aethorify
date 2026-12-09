@@ -1,0 +1,95 @@
+name: Canary
+
+# Weekly check that a new app still works with the newest gems the contract allows: the gem
+# catalog (lib/aethorify/templates/contract.yml) caps each coupled gem at a major and `init`
+# installs the newest release inside it, so a new release can break `aethorify new` without a
+# change here. A failure means a gem moved under us: fix the templates, or lower the cap, in a
+# release. Before raising a cap, run this workflow by hand on the branch that raises it.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canary-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  new-app:
+    if: github.repository == 'aethorframework/aethorify' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        ports:
+          - "5432:5432"
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/canary_test
+      RAILS_ENV: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+
+      - name: Configure git for the new app
+        run: |
+          git config --global user.name "aethorify canary"
+          git config --global user.email "canary@users.noreply.github.com"
+          git config --global init.defaultBranch main
+
+      - name: Install this aethorify
+        run: |
+          gem build aethorify.gemspec
+          gem install ./aethorify-*.gem --no-document
+
+      # `-y` installs the newest Rails inside the range aethorify supports (RailsCli::REQUIREMENT).
+      - name: aethorify new
+        working-directory: ${{ runner.temp }}
+        run: aethorify new canary -y
+
+      - name: Resolved pins
+        working-directory: ${{ runner.temp }}/canary
+        run: grep -E '^\s*gem ' Gemfile
+
+      - name: RuboCop
+        working-directory: ${{ runner.temp }}/canary
+        run: bundle exec rubocop --format github
+
+      - name: Reek
+        working-directory: ${{ runner.temp }}/canary
+        run: bundle exec reek .
+
+      - name: RSpec
+        working-directory: ${{ runner.temp }}/canary
+        run: |
+          bin/rails db:prepare
+          bundle exec rspec
+
+      - name: aethorify g resource with operations
+        working-directory: ${{ runner.temp }}/canary
+        run: |
+          aethorify g resource Order name:string total:decimal -o
+          bin/rails db:migrate
+
+      # Reek is not run here: generated classes have no comment on purpose (IrresponsibleModule).
+      - name: RuboCop and RSpec on the generated code
+        working-directory: ${{ runner.temp }}/canary
+        run: |
+          bundle exec rubocop --format github
+          bundle exec rspec

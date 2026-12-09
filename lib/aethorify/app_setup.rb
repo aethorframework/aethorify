@@ -1,17 +1,14 @@
 # frozen_string_literal: true
 
+require_relative "gem_setup"
 require_relative "ruby_changes"
 
 module Aethorify
-  # The steps after `init` in a new app: install the gems and the git hooks, and align the Rails
-  # code with the RuboCop rules `init` installed.
+  # The steps after `init` in a new app: install and pin the gems, install the git hooks, and align
+  # the Rails code with the RuboCop rules `init` installed.
   class AppSetup
     LEFTHOOK = %w[bundle exec lefthook install -f].freeze
     RUBOCOP = RubyChanges::RUBOCOP
-
-    # Raised when the gems cannot be installed.
-    class Error < StandardError
-    end
 
     # @param target [String] the app directory
     # @param tools [ToolRunner]
@@ -24,9 +21,7 @@ module Aethorify
 
     # @return [void]
     def call
-      @reporter.run("bundle install")
-      raise Error, "bundle install failed" unless run("bundle", "install", *@tools.quiet("--quiet"))
-
+      GemSetup.new(target: @target, tools: @tools, reporter: @reporter).call
       warn_unless(LEFTHOOK, "Run: #{LEFTHOOK.join(" ")}")
       @reporter.run("rubocop --autocorrect-all")
       warn_unless(RUBOCOP, "RuboCop still reports offenses: run bundle exec rubocop")

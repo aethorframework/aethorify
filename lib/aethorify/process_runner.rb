@@ -30,14 +30,16 @@ module Aethorify
       capture(...).success
     end
 
+    # @yield called about every {Session::TICK} seconds while the command runs
     # @return [CaptureResult]
-    def capture(command, *, chdir: nil)
-      Session.new(chdir:).capture(command, *)
+    # @param options [Hash] +chdir:+ and +env:+ (variables added to the environment of the command)
+    def capture(command, *, **options, &)
+      Session.new(**options).capture(command, *, &)
     end
 
     # @return [Boolean]
-    def stream(command, *, chdir: nil)
-      Session.new(chdir:).stream(command, *)
+    def stream(command, *, **options)
+      Session.new(**options).stream(command, *)
     end
 
     # One chdir-bound Open3 session (avoids repeating command/chdir clumps).
@@ -49,23 +51,71 @@ module Aethorify
         end
       end
 
-      def initialize(chdir: nil)
+      # Seconds between the calls of the block given to {#capture}.
+      TICK = 0.1
+
+      def initialize(chdir: nil, env: {})
         @chdir = chdir
+        @env = env
       end
 
-      def capture(command, *)
-        stdout, stderr, status = self.class.unbundled { Open3.capture3(command, *, **spawn_opts) }
+      def capture(command, *, &tick)
+        return capture_quietly(command, *) unless tick
+
+        stdout, stderr, status = self.class.unbundled { capture_ticking(command, *, &tick) }
         CaptureResult.new(success: status.success?, stdout: stdout, stderr: stderr)
       end
 
       def stream(command, *)
-        self.class.unbundled { system(command, *, **spawn_opts) }
+        self.class.unbundled { system(@env, command, *, **spawn_opts) }
       end
 
       private
 
+      def capture_quietly(command, *)
+        stdout, stderr, status = self.class.unbundled { Open3.capture3(@env, command, *, **spawn_opts) }
+        CaptureResult.new(success: status.success?, stdout: stdout, stderr: stderr)
+      end
+
+      # Like Open3.capture3, but calls +tick+ while it waits for the output.
+      def capture_ticking(command, *, &tick)
+        Open3.popen3(@env, command, *, **spawn_opts) do |stdin, out, err, waiter|
+          stdin.close
+          out_text, err_text = Collector.new([out, err]).call(TICK, &tick)
+          [out_text, err_text, waiter.value]
+        end
+      end
+
       def spawn_opts
         @chdir ? { chdir: @chdir } : {}
+      end
+    end
+
+    # Reads several streams to their end, calling a block between reads.
+    class Collector
+      def initialize(streams)
+        @open = streams.dup
+        @buffers = streams.to_h { |stream| [stream, +""] }
+      end
+
+      # @return [Array<String>] what each stream printed, in order
+      def call(interval)
+        until @open.empty?
+          yield
+          ready, = IO.select(@open, nil, nil, interval)
+          ready&.each { |stream| read(stream) }
+        end
+        @buffers.values
+      end
+
+      private
+
+      def read(stream)
+        @buffers.fetch(stream) << stream.read_nonblock(65_536)
+      rescue IO::WaitReadable
+        nil
+      rescue EOFError
+        @open.delete(stream)
       end
     end
   end

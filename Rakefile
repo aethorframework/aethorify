@@ -11,20 +11,19 @@ RuboCop::RakeTask.new
 
 task default: %i[spec rubocop]
 
-desc "Bump gem version (X.Y.Z|patch|minor|major) and refresh CHANGELOG/README"
+desc "Bump gem version (X.Y.Z|patch|minor|major) and refresh CHANGELOG/README (bin/bump)"
 task :bump, [:target] do |_task, args|
   require_relative "lib/aethorify/bump"
-  target = args[:target] or abort "usage: rake bump[X.Y.Z|patch|minor|major] (RELEASE=1 to commit then release)"
-  release = ENV["RELEASE"] == "1"
-  result = Aethorify::Bump.call(target, release: release)
+  target = args[:target] or abort "usage: rake bump[X.Y.Z|patch|minor|major]"
+  result = Aethorify::Bump.call(target, root: __dir__)
   puts "Bumped #{result[:from]} → #{result[:to]}"
   result[:paths].each { |path| puts "  updated #{path}" }
-  puts "Released #{result[:tag]}" if result[:released]
 end
 
-desc "Tag current VERSION and push origin main + tag (bin/release)"
-task :release do
-  require_relative "lib/aethorify/release"
-  result = Aethorify::Release.call
-  puts "Released #{result[:tag]} (VERSION #{result[:version]})"
+desc "Build the gem and install it in tmp/sandbox, then run aethorify ARGS there (bin/sandbox)"
+task :sandbox, [:args] do |_task, args|
+  require "shellwords"
+  require_relative "lib/aethorify/sandbox"
+  ok = Aethorify::Sandbox.new(root: __dir__).call(Shellwords.split(args[:args].to_s))
+  abort unless ok
 end

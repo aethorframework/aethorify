@@ -4,30 +4,25 @@
 require_relative "../lib/aethorify/bump"
 
 args = ARGV.dup
-release = args.delete("--release")
 if args[0].nil? || args.include?("-h") || args.include?("--help")
   warn <<~USAGE
-    Usage: bin/bump <X.Y.Z|patch|minor|major> [--release]
+    Usage: bin/bump <X.Y.Z|patch|minor|major>
 
     Updates:
       - lib/aethorify/version.rb
       - CHANGELOG.md ([Unreleased] → dated section; empty Unreleased left for next cut)
       - README.md install pins (~> and git tag fallback)
+      - Gemfile.lock
 
-    Without --release: only rewrite VERSION / CHANGELOG / README (then commit + bin/release yourself).
-
-    With --release (clean main): bump → commit → tag + push (same as bin/release)
+    Commit them in a pull request. Merging it into main publishes the version
+    (.github/workflows/release.yml tags vX.Y.Z and pushes the gem to RubyGems.org).
   USAGE
   exit args[0].nil? ? 1 : 0
 end
 
 target = args[0]
 begin
-  result = Aethorify::Bump.call(
-    target,
-    root: File.expand_path("..", __dir__),
-    mode: release ? :release : :bump
-  )
+  result = Aethorify::Bump.call(target, root: File.expand_path("..", __dir__))
 rescue Aethorify::Bump::Error => e
   warn "error  #{e.message}"
   exit 1
@@ -35,18 +30,8 @@ end
 
 puts "Bumped #{result[:from]} → #{result[:to]}"
 result[:paths].each { |path| puts "  updated #{path}" }
+puts <<~NEXT
 
-if result[:released]
-  puts "Released #{result[:tag]} (committed, then bin/release)"
-else
-  puts <<~NEXT
-
-    Next:
-      git add #{result[:paths].join(' ')}
-      git commit -m "Release v#{result[:to]}"
-      git push origin main
-      bin/release
-
-    Or one step from clean main: bin/bump #{target} --release
-  NEXT
-end
+  Next: commit #{result[:paths].join(' ')} in a pull request.
+  Merging it into main publishes v#{result[:to]}.
+NEXT

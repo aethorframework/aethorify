@@ -101,12 +101,12 @@ module Aethorify
     def ensure_rails
       return if @env.rails.installed?
 
-      question = "Rails is not installed. Install it now?"
-      unless @env.prompt.confirm?(question)
-        raise Error, "Rails is not installed. Run `gem install rails` and try again."
+      wanted = "Rails #{RailsCli::REQUIREMENT}"
+      unless @env.prompt.confirm?("#{wanted} is not installed. Install it now?")
+        raise Error, "#{wanted} is not installed. Run `#{RailsCli::INSTALL.join(" ")}` and try again."
       end
 
-      @env.reporter.run("gem install rails")
+      @env.reporter.run("gem install rails -v '#{RailsCli::REQUIREMENT}'")
       raise Error, "gem install rails failed" unless @env.tools.run(*RailsCli::INSTALL)
     end
 

@@ -287,7 +287,6 @@ module Aethor
         <<~RUBY
           # frozen_string_literal: true
 
-          # JSON:API endpoints of #{plural_name.tr("_", " ")}.
           class #{controller_class} < ApplicationController
           #{ACTIONS.intersection(actions).map { |action| action_source(action) }.join("\n").chomp}
           end

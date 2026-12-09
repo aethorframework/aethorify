@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "command_options"
+require_relative "gem_setup"
+require_relative "supported_rails"
 require_relative "identity"
 require_relative "presence"
 require_relative "reporter"
@@ -35,11 +37,14 @@ module Aethorify
     # Immutable inputs shared across domain applies.
     Env = Data.define(:root, :identity, :options, :reporter)
 
-    def initialize(root:, app_alias: nil, workspace_name: nil, options: CommandOptions.defaults, io: $stdout)
+    # @param tools [ToolRunner, nil] installs and pins the gems `init` added; nil leaves that to the
+    #   caller (`aethorify new` does it after `init`)
+    def initialize(root:, app_alias: nil, options: CommandOptions.defaults, io: $stdout, tools: nil)
       expanded = File.expand_path(root)
+      @tools = tools
       @env = Env.new(
         root: expanded,
-        identity: Identity.resolve(root: expanded, app_alias: app_alias, workspace_name: workspace_name),
+        identity: Identity.resolve(root: expanded, app_alias: app_alias),
         options: options,
         reporter: Reporter.new(io: io, options: options)
       )
@@ -51,19 +56,32 @@ module Aethorify
 
     # @return [void]
     def call
-      raise Error, "not a Rails app (missing config/application.rb)" unless rails?
-
+      check_app
       run_domains
+      install_gems
       @env.reporter.ok(finish_message)
     end
 
     private
+
+    def check_app
+      raise Error, "not a Rails app (missing config/application.rb)" unless rails?
+
+      unsupported = SupportedRails.new(@env.root).problem
+      raise Error, unsupported if unsupported
+    end
 
     def run_domains
       @plan = planned_domains
       runs = DomainRuns.new(@env, @plan)
       DOMAINS.each { |domain| maybe_apply(runs, domain) }
       @gemfile_changed = runs.gemfile_changed
+    end
+
+    def install_gems
+      return unless @tools && @gemfile_changed && !@env.options.dry_run?
+
+      GemSetup.new(target: @env.root, tools: @tools, reporter: @env.reporter).call
     end
 
     def planned_domains

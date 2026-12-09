@@ -22,7 +22,7 @@ RSpec.describe Aethorify::NewApp do
   # Runs the app and swallows the failure an example is about to inspect through its side effects.
   def attempt
     app.call
-  rescue described_class::Error, Aethorify::AppSetup::Error
+  rescue described_class::Error, Aethorify::GemSetup::Error
     nil
   end
 
@@ -221,7 +221,7 @@ RSpec.describe Aethorify::NewApp do
       end
 
       it "fails" do
-        expect { app.call }.to raise_error(Aethorify::AppSetup::Error, /bundle install failed/)
+        expect { app.call }.to raise_error(Aethorify::GemSetup::Error, /bundle install failed/)
       end
 
       it "prints what the tool reported" do
@@ -268,7 +268,7 @@ RSpec.describe Aethorify::NewApp do
 
       it "stops when the user declines" do
         allow(prompt).to receive(:confirm?).and_return(false)
-        expect { app.call }.to raise_error(described_class::Error, /Rails is not installed/)
+        expect { app.call }.to raise_error(described_class::Error, /Rails ~> 8\.0 is not installed/)
       end
 
       it "does not install when the user declines" do

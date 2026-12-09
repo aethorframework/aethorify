@@ -47,11 +47,19 @@ postgres://<%= workspace_name %>:<%= workspace_name %>@postgres:5432/<%= workspa
 
 Rails merges `ENV["DATABASE_URL"]` over `config/database.yml`, database name included. Prefer that URL for container runs; do not rely on a host Unix socket or `host: localhost` in the YAML.
 
-## Tests (always in-container)
+## Tests (in-container, or on the host as a fallback)
 
-Host `rspec` / Lefthook must not use the Unix socket. With `docker compose up -d` and this service running:
+Host `rspec` / Lefthook must not use the Unix socket. With `docker compose up -d` and this service running, the helpers run RSpec in the container:
 
 ```bash
 COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast
 bash script/helpers/unit_tests.sh spec/models/some_model_spec.rb
 ```
+
+Without a running service (e.g. the app outside its workspace), they run RSpec on the host against `DATABASE_URL`, which must reach PostgreSQL over TCP. A URL ending in `_development` is turned into its `_test` sibling:
+
+```bash
+export DATABASE_URL=postgres://user:password@localhost:5432/<%= app_alias %>_development
+```
+
+With neither, the hooks stop and say so.

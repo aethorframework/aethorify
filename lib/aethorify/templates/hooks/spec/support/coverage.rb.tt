@@ -60,8 +60,8 @@ module SpecCoverage
   # @return [void]
   def apply_per_file!(simplecov, files)
     scope_to_files!(simplecov, files)
-    simplecov.coverage(:line) { minimum_per_file(PER_FILE_LINE_MINIMUM) }
-    simplecov.coverage(:branch) { minimum_per_file(PER_FILE_BRANCH_MINIMUM) }
+    simplecov.coverage(:line) { minimum(PER_FILE_LINE_MINIMUM, per: :file) }
+    simplecov.coverage(:branch) { minimum(PER_FILE_BRANCH_MINIMUM, per: :file) }
   end
 
   # @param simplecov [SimpleCov::Configuration]

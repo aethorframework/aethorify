@@ -6,11 +6,21 @@ RSpec.describe Aethorify::AppSetup do
   let(:io) { StringIO.new }
   let(:reporter) { Aethorify::Reporter.new(io: io) }
   let(:tools) { instance_double(Aethorify::ToolRunner, run: true, quiet: ["--quiet"]) }
+  let(:gems) { instance_double(Aethorify::GemSetup, call: nil) }
+
+  before do
+    allow(Aethorify::GemSetup).to receive(:new).and_return(gems)
+  end
 
   describe "#call" do
-    it "installs the gems in the app" do
+    it "installs and pins the gems in the app" do
       setup.call
-      expect(tools).to have_received(:run).with("bundle", "install", "--quiet", chdir: "/work/app")
+      expect(Aethorify::GemSetup).to have_received(:new).with(target: "/work/app", tools: tools, reporter: reporter)
+    end
+
+    it "installs the gems before anything else runs" do
+      allow(gems).to receive(:call).and_raise(Aethorify::GemSetup::Error, "bundle install failed")
+      expect { setup.call }.to raise_error(Aethorify::GemSetup::Error)
     end
 
     it "installs the git hooks in the app" do
@@ -23,14 +33,9 @@ RSpec.describe Aethorify::AppSetup do
       expect(tools).to have_received(:run).with(*described_class::RUBOCOP, chdir: "/work/app")
     end
 
-    it "reports the commands it runs" do
+    it "reports the RuboCop pass" do
       setup.call
-      expect(io.string).to include("run    bundle install", "run    rubocop --autocorrect-all")
-    end
-
-    it "fails when the gems cannot be installed" do
-      allow(tools).to receive(:run).with("bundle", "install", any_args).and_return(false)
-      expect { setup.call }.to raise_error(described_class::Error, /bundle install failed/)
+      expect(io.string).to include("run    rubocop --autocorrect-all")
     end
 
     context "when lefthook and RuboCop fail" do

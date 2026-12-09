@@ -4,24 +4,28 @@ require "rbconfig"
 require_relative "process_runner"
 
 module Aethorify
-  # Finds and runs the `rails` command-line tool of the Rails installed with RubyGems.
+  # Finds and runs the `rails` command-line tool of the Rails installed with RubyGems, inside the
+  # range of Rails versions aethorify supports.
   class RailsCli
     GEM_NAME = "railties"
+    # The Rails versions the templates of `init` are written for. Raise it in an aethorify release,
+    # after the Canary workflow passes with the new major (see CONTRIBUTING.md).
+    REQUIREMENT = "~> 8.0"
 
     # Both scripts run in a fresh Ruby outside the current bundle, so the answer does not depend
     # on the Gemfile of the directory `aethorify` was started from.
-    INSTALLED = %(exit(Gem::Specification.find_all_by_name("#{GEM_NAME}").any? ? 0 : 1)).freeze
-    LOAD_RAILS = [RbConfig.ruby, "-e", %(load Gem.bin_path("#{GEM_NAME}", "rails"))].freeze
+    INSTALLED = %(exit(Gem::Specification.find_all_by_name("#{GEM_NAME}", "#{REQUIREMENT}").any? ? 0 : 1)).freeze
+    LOAD_RAILS = [RbConfig.ruby, "-e", %(load Gem.bin_path("#{GEM_NAME}", "rails", "#{REQUIREMENT}"))].freeze
 
-    # Installs Rails without its documentation.
-    INSTALL = %w[gem install rails --no-document].freeze
+    # Installs the newest Rails inside {REQUIREMENT}, without its documentation.
+    INSTALL = ["gem", "install", "rails", "--version", REQUIREMENT, "--no-document"].freeze
 
     # @param runner [#capture, #stream] runs the commands
     def initialize(runner: ProcessRunner)
       @runner = runner
     end
 
-    # @return [Boolean]
+    # @return [Boolean] whether a Rails inside {REQUIREMENT} is installed
     def installed?
       @runner.capture(RbConfig.ruby, "-e", INSTALLED).success
     end
@@ -33,7 +37,8 @@ module Aethorify
       flags.reject { |flag| help.include?(flag.split("=").first) }
     end
 
-    # Runs `rails new NAME ARGS` in +chdir+, streaming its output.
+    # Runs `rails new NAME ARGS` in +chdir+ with the newest Rails inside {REQUIREMENT}, streaming
+    # its output.
     #
     # @return [Boolean]
     def new_app(name, args, chdir:)

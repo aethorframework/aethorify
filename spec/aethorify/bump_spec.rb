@@ -38,27 +38,12 @@ RSpec.describe Aethorify::Bump do
       described_class.call("patch", root: root, date: date, **options)
     end
 
-    def attempt_release
-      bump(mode: :release, runner: runner)
-    rescue described_class::Error
-      nil
-    end
-
-    def release_commands
-      [
-        ["git", "commit", "-m", "Release v0.1.1"],
-        %w[git tag -a v0.1.1 -m v0.1.1],
-        %w[git push origin main],
-        %w[git push origin v0.1.1]
-      ]
-    end
-
     def read(path)
       File.read(File.join(root, path))
     end
 
     it "returns from/to versions" do
-      expect(bump).to include(from: "0.1.0", to: "0.1.1", released: false)
+      expect(bump).to include(from: "0.1.0", to: "0.1.1")
     end
 
     it "updates VERSION" do
@@ -146,42 +131,6 @@ RSpec.describe Aethorify::Bump do
       it "inserts a placeholder note" do
         described_class.call("0.2.0", root: root, date: date)
         expect(read("CHANGELOG.md")).to include("- _(add release notes before tagging)_")
-      end
-    end
-
-    context "with mode: :release" do
-      let(:commands) { [] }
-      let(:runner) { FakeGitRunner.new(commands) }
-      let!(:result) { bump(mode: :release, runner: runner) }
-
-      it "reports the release" do
-        expect(result).to include(released: true, tag: "v0.1.1", to: "0.1.1")
-      end
-
-      it "commits, tags, and pushes" do
-        expect(commands).to include(*release_commands)
-      end
-    end
-
-    context "when releasing and not on main" do
-      let(:runner) { FakeGitRunner.new(branch: "feature") }
-
-      it "raises" do
-        expect { bump(mode: :release, runner: runner) }
-          .to raise_error(described_class::Error, /requires branch "main"/)
-      end
-
-      it "does not write the version" do
-        expect { attempt_release }.not_to(change { read("lib/aethorify/version.rb") })
-      end
-    end
-
-    context "when releasing with a dirty worktree" do
-      let(:runner) { FakeGitRunner.new(porcelain: " M README.md") }
-
-      it "raises" do
-        expect { bump(mode: :release, runner: runner) }
-          .to raise_error(described_class::Error, /working tree not clean/)
       end
     end
   end

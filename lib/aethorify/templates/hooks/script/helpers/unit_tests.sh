@@ -16,12 +16,14 @@ cd "${ROOT_DIR}"
 is_app()  { [[ "$1" =~ ^app/.+\.rb$ ]]; }
 is_spec() { [[ "$1" =~ ^spec/.+_spec\.rb$ ]]; }
 
-# Rails boilerplate bases that do not require a dedicated companion spec.
+# Bases that Rails or `aethorify init` install without logic of their own: no companion spec needed.
 is_exempt_app() {
   case "$1" in
     app/models/application_record.rb|\
     app/mailers/application_mailer.rb|\
-    app/jobs/application_job.rb)
+    app/jobs/application_job.rb|\
+    app/controllers/application_controller.rb|\
+    app/contracts/application_contract.rb)
       return 0
       ;;
     *)

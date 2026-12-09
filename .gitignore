@@ -6,6 +6,8 @@
 /pkg/
 /spec/reports/
 /tmp/
+# Gems built by hand (`gem build`); the Release workflow builds the published one.
+/*.gem
 
 # rspec failure tracking
 .rspec_status
