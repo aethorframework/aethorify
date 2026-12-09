@@ -67,6 +67,10 @@ RSpec.describe Aethorify::Bump do
       it "keeps the previous release section" do
         expect(read("CHANGELOG.md")).to include("## [0.1.0] - 2026-09-01")
       end
+
+      it "ends the file with a single newline" do
+        expect(read("CHANGELOG.md")).to end_with("- First cut\n")
+      end
     end
 
     context "with README pins" do

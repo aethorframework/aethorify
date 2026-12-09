@@ -37,6 +37,21 @@ RSpec.describe Aethorify::RailsCli do
       allow(Aethorify::ProcessRunner).to receive(:capture).and_return(ToolResult.ok(help))
       expect(rails.unsupported(%w[--skip-kamal --database=postgresql --skip-solid])).to eq(%w[--skip-solid])
     end
+
+    context "when `rails new --help` does not run" do
+      let(:missing) { "specification.rb:1467: Could not find 'minitest' (>= 5.1) (Gem::MissingSpecError)" }
+
+      before do
+        allow(Aethorify::ProcessRunner)
+          .to receive(:capture)
+          .and_return(ToolResult.failed("#{missing}\n\tfrom rubygems.rb:1\n"))
+      end
+
+      it "explains why with the first line of the error" do
+        expect { rails.unsupported(%w[--api]) }
+          .to raise_error(described_class::Error, "could not run `rails new --help`: #{missing}")
+      end
+    end
   end
 
   describe "#new_app" do

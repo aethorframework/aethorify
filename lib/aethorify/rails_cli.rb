@@ -7,6 +7,10 @@ module Aethorify
   # Finds and runs the `rails` command-line tool of the Rails installed with RubyGems, inside the
   # range of Rails versions aethorify supports.
   class RailsCli
+    # Raised when the `rails` command of the installed Rails cannot run.
+    class Error < StandardError
+    end
+
     GEM_NAME = "railties"
     # The Rails versions the templates of `init` are written for. Raise it in an aethorify release,
     # after the Canary workflow passes with the new major (see CONTRIBUTING.md).
@@ -32,8 +36,9 @@ module Aethorify
 
     # @param flags [Array<String>] long options such as `--skip-kamal` or `--database=postgresql`
     # @return [Array<String>] the flags `rails new` does not know in the installed version
+    # @raise [Error] when `rails new --help` does not run, so no flag can be checked
     def unsupported(flags)
-      help = @runner.capture(*LOAD_RAILS, "new", "--help").stdout
+      help = help_text
       flags.reject { |flag| help.include?(flag.split("=").first) }
     end
 
@@ -43,6 +48,12 @@ module Aethorify
     # @return [Boolean]
     def new_app(name, args, chdir:)
       @runner.stream(*LOAD_RAILS, "new", name, *args, chdir: chdir) == true
+    end
+
+    private
+
+    def help_text
+      @runner.capture(*LOAD_RAILS, "new", "--help").stdout_or_raise(Error, "`rails new --help`")
     end
   end
 end

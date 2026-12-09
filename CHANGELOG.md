@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-09
+
+### Fixed
+
+- `bin/bump` no longer leaves an empty line at the end of `CHANGELOG.md`.
+- `aethorify new`: when the installed Rails cannot run (for example, a gem it depends on is missing), `new` says so with the error Ruby printed, instead of reporting every `rails new` option as unsupported.
+
+### Changed
+
+- The `unit-tests` (pre-commit) and `tests` (pre-push) hooks skip RSpec with a notice when there is no running Compose service and no `DATABASE_URL`, instead of failing: a new app can make its first commit without PostgreSQL. CI (`verify.yml`) still runs the suite against PostgreSQL. The companion-spec check of `unit_tests.sh` still runs.
+
 ## [0.1.1] - 2026-12-09
 
 ### Changed

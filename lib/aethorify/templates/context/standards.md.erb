@@ -152,13 +152,13 @@ Installed via `aethorify init`. After hook or Gemfile changes: `bundle install` 
 |---------|------|
 | `rubocop --force-exclusion {staged_files}` | lint + `stage_fixed` |
 | `reek --force-exclusion {staged_files}` | smells on staged paths |
-| `bash script/helpers/unit_tests.sh {staged_files}` | targeted rspec + `COVERAGE_FILES`: in-container, or on the host with `DATABASE_URL` when no service runs |
+| `bash script/helpers/unit_tests.sh {staged_files}` | targeted rspec + `COVERAGE_FILES`: in-container, or on the host with `DATABASE_URL` when no service runs; skipped with a notice when neither exists |
 
 ### 5.2 Pre-push (whole project, serial)
 
 | Command | Role |
 |---------|------|
-| `COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast` | full suite: in-container, or on the host with `DATABASE_URL` |
+| `COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast` | full suite: in-container, or on the host with `DATABASE_URL`; skipped with a notice when neither exists |
 | `bundle exec brakeman -q -w2` | security scan (matches CI) |
 | `rubocop --only ThreadSafety,Security,Performance,Naming,Bundler,Gemspec,Rake` | security cops |
 | `reek .` | whole-tree smells |

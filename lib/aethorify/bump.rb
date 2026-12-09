@@ -96,9 +96,11 @@ module Aethorify
     module Changelog
       module_function
 
+      # @return [String] the changelog with the [Unreleased] notes under the new version, ending in
+      #   exactly one newline
       def render(body, to:, date:)
         notes_body, remainder = parts(body)
-        <<~CHANGELOG.gsub(/\n{3,}/, "\n\n")
+        rendered = <<~CHANGELOG.gsub(/\n{3,}/, "\n\n")
           ## [Unreleased]
 
           ## [#{to}] - #{date.iso8601}
@@ -107,6 +109,7 @@ module Aethorify
 
           #{remainder}
         CHANGELOG
+        "#{rendered.rstrip}\n"
       end
 
       def parts(body)
