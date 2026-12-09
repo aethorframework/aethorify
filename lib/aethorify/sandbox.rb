@@ -6,6 +6,21 @@ require_relative "process_runner"
 require_relative "version"
 
 module Aethorify
+  # Where a {Sandbox} keeps the built gem, the installed gems and the apps.
+  SandboxLayout = Data.define(:home) do
+    # @return [String]
+    def package = File.join(home, "aethorify-#{VERSION}.gem")
+
+    # @return [String]
+    def gems = File.join(home, "gems")
+
+    # @return [String]
+    def apps = File.join(home, "apps")
+
+    # @return [String]
+    def executable = File.join(gems, "bin", "aethorify")
+  end
+
   # Maintainer helper (`bin/sandbox`): builds the gem from the checkout and installs it in a sandbox
   # outside the checkout, apart from the gems of the machine, so a change can be tried the way a
   # user gets it. `aethorify` then runs from that install, in the `apps/` directory of the sandbox.
@@ -18,6 +33,7 @@ module Aethorify
     end
 
     GEMSPEC = "aethorify.gemspec"
+
     # Where the gemspec takes its files from: an untracked file there does not ship.
     SHIPPED = %w[lib exe].freeze
 
@@ -36,7 +52,7 @@ module Aethorify
     # @param runner [#capture, #stream]
     def initialize(root:, home: self.class.default_home, io: $stdout, runner: ProcessRunner)
       @root = File.expand_path(root)
-      @home = File.expand_path(home)
+      @layout = SandboxLayout.new(home: File.expand_path(home))
       @io = io
       @runner = runner
     end
@@ -51,11 +67,12 @@ module Aethorify
       return true if args.empty?
 
       replace_app(args)
-      @runner.stream(executable, *args, chdir: apps, env: env) == true
+      @runner.stream(@layout.executable, *args, chdir: apps, env: env) == true
     end
 
     # @return [Hash{String => String}] the variables that make the sandbox install the one that runs
     def env
+      gems = @layout.gems
       {
         "GEM_HOME" => gems,
         "GEM_PATH" => [gems, *Gem.path].join(File::PATH_SEPARATOR),
@@ -64,14 +81,25 @@ module Aethorify
     end
 
     # @return [String] where the apps are created
-    def apps
-      File.join(@home, "apps")
+    def apps = @layout.apps
+
+    # The directory and environment of a shell inside a sandbox app.
+    #
+    # @param name [String, nil] the app; nil for the apps directory
+    # @return [Array(String, Hash{String => String})] the directory and the environment
+    # @raise [Error] when the app does not exist
+    def shell(name = nil)
+      directory = name ? File.join(apps, name) : apps
+      raise Error, "no sandbox app #{name}: run bin/sandbox new #{name}" unless File.directory?(directory)
+
+      [directory, env.merge("AETHORIFY_SANDBOX_SHELL" => directory)]
     end
 
     # @return [void]
     def clean
-      FileUtils.rm_rf(@home)
-      say("remove", @home)
+      home = @layout.home
+      FileUtils.rm_rf(home)
+      say("remove", home)
     end
 
     private
@@ -80,11 +108,12 @@ module Aethorify
       warn_untracked
       FileUtils.mkdir_p(apps)
       build
-      say("run", "gem install (#{gems})")
-      gem_command("install", package, "--no-document", "--silent", env: env)
+      say("run", "gem install (#{@layout.gems})")
+      gem_command("install", @layout.package, "--no-document", "--silent", env: env)
     end
 
     def build
+      package = @layout.package
       say("run", "gem build #{File.basename(package)}")
       gem_command("build", GEMSPEC, "--silent", "--output", package)
     end
@@ -111,18 +140,6 @@ module Aethorify
 
     def say(status, message)
       @io.puts(format("%<status>-6s %<message>s", status: status, message: message))
-    end
-
-    def package
-      File.join(@home, "aethorify-#{VERSION}.gem")
-    end
-
-    def gems
-      File.join(@home, "gems")
-    end
-
-    def executable
-      File.join(gems, "bin", "aethorify")
     end
   end
 end

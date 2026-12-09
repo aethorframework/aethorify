@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-09
+
+### Fixed
+
+- `aethorify init` moves the `gem "image_processing", "~> 1.2"` line that `rails new` writes to `~> 2.0`, so a new app no longer fails `bundler-audit` on its first push (GHSA-jm85-wxjw-3vv5 and GHSA-v99p-m5vm-fqqc, critical, fixed in 2.0.3). Because image_processing 2 brings no processor, it also declares `ruby-vips` with `require: false`: Active Storage loads it, and the libvips system library, only to process a variant. Both are pinned to the resolved minor like the rest of the catalog. A Gemfile that already declares `ruby-vips` or another `image_processing` series is left as it is.
+
+### Changed
+
+- The weekly Canary workflow runs `bundle-audit check --update` on the new app.
+- `bin/sandbox shell [NAME]` opens a shell in a sandbox app (or the apps directory) with the sandbox `aethorify` first in `PATH`; `exit` returns to the checkout.
+
 ## [0.1.2] - 2026-12-09
 
 ### Fixed
