@@ -74,12 +74,23 @@ module Aethorify
         end
       end
 
-      # Aligns Dockerfile ARG/FROM with the required ${RUBY_VERSION:?} pattern.
+      # Aligns the Dockerfile ARG/FROM with `.ruby-version`: `ARG RUBY_VERSION` without a default, and
+      # a FROM that is still a valid image when the build arg is missing:
+      #
+      #   FROM docker.io/library/ruby:${RUBY_VERSION:-slim}${RUBY_VERSION:+-slim}
+      #
+      # With the build arg it is `ruby:4.0.10-slim`; without it, `ruby:slim`, and `bundle install`
+      # then stops because the Gemfile reads its Ruby from `.ruby-version`. A FROM that needs the build
+      # arg to be valid (`ruby:$RUBY_VERSION-slim`) fails BuildKit's InvalidDefaultArgInFrom check,
+      # which the `# check=error=true` of the Rails Dockerfile turns into a build error.
       class Dockerfile
         BARE_ARG = /^ARG RUBY_VERSION\s*$/
         DEFAULTED_ARG = /^ARG RUBY_VERSION=.*$/
         HARDCODED_FROM = %r{^FROM\s+(?:docker\.io/library/)?ruby:\d[\w.-]*}
-        LOOSE_VAR = /ruby:\$\{RUBY_VERSION(?::-[^}]+)?\}/
+        # `ruby:$RUBY_VERSION-slim`, `ruby:${RUBY_VERSION}`, `ruby:${RUBY_VERSION:?}-slim`, or a version
+        # default (`${RUBY_VERSION:-3.3}`); the aligned form, whose default is a variant, is left alone.
+        LOOSE_VAR = /ruby:(?:\$RUBY_VERSION\b|\$\{RUBY_VERSION(?::\?[^}]*|:-\d[^}]*)?\})(?<variant>-[a-z][\w.]*)?/
+        VARIANT = "-slim"
 
         class << self
           # @param body [String]
@@ -103,11 +114,19 @@ module Aethorify
 
           def required_from(from)
             suffix = from[/\s+AS\s+\S+/i].to_s
-            "FROM docker.io/library/ruby:${RUBY_VERSION:?}-slim#{suffix}"
+            "FROM docker.io/library/#{image(VARIANT)}#{suffix}"
           end
 
           def require_version_var(body)
-            body.gsub(LOOSE_VAR, "ruby:${RUBY_VERSION:?}")
+            body.gsub(LOOSE_VAR) { image(Regexp.last_match[:variant]) }
+          end
+
+          # @param variant [String, nil] e.g. `-slim`
+          # @return [String] the ruby image that follows RUBY_VERSION and stays valid without it
+          def image(variant)
+            return "ruby:${RUBY_VERSION:-latest}" unless variant
+
+            "ruby:${RUBY_VERSION:-#{variant.delete_prefix("-")}}${RUBY_VERSION:+#{variant}}"
           end
 
           def ensure_arg(body)

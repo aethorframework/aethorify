@@ -92,13 +92,15 @@ jobs:
           bin/rails db:prepare
           bundle exec rspec
 
-      # What the app's image.yml does on its first push: build the production Dockerfile with the
-      # Ruby version read from .ruby-version, as Rails writes it (`ruby-X.Y.Z`).
-      - name: Production image
+      # What the app's image.yml does on its first push, and what the workspace does with
+      # Dockerfile.dev: build both with the Ruby version read from .ruby-version, as Rails writes it
+      # (`ruby-X.Y.Z`). Both Dockerfiles have `# check=error=true`, so a build check fails the step.
+      - name: Production and development images
         working-directory: ${{ runner.temp }}/canary
         run: |
           ruby_version="$(sed 's/^ruby-//' .ruby-version | tr -d '[:space:]')"
           docker build --build-arg RUBY_VERSION="${ruby_version}" -t canary-production .
+          docker build -f Dockerfile.dev --build-arg RUBY_VERSION="${ruby_version}" -t canary-development .
 
       - name: aethorify g resource with operations
         working-directory: ${{ runner.temp }}/canary

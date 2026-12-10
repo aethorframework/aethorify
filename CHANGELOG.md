@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-10
+
+### Fixed
+
+- The production `Dockerfile` and `Dockerfile.dev` of a new app build again. `init` left `ARG RUBY_VERSION` without a default and a FROM that needs the build arg (`ruby:$RUBY_VERSION-slim`, `ruby:${RUBY_VERSION:?}-slim`), which BuildKit's `InvalidDefaultArgInFrom` check rejects, and the `# check=error=true` of both files turns that into a build error even when the build arg is passed. The FROM is now `ruby:${RUBY_VERSION:-slim}${RUBY_VERSION:+-slim}`: `ruby:4.0.10-slim` with the build arg, a valid `ruby:slim` without it (and then `bundle install` stops, because the Gemfile reads its Ruby from `.ruby-version`). The version still lives only in `.ruby-version`, and no check is skipped. `init --force` aligns existing Dockerfiles.
+- The Canary workflow builds `Dockerfile.dev` too.
+
 ## [0.1.4] - 2026-12-10
 
 ### Added
