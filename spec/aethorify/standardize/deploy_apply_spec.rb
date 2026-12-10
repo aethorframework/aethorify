@@ -36,6 +36,20 @@ RSpec.describe Aethorify::Standardize::DeployApply do
       end
     end
 
+    context "with a new service" do
+      before do
+        apply.report
+      end
+
+      it "prepares the database, which also works before db/schema.rb exists" do
+        expect(verify).to include("run: bin/rails db:prepare")
+      end
+
+      it "reads the Ruby version without the ruby- prefix Rails writes" do
+        expect(File.read(File.join(workflows, "image.yml"))).to include("sed 's/^ruby-//' .ruby-version")
+      end
+    end
+
     context "when another workflow already runs Brakeman" do
       before do
         File.write(File.join(workflows, "ci.yml"), "jobs:\n  scan_ruby:\n    - run: bin/brakeman\n")
@@ -54,6 +68,20 @@ RSpec.describe Aethorify::Standardize::DeployApply do
       it "reports the other workflow" do
         apply.report
         expect(apply.foreign_workflows).to be(true)
+      end
+    end
+
+    context "when Rails wrote its ci.yml with older actions" do
+      before do
+        File.write(
+          File.join(workflows, "ci.yml"),
+          "jobs:\n  scan_ruby:\n    steps:\n      - uses: actions/checkout@v6\n",
+        )
+        apply.report
+      end
+
+      it "moves them to the majors of the templates" do
+        expect(File.read(File.join(workflows, "ci.yml"))).to include("uses: actions/checkout@v7\n")
       end
     end
 

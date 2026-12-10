@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require_relative "applicator"
+require_relative "body_apply"
 require_relative "contract"
 require_relative "report"
+require_relative "workflow_pins_patch"
 
 module Aethorify
   module Standardize
@@ -31,13 +33,22 @@ module Aethorify
       # @return [Report]
       def report
         @foreign_workflows = extra_workflows?
-        Applicator.apply(security_context, Contract.operations_for(:deploy))
+        files = Applicator.apply(security_context, Contract.operations_for(:deploy))
+        Report.new(outcomes: files.outcomes + foreign_pin_outcomes)
       end
 
       private
 
       def dockerfile_path
         File.join(@context.root, PROD_DOCKERFILE)
+      end
+
+      # The workflows Rails (or the operator) wrote get the action majors of the templates.
+      def foreign_pin_outcomes
+        foreign_workflow_names.map do |name|
+          relative = File.join(WORKFLOWS_DIR, name)
+          BodyApply.call(@context, relative, WorkflowPinsPatch.apply(File.read(File.join(@context.root, relative))))
+        end
       end
 
       def security_context

@@ -1,55 +1,84 @@
 # System Architecture — <%= app_alias %> (<%= workspace_name %>)
 
-> **Agent hand-off:** Explore this checkout (`app/`, `config/`, `lib/`, `spec/`, …) and
-> replace this skeleton with the real directory map and layer boundaries. This is a Rails
-> API microservice.
+> **Agent hand-off:** This file starts as the map of a new service, as `aethorify` left it. Keep it
+> true: when you add a model, a top-level directory, an integration or a boundary rule, update the
+> section it belongs to in the same change.
 
-## 1. Directory tree (skeleton)
+## 1. Directory map
+
+Present from the start:
 
 ```
 app/
-  controllers/       # ActionController::API; thin actions
-  controllers/concerns/
-  models/
-  operations/        # dry-operation orchestration (#call entry points); organizers for multi-step flows
-  blueprints/        # Blueprinter blueprints (when HTTP API phase)
-  contracts/         # Dry::Validation contracts, one per write action
-  jobs/              # Active Job / Sidekiq workers (when §7.1 applies)
-config/
-  routes/v1.rb       # Versioned HTTP surface (when HTTP API phase)
-db/
-lib/                 # Autoloaded library code (e.g. discovery.rb)
-spec/
-  requests/v1/       # Request specs for HTTP endpoints
+  controllers/
+    application_controller.rb    # ActionController::API + JsonApi
+    concerns/json_api.rb         # JSON:API rendering, contract validation, error rescue
+    docs_controller.rb           # RapiDoc home on / (env-gated; see doc/standards.md §6.4)
   operations/
-  models/
-docs/                # Operator docs (e.g. containers.md)
-plans/               # Active and archived implementation plans
-swagger/v1/          # OpenAPI artifacts (when HTTP API phase)
+    application_operation.rb     # base of every operation (dry-operation)
+    application_organizer.rb     # multi-step flows of small operations, one transaction
+    operation_context.rb         # immutable values passed between organizer steps
+  contracts/application_contract.rb    # base of the Dry::Validation contracts
+  blueprints/application_blueprint.rb  # base of the JSON:API serializers
+  models/application_record.rb
+  jobs/application_job.rb
+  views/docs/index.html.erb      # RapiDoc page
+config/
+  routes.rb                      # /up, / (docs), /api-docs (OpenAPI); resources added by the generators
+  initializers/json_api.rb       # application/vnd.api+json media type and test encoder
+  initializers/rswag_api.rb      # serves swagger/ under /api-docs
+lib/generators/aethor/           # endpoint and page generators run by `aethorify g`
+spec/
+  controllers/                   # docs controller and the JsonApi concern
+  operations/                    # specs of the operation bases
+  blueprints/                    # spec of ApplicationBlueprint
+  support/coverage.rb            # SimpleCov floors (per file on commit, global on push)
+  factory_bot_spec.rb            # lints every factory
+  swagger_helper.rb              # OpenAPI document definition for rswag
+swagger/v1/swagger.yaml          # generated OpenAPI document
+script/helpers/                  # RSpec in the Compose service or on the host; hook helpers
+docs/containers.md               # images, Compose, DATABASE_URL
+doc/                             # standards, this map, current context
+.github/workflows/               # verify.yml, ci.yml (Rails), image.yml
 ```
 
-See `doc/standards.md` for phase gates — do not scaffold HTTP layers until routes exist.
-
-## 2. Request flow (HTTP API phase)
+Added as the service grows (by `aethorify g` or by hand):
 
 ```
-HTTP request
-  → V1::*Controller (params, auth concerns)
-  → app/operations/* (#call, step chain, Success or Failure)
-  → models / external gateways
-  → <Model>Blueprint.render (or an error payload)
+app/models/<model>.rb
+app/controllers/<plural>_controller.rb
+app/contracts/create_<model>_contract.rb, update_<model>_contract.rb
+app/blueprints/<model>_blueprint.rb
+app/operations/<plural>/<action>.rb      # with -o
+spec/requests/<plural>_spec.rb           # rswag: the source of the OpenAPI document
+spec/operations/<plural>/<action>_spec.rb
+spec/factories/<plural>.rb
+db/migrate/
 ```
 
-Unhandled exceptions: `ApplicationController` + the `JsonApi` concern (`rescue_from` fallback, JSON:API errors).
+## 2. Request flow
+
+```
+HTTP request (application/vnd.api+json)
+  → <Plural>Controller               routes in config/routes.rb
+      validated_attributes(Contract)  422 with one error per failed rule
+  → <Plural>::<Action>.new.call       Success(value) or Failure(:not_found | [:invalid, errors])
+  → models
+  → render_result(result, Blueprint)  200/201 document, 404 or 422 errors
+```
+
+Exceptions that reach the controller are rendered by `JsonApi` as JSON:API errors (404, 422, 400,
+and 500 outside tests).
 
 ## 3. Workspace integration
 
-- **Postgres:** prefer `DATABASE_URL` on the `<%= workspace_name %>` Docker network when running under Compose.
-- **Container contract:** see `docs/containers.md`.
-- **Re-applying conventions:** run `aethorify init --force` (re-runs every domain). It manages the
-  quality hooks, Ruby pin, agent docs, API docs (RSwag JSON + RapiDoc on `/`) and CI (L0 verify + L1 GHCR).
+- **Database:** PostgreSQL through `DATABASE_URL`. Under the workspace stack the service is
+  `<%= app_alias %>` on the `<%= workspace_name %>` network and the database is
+  `<%= workspace_name %>_<%= app_alias %>_development`. See `docs/containers.md`.
+- **Port:** 3000.
+- **Conventions:** `aethorify init` adds the missing ones; `aethorify init --force` re-applies all.
 
-## 4. Boundaries
+## 4. Domain and boundaries
 
-_(Agent: document domain aggregates, event schemas, Sidekiq queues, and RabbitMQ exchanges
-after exploration. Update when introducing new top-level directories.)_
+_(Agent: none yet. Record each aggregate, the data this service owns, the services it calls and the
+events it publishes or consumes as they are introduced.)_

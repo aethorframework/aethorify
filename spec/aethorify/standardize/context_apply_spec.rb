@@ -53,5 +53,29 @@ RSpec.describe Aethorify::Standardize::ContextApply do
     it "documents the operations in the standards" do
       expect(File.read(File.join(root, "doc/standards.md"))).to include("dry-operation").and(include("render_result"))
     end
+
+    it "writes a README named after the app when there is none" do
+      expect(File.read(File.join(root, "README.md"))).to start_with("# core\n").and(include("workspace"))
+    end
+  end
+
+  describe "#report with a README" do
+    let(:readme) { File.join(root, "README.md") }
+
+    before do
+      File.write(File.join(root, "Gemfile"), %(source "https://rubygems.org"\ngem "rails"\n))
+    end
+
+    it "replaces the stub Rails writes" do
+      File.write(readme, "# README\n\nThis README would normally document whatever steps are necessary.\n")
+      apply.report
+      expect(File.read(readme)).to include("## API documentation", "aethorify g resource", "rswag:specs:swaggerize")
+    end
+
+    it "leaves a README the operator wrote" do
+      File.write(readme, "# Billing\n\nOwns invoices.\n")
+      apply.report
+      expect(File.read(readme)).to eq("# Billing\n\nOwns invoices.\n")
+    end
   end
 end

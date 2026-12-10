@@ -4,6 +4,17 @@ You are an advanced AI developer agent working in the **<%= app_alias %>** Rails
 (workspace **<%= workspace_name %>**). Read and adhere to the segregated documentation
 inside `doc/` before writing code or executing terminal commands.
 
+## Service at a glance
+
+- Rails 8 API, PostgreSQL through `DATABASE_URL`, port 3000. Ruby from `.ruby-version`.
+- HTTP: JSON:API (`JsonApi` concern, Blueprinter, Dry::Validation contracts). Business logic:
+  dry-operation in `app/operations/`.
+- API docs: RapiDoc on `/`, OpenAPI at `/api-docs/v1/swagger.yaml`, generated from the rswag
+  request specs with `bundle exec rake rswag:specs:swaggerize`.
+- New code: start from `aethorify g resource|entity|endpoint|page` (add `-o` for operations), then
+  write a descriptive comment above each generated class and extend its specs.
+- `README.md` is the operator's overview: setup, API docs, generators, tests, CI, dependencies.
+
 ## Documentation Map & Permissions
 
 1. **`doc/standards.md` (STRICTLY READ-ONLY)**
@@ -11,19 +22,34 @@ inside `doc/` before writing code or executing terminal commands.
     - **Rule:** Follow these laws to the letter. You are **NOT** allowed to modify this file.
 
 2. **`doc/architecture.md` (Read/Write)**
-    - **Content:** Physical directory tree, layer boundaries, and integration points.
-    - **Rule:** Read this to locate files correctly. Update it when you introduce new global directories or boundary rules.
+    - **Content:** Directory map, request flow, workspace integration and boundaries.
+    - **Rule:** Read this to locate files correctly. Update it when you introduce new models, global directories or boundary rules.
 
 3. **`doc/context.md` (Read/Write)**
-    - **Content:** Active sprint goals, tracking checklists, and the verification pipeline.
+    - **Content:** Starting point, active goals, tracking checklists, and the verification pipeline.
     - **Rule:** Read this at the start of your execution. Update the tracking checklist before completing your assignment.
 
-4. **`plans/` (Read/Write)**
+4. **`docs/containers.md` (Read-only unless the task is about containers)**
+    - **Content:** Images, Compose service, `DATABASE_URL` contract and how tests reach the database.
+
+5. **`plans/` (Read/Write)**
     - **Active plans:** Always create and keep in-progress plans under `plans/active/`.
     - **Naming:** `{topic}-plan.md` plus companion `{topic}-plan.meta.yml`.
     - **Archive:** On completion, move to `plans/archived/YYYY/YYYY-MM-DD/implemented/` (or `superseded/`) and update `.meta.yml` status.
     - **Phase gate:** Every phase **MUST** end with `lefthook run pre-commit` green before the phase is marked complete.
     - **Git:** Agents **MUST NOT** stage (`git add`), commit, or push. The operator reviews and owns staging/commit/push.
+
+## Verifying your work
+
+```bash
+bundle exec rspec spec/path/to/changed_spec.rb   # targeted (needs DATABASE_URL or the Compose service)
+bash script/helpers/container_rspec.sh           # full suite
+bundle exec rubocop && bundle exec reek .         # lint and smells
+lefthook run pre-commit                           # the commit gate
+```
+
+Without a database the RSpec helpers skip with a notice: say so in your report instead of claiming
+the suite passed.
 
 ## RSpec layout (project preference)
 

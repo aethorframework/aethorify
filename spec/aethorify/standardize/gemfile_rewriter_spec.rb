@@ -22,6 +22,17 @@ RSpec.describe Aethorify::Standardize::GemfileRewriter do
       end
     end
 
+    context "with requirements other than ~>" do
+      it "replaces a lower bound with the pin" do
+        expect(described_class.apply(%(gem "puma", ">= 5.0"\n), lockfile)).to eq(%(gem "puma", "~> 6.6"\n))
+      end
+
+      it "replaces every requirement of the line, keeping its options" do
+        expect(described_class.apply(%(gem "rails", "~> 7.1", ">= 7.1.3", require: false\n), lockfile))
+          .to eq(%(gem "rails", "~> 8.0", require: false\n))
+      end
+    end
+
     context "with outdated overrides" do
       let(:gemfile) { %(gem "auth0", "~> 5.18"\n) }
 

@@ -30,6 +30,10 @@ RSpec.describe Aethorify::NewApp do
     @init ||= instance_double(Aethorify::Init, call: nil)
   end
 
+  def actions
+    @actions ||= instance_double(Aethorify::UpgradeActions, call: nil)
+  end
+
   def target
     File.join(root, "billing")
   end
@@ -44,6 +48,7 @@ RSpec.describe Aethorify::NewApp do
   before do
     allow(Dir).to receive(:pwd).and_return(root)
     allow(Aethorify::Init).to receive(:new).and_return(init)
+    allow(Aethorify::UpgradeActions).to receive(:new).and_return(actions)
     allow(Aethorify::ProcessRunner).to receive_messages(capture: ToolResult.ok, stream: true)
   end
 
@@ -56,6 +61,17 @@ RSpec.describe Aethorify::NewApp do
     it "runs init in the new app" do
       app.call
       expect(Aethorify::Init).to have_received(:new).with(hash_including(root: target))
+    end
+
+    it "upgrades every action of the new app, the ones Rails wrote included" do
+      app.call
+      expect(Aethorify::UpgradeActions).to have_received(:new).with(hash_including(root: target))
+    end
+
+    it "warns and goes on when the actions cannot be upgraded" do
+      allow(actions).to receive(:call).and_raise(Aethorify::UpgradeActions::Error, "missing_workflows")
+      app.call
+      expect(io.string).to include("warn   Actions not upgraded: missing_workflows", "ok     Created billing")
     end
 
     it "runs bundle install" do

@@ -60,7 +60,9 @@ RSpec.describe ApplicationOperation do
     let(:model) { class_double(ApplicationRecord) }
     let(:finder) { operation { |id| step(find_record(FinderModel, id)) } }
 
-    before { stub_const("FinderModel", model) }
+    before do
+      stub_const("FinderModel", model)
+    end
 
     it "returns the record as a Success" do
       allow(model).to receive(:find_by).with(id: 7).and_return(:record)

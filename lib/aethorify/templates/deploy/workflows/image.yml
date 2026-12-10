@@ -22,8 +22,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+      # Rails writes .ruby-version as `ruby-X.Y.Z`; the ruby image tags are `X.Y.Z`.
       - name: Read Ruby version
-        run: echo "RUBY_VERSION=$(tr -d '[:space:]' < .ruby-version)" >> "$GITHUB_ENV"
+        run: echo "RUBY_VERSION=$(sed 's/^ruby-//' .ruby-version | tr -d '[:space:]')" >> "$GITHUB_ENV"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Log in to GHCR

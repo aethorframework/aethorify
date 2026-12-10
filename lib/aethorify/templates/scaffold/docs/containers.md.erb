@@ -11,7 +11,7 @@ Both require a build-arg from `.ruby-version` (`aethorify init` removes the vers
 
 ```bash
 docker build -f Dockerfile.dev \
-  --build-arg RUBY_VERSION="$(tr -d '[:space:]' < .ruby-version)" \
+  --build-arg RUBY_VERSION="$(sed 's/^ruby-//' .ruby-version | tr -d '[:space:]')" \
   -t <%= workspace_name %>_<%= app_alias %>_dev .
 ```
 
