@@ -9,6 +9,7 @@ require_relative "prompt"
 require_relative "rails_cli"
 require_relative "reporter"
 require_relative "tool_runner"
+require_relative "upgrade_actions"
 
 module Aethorify
   # Creates a Rails API microservice (`aethorify new`): `rails new` with the options a service
@@ -36,7 +37,12 @@ module Aethorify
       --skip-action-mailbox
       --skip-action-text
     ].freeze
-    STEPS = ["aethorify init", "bundle install", "rubocop --autocorrect-all"].freeze
+    STEPS = [
+      "aethorify init",
+      "aethorify actions upgrade",
+      "bundle install",
+      "rubocop --autocorrect-all",
+    ].freeze
 
     # Raised when the app cannot be created.
     class Error < StandardError
@@ -74,6 +80,7 @@ module Aethorify
       ensure_rails
       generate
       init_app
+      upgrade_actions
     end
 
     def setup
@@ -124,9 +131,24 @@ module Aethorify
     end
 
     def init_app
-      @env.reporter.run("aethorify init")
+      quietly("aethorify init") { |io| Init.new(root: @env.target, options: @env.options, io: io).call }
+    end
+
+    # Every workflow, the ones Rails wrote included, moves to the newest release of each action
+    # (`aethorify actions upgrade`). Without network the pins stay at the majors of the templates.
+    def upgrade_actions
+      quietly("aethorify actions upgrade") do |io|
+        UpgradeActions.new(root: @env.target, options: @env.options, io: io).call
+      end
+    rescue UpgradeActions::Error => error
+      @env.reporter.warn("Actions not upgraded: #{error.message}")
+    end
+
+    # Runs a step that prints into a buffer; {#relay} shows its warnings and errors.
+    def quietly(step)
+      @env.reporter.run(step)
       buffer = StringIO.new
-      Init.new(root: @env.target, options: @env.options, io: buffer).call
+      yield buffer
       relay(buffer.string)
     end
 

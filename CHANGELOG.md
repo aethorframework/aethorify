@@ -1,5 +1,27 @@
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-10
+
+### Added
+
+- `init` writes a `README.md` for the service in place of the stub Rails generates: name and workspace, stack, setup inside the workspace and on the host, where to read the API documentation (RapiDoc on `/`, OpenAPI at `/api-docs/v1/swagger.yaml`, and how to regenerate it), the generators, tests and hooks, CI, dependency updates, project layout and the documentation map. A README the operator wrote is left as it is.
+
+### Changed
+
+- `aethorify new` pins every gem of the new app to the minor Bundler resolved, the ones Rails wrote included (`gem "pg", "~> 1.1"` becomes `"~> 1.7"`, `gem "puma", ">= 5.0"` becomes `"~> 8.2"`), so the app starts with the Gemfile `aethorify gems upgrade` would leave. `init` on an existing app still pins only the gems it adds.
+- `aethorify new` runs `aethorify actions upgrade` on the new app, so every workflow, the `ci.yml` Rails generates included, starts with the newest release of each action, whatever the templates pin. Without network it warns and keeps the pins below.
+- `init` moves the floating action pins of the workflows Rails generates (`ci.yml`: `actions/checkout@v6`) to the majors its own templates use (`@v7`), offline. Dotted and SHA pins are left as they are.
+- After installing, `aethorify new` warns about any gem release newer than its pin allows (`warn   Held back by its pin: rubocop 2.0.0`): a major a catalog cap or Rails holds back on purpose. The Canary workflow turns those warnings into annotations of the run.
+- `AGENTS.md`, `doc/standards.md`, `doc/architecture.md` and `doc/context.md` describe the service as `aethorify new` leaves it: the real directory map and request flow, unversioned routes in `config/routes.rb` with request specs in `spec/requests/<plural>_spec.rb` (as the generators write them), the test fallback without PostgreSQL, Brakeman in `ci.yml` or `verify.yml`, the pin policy, and a starting point in `doc/context.md`. The references to `config/routes/v1.rb`, a default `es-MX` locale and `lib/discovery.rb`, which nothing sets up, are gone.
+- aethorify's own workflows use `actions/checkout@v7` and `softprops/action-gh-release@v3`.
+
+### Fixed
+
+- `aethorify gems upgrade` (and the pins of `new`) replace every version requirement of a Gemfile line: `gem "puma", ">= 5.0"` became `"~> 8.2", ">= 5.0"`.
+- `verify.yml` prepares the test database with `bin/rails db:prepare`: `db:schema:load` failed on the first push of every new app, which has no `db/schema.rb` until its first migration.
+- `image.yml` (and the `docker build` commands in `Dockerfile.dev` and `docs/containers.md`) strip the `ruby-` prefix Rails writes in `.ruby-version`: the build asked for the image `ruby:ruby-4.0.10-slim`, which does not exist.
+- The Canary workflow builds the production image of the new app, as its `image.yml` does on the first push.
+
 ## [0.1.3] - 2026-12-09
 
 ### Fixed

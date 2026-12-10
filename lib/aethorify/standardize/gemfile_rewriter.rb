@@ -9,17 +9,14 @@ module Aethorify
     # Lockfile versions are the baseline; +overrides+ win (e.g. `bundle outdated` newest).
     class GemfileRewriter
       GEM_LINE = /^(\s*)(gem\s+["']([^"']+)["'])(.*)$/
+      # One version requirement string: `"~> 1.2"`, `">= 5.0"`, `"6.4.0"`, ... All of them are
+      # removed when the line gets its new pin, so `">= 5.0"` does not linger next to `"~> 8.2"`.
       VERSION_CONSTRAINT = /
         ,\s*
-        (?:
-          "~>\s*[\d.]+"
-          |
-          '~>\s*[\d.]+'
-          |
-          "[\d.]+"
-          |
-          '[\d.]+'
-        )
+        (["'])
+        \s*(?:~>|>=|<=|!=|>|<|=)?\s*
+        \d[\w.]*
+        \1
       /x
       DEFAULT_SEGMENTS = 2
 
@@ -60,7 +57,7 @@ module Aethorify
 
         def assemble_line(match, constraint, line)
           indent, prefix, _name, rest = match.captures
-          rest_without_version = rest.sub(VERSION_CONSTRAINT, "")
+          rest_without_version = rest.gsub(VERSION_CONSTRAINT, "")
           suffix = rest_without_version.strip.empty? ? "" : rest_without_version
           "#{indent}#{prefix}, \"#{constraint}\"#{suffix}#{line_end(line)}"
         end

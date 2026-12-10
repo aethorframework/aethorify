@@ -4,7 +4,7 @@
 # Local development image for Compose (not for production).
 #
 #   docker build -f Dockerfile.dev \
-#     --build-arg RUBY_VERSION="$(tr -d '[:space:]' < .ruby-version)" \
+#     --build-arg RUBY_VERSION="$(sed 's/^ruby-//' .ruby-version | tr -d '[:space:]')" \
 #     -t <%= workspace_name %>_<%= app_alias %>_dev .
 #
 # Ruby version is defined only in .ruby-version. Pass it at build time (see above).

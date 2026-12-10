@@ -40,7 +40,7 @@ jobs:
       RAILS_ENV: test
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -61,7 +61,13 @@ jobs:
       # `-y` installs the newest Rails inside the range aethorify supports (RailsCli::REQUIREMENT).
       - name: aethorify new
         working-directory: ${{ runner.temp }}
-        run: aethorify new canary -y
+        # Warnings of `new` (an action it could not resolve, a gem release held back by its pin)
+        # become annotations of the run, so a cap to raise shows up without reading the log.
+        # `shell: bash` adds pipefail, so a failing `new` still fails the step through `tee`.
+        shell: bash
+        run: |
+          aethorify new canary -y | tee new.log
+          sed -n 's/^warn *\(.*\)$/::warning title=aethorify new::\1/p' new.log
 
       - name: Resolved pins
         working-directory: ${{ runner.temp }}/canary
@@ -85,6 +91,14 @@ jobs:
         run: |
           bin/rails db:prepare
           bundle exec rspec
+
+      # What the app's image.yml does on its first push: build the production Dockerfile with the
+      # Ruby version read from .ruby-version, as Rails writes it (`ruby-X.Y.Z`).
+      - name: Production image
+        working-directory: ${{ runner.temp }}/canary
+        run: |
+          ruby_version="$(sed 's/^ruby-//' .ruby-version | tr -d '[:space:]')"
+          docker build --build-arg RUBY_VERSION="${ruby_version}" -t canary-production .
 
       - name: aethorify g resource with operations
         working-directory: ${{ runner.temp }}/canary

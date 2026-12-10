@@ -10,9 +10,11 @@ Agents **MUST** follow these rules before creating, refactoring, or testing code
 
 | Phase | Signals in this checkout | Standards to apply |
 |-------|--------------------------|-------------------|
-| **Infrastructure** | Health route only (`/up`); no domain API | §1–§5, §8; domain models/lib only when required |
-| **Domain** | ActiveRecord models; `config/routes/v1.rb` empty or absent | Above + model/lib specs; **do not** add HTTP layers prematurely |
-| **HTTP API** | Versioned routes under `config/routes/v1.rb` | Above + **§6–§7** in full |
+| **Infrastructure** | Only `/up`, the docs home `/` and `/api-docs` in `config/routes.rb`; no models | §1–§5, §8; domain models/lib only when required |
+| **Domain** | ActiveRecord models; no resource routes yet | Above + model/lib specs; **do not** add HTTP layers prematurely |
+| **HTTP API** | Resource routes in `config/routes.rb` (`resources :orders`, written by `aethorify g`) | Above + **§6–§7** in full |
+
+A new service starts in **Infrastructure**.
 
 > **Agent rule:** Apply **§6–§7 only** when adding or changing HTTP endpoints, serializers, or
 > OpenAPI. Do not scaffold controllers, request specs, or job/messaging infrastructure until
@@ -29,16 +31,18 @@ Enforced via `aethorify init` and shared templates:
 | Ruby pin | `.ruby-version` is the sole MRI source (`aethorify init` only rewrites pins that read it) |
 | Quality hooks | `aethorify init` → `lefthook.yml`, RuboCop/Reek, `script/helpers/*` |
 | Containers | `docs/containers.md` → `Dockerfile.dev`, `DATABASE_URL` on network `<%= workspace_name %>` |
-| Agent bootstrap | `aethorify init` → `AGENTS.md`, `doc/*` |
+| Agent bootstrap | `aethorify init` → `AGENTS.md`, `doc/*`, and `README.md` when Rails left its stub |
 | CI / image | `aethorify init` → `.github/workflows/verify.yml` + `image.yml` |
 | Contract SoT | `templates/contract.yml` in the `aethorify` gem |
 
 ### 1.1 Platform defaults
 
-- **`config.api_only = true`** — API microservice; no server-rendered HTML unless explicitly added.
-- **Default locale `es-MX`** unless the operator documents otherwise.
-- **Versioned HTTP surface:** `namespace :v1` in routes; request specs under `spec/requests/v1/`.
-- **Service discovery:** when enabled, `lib/discovery.rb` + Consul env vars; register via project bins.
+- **`config.api_only = true`** — API microservice; no server-rendered HTML unless explicitly added
+  (the RapiDoc page of `DocsController` is the one exception).
+- **Locale:** the Rails default (`en`) until the operator documents another in §9.
+- **HTTP surface:** routes in `config/routes.rb`, unversioned at the start (`resources :orders`);
+  request specs in `spec/requests/<plural>_spec.rb`. Introduce a `namespace :v1` only when the
+  operator decides it, and record it in §9.
 - **Continuous integration:** GitHub Actions runs **Brakeman** and the full test suite (see §5.3).
 - **RSpec layout:** Example Layout Density (see the RSpec section of `AGENTS.md`).
 
@@ -53,9 +57,10 @@ Enforced via `aethorify init` and shared templates:
 | **`bin/*` (bash)** | `set -e` minimum; **`set -euo pipefail`** for non-trivial scripts. |
 | **`bin/*` (Ruby)** | Rails conventions; `# frozen_string_literal: true`; RuboCop-clean. |
 
-Test helper preconditions: Docker engine up, Compose app service running (`docker compose up -d`), `DATABASE_URL`
-on network `<%= workspace_name %>`. Do not document Redis, message brokers, or cloud keys until the Gemfile and
-deployment contract require them.
+Test helper preconditions: the Compose app service running (`docker compose up -d`, `DATABASE_URL`
+on network `<%= workspace_name %>`), or `DATABASE_URL` set on the host to a PostgreSQL reachable over TCP.
+With neither, the helpers skip RSpec with a notice. Do not document Redis, message brokers, or cloud
+keys until the Gemfile and deployment contract require them.
 
 `bin/docker-entrypoint.dev` follows the container boot contract; it is not required to duplicate
 the full helper header unless you are intentionally aligning it.
@@ -79,9 +84,9 @@ be overly broad. Remove bare silences when touching legacy files.
 ### 3.3 Reek
 
 - Policy in **`.reek.yml`** (detector thresholds; `exclude_paths` minimum:
-  `db/`, `vendor/bundle/`, `tmp/`, `log/`, `coverage/`, `node_modules/` —
+  `db/`, `vendor/bundle/`, `tmp/`, `log/`, `coverage/`, `node_modules/`, `lib/generators/` —
   `vendor/bundle/` is required so CI `reek .` does not scan gems installed by
-  `ruby/setup-ruby` bundler-cache).
+  `ruby/setup-ruby` bundler-cache; `lib/generators/` is tooling installed by `aethorify init`).
 - **`IrresponsibleModule` is enabled.** Every new or modified class/module **MUST** have a
   descriptive comment immediately above the declaration explaining its role. The generators
   (`aethorify g`) write classes without one on purpose: describe what each class does before committing.
@@ -91,7 +96,8 @@ be overly broad. Remove bare silences when touching legacy files.
 
 ### 3.4 Brakeman
 
-- **Brakeman runs in CI** (`.github/workflows/verify.yml`, seeded by `aethorify init`) on every push/PR to main.
+- **Brakeman runs in CI** on every push/PR to main: in the `ci.yml` Rails generates when it exists,
+  otherwise in `verify.yml` (seeded by `aethorify init`), so it never runs twice.
 - **Brakeman runs locally** on **pre-push** via `lefthook.yml` (`bundle exec brakeman -q -w2`).
 - Resolve warnings or document intentional false positives in operator extensions (§9) — do not
   disable Brakeman globally without operator approval.
@@ -106,8 +112,9 @@ be overly broad. Remove bare silences when touching legacy files.
    ```bash
    bundle exec rspec spec/path/to/modified_file_spec.rb --fail-fast
    ```
-2. **In-container (local / lefthook):** `script/helpers/container_rspec.sh` — specs use Compose
-   `DATABASE_URL`, not the host Postgres socket.
+2. **Full suite (local / lefthook):** `script/helpers/container_rspec.sh` — in the Compose service
+   with its `DATABASE_URL`; without it, on the host with `DATABASE_URL` (a `_development` URL becomes
+   its `_test` sibling); with neither, skipped with a notice. Never the host Postgres socket.
 3. **Coverage (`spec/support/coverage.rb`):**
    - **`COVERAGE_FILES=app/a.rb:app/b.rb`** — pre-commit via `unit_tests.sh`; per-file floors (default line 90% / branch 50%; ratchet in file).
    - **`COVERAGE=true`** — pre-push full suite; global floors (ratchet in file).
@@ -118,7 +125,7 @@ be overly broad. Remove bare silences when touching legacy files.
 
 | Kind | Path | Rule |
 |------|------|------|
-| **Request specs** | `spec/requests/v1/...` | **Required** for every HTTP endpoint — full stack (routing, params, status, JSON body). |
+| **Request specs** | `spec/requests/<plural>_spec.rb` | **Required** for every HTTP endpoint — full stack (routing, params, status, JSON body), written with rswag (§6.4). |
 | **Controller specs** | `spec/controllers/...` | **Discouraged.** Allowed only for isolated concern tests without a real route; document why. |
 | **Model specs** | `spec/models/...` | Required for model behavior before or alongside API work. |
 | **Operation specs** | `spec/operations/...` | **Required** for every operation; one example per `Success` and `Failure` branch. |
@@ -177,8 +184,12 @@ Seed with **`aethorify init`** (**skip_existing**). Managed workflow names:
 
 | Workflow | Purpose |
 |----------|---------|
-| **`verify.yml`** | L0: Brakeman, RuboCop, Reek, bundler-audit, RSpec (`COVERAGE=true`, Postgres 17) |
+| **`verify.yml`** | L0: RuboCop, Reek, RSpec (`COVERAGE=true`, Postgres 17); also Brakeman and bundler-audit when no other workflow runs Brakeman |
 | **`image.yml`** | L1: production `Dockerfile` build; GHCR push on `main` (`RUBY_VERSION` from `.ruby-version`) |
+
+Rails also generates **`ci.yml`** (Brakeman and bundler-audit) and **`.github/dependabot.yml`** (weekly
+updates for gems and actions); `aethorify init` keeps them and moves the actions of `ci.yml` to the
+majors its own templates use.
 
 Do **not** deploy from this verb (deploying to a runtime platform is L2, deferred). Living
 Octocov / `code_analysis.yml` / `test_suite_analysis.*` files stay operator-owned
@@ -193,7 +204,7 @@ overrides in §9.
 
 ## 6. HTTP API architecture (Phase: HTTP API)
 
-Apply when `config/routes/v1.rb` exposes domain endpoints.
+Apply when `config/routes.rb` exposes domain endpoints.
 
 ### 6.1 Controllers (`ActionController::API`)
 
@@ -211,7 +222,7 @@ Apply when `config/routes/v1.rb` exposes domain endpoints.
 
 All business orchestration **MUST** use [**dry-operation**](https://hanakai.org/learn/dry/dry-operation/):
 
-1. **`gem "dry-operation", "~> 1.2"`** in the Gemfile (installed by `aethorify init`).
+1. **`gem "dry-operation"`** in the Gemfile (installed and pinned by `aethorify init`).
 2. Operations live in **`app/operations/`** and inherit from **`ApplicationOperation`**.
 3. Operation pattern:
    - Single public entry: **`#call`**. Every unit of work is a private method that returns
@@ -349,6 +360,10 @@ Until §7.1 or §7.2 applies, do not add Sidekiq, RabbitMQ, or worker containers
 ## 8. Security and dependencies
 
 - **`bundle-audit`** runs on pre-push; remediate or document CVE exceptions in §9.
+- **Pins:** every gem is pinned to the minor it was installed with (`~> 1.93`). Move versions on
+  purpose, in their own change: `aethorify gems update` (within the pins), `aethorify gems upgrade`
+  (moves the pins, majors included), `aethorify actions update|upgrade` for workflow actions. Run the
+  full suite before committing a major bump.
 - Never commit secrets; use env vars and Rails credentials per operator policy.
 - CORS, host authorization, and TLS termination follow workspace Compose / Traefik contract in
   `docs/containers.md`.

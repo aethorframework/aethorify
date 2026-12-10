@@ -21,7 +21,8 @@ module Aethorify
 
     # @return [void]
     def call
-      GemSetup.new(target: @target, tools: @tools, reporter: @reporter).call
+      # A new app: every gem is frozen, the ones Rails wrote included.
+      GemSetup.new(target: @target, tools: @tools, reporter: @reporter, scope: :all).call
       warn_unless(LEFTHOOK, "Run: #{LEFTHOOK.join(" ")}")
       @reporter.run("rubocop --autocorrect-all")
       warn_unless(RUBOCOP, "RuboCop still reports offenses: run bundle exec rubocop")

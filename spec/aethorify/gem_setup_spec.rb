@@ -46,5 +46,62 @@ RSpec.describe Aethorify::GemSetup do
       allow(tools).to receive(:run).and_return(false)
       expect { setup.call }.to raise_error(described_class::Error, /bundle install failed/)
     end
+
+    context "when freezing every gem of a new app" do
+      subject(:setup) do
+        described_class.new(target: root, tools: tools, reporter: Aethorify::Reporter.new(io: io), scope: :all)
+      end
+
+      before do
+        allow(Aethorify::ProcessRunner).to receive(:capture).and_return(ToolResult.ok(""))
+        File.write(
+          gemfile,
+          %(gem "rails", "~> 8.1.4"\ngem "puma", ">= 5.0"\ngem "bootsnap", require: false\ngem "reek"\n),
+        )
+        File.write(
+          File.join(root, "Gemfile.lock"),
+          "GEM\n  specs:\n    bootsnap (1.26.2)\n    puma (8.2.0)\n    rails (8.1.4)\n    reek (6.6.1)\n\nDEPENDENCIES\n",
+        )
+        setup.call
+      end
+
+      it "pins the gems Rails wrote to the minor Bundler resolved" do
+        expect(File.read(gemfile))
+          .to include(%(gem "puma", "~> 8.2"\n), %(gem "bootsnap", "~> 1.26", require: false\n))
+      end
+
+      it "keeps a pin that already matches what Bundler resolved" do
+        expect(File.read(gemfile)).to include(%(gem "rails", "~> 8.1.4"\n))
+      end
+
+      it "pins the gems init added too" do
+        expect(File.read(gemfile)).to include(%(gem "reek", "~> 6.6"\n))
+      end
+    end
+
+    context "when a newer release is outside a pin of a new app" do
+      subject(:setup) do
+        described_class.new(target: root, tools: tools, reporter: Aethorify::Reporter.new(io: io), scope: :all)
+      end
+
+      before do
+        outdated = "rubocop (newest 2.0.0, installed 1.93.0, requested ~> 1.93)\n"
+        allow(Aethorify::ProcessRunner)
+          .to receive(:capture)
+          .with(*described_class::OUTDATED, chdir: root)
+          .and_return(ToolResult.ok(outdated))
+      end
+
+      it "says which gem its pin holds back" do
+        setup.call
+        expect(io.string).to include("warn   Held back by its pin: rubocop 2.0.0")
+      end
+    end
+
+    it "does not look for newer releases in an existing app" do
+      allow(Aethorify::ProcessRunner).to receive(:capture)
+      setup.call
+      expect(Aethorify::ProcessRunner).not_to have_received(:capture)
+    end
   end
 end

@@ -15,7 +15,7 @@ RSpec.describe Aethorify::AppSetup do
   describe "#call" do
     it "installs and pins the gems in the app" do
       setup.call
-      expect(Aethorify::GemSetup).to have_received(:new).with(target: "/work/app", tools: tools, reporter: reporter)
+      expect(Aethorify::GemSetup).to have_received(:new).with(target: "/work/app", tools: tools, reporter: reporter, scope: :all)
     end
 
     it "installs the gems before anything else runs" do

@@ -4,12 +4,20 @@ require_relative "applicator"
 require_relative "body_apply"
 require_relative "context_gems"
 require_relative "contract"
+require_relative "path_outcome"
 require_relative "report"
+require_relative "template_body"
 
 module Aethorify
   module Standardize
-    # Managed agent-bootstrap files + dry-operation gem for `aethorify init` context domain.
+    # Managed agent-bootstrap files, the README and the dry-operation gem for the `context` domain of
+    # `aethorify init`.
     class ContextApply
+      README = "README.md"
+      README_SOURCE = "context/README.md.erb"
+      # How the README of `rails new` starts.
+      RAILS_README = "# README\n\nThis README would normally document"
+
       def initialize(context)
         @context = context
       end
@@ -24,10 +32,20 @@ module Aethorify
       # @return [Report]
       def report
         files = Applicator.apply(@context, Contract.operations_for(:context))
-        Report.new(outcomes: files.outcomes + [gemfile_outcome])
+        Report.new(outcomes: files.outcomes + [gemfile_outcome, readme_outcome])
       end
 
       private
+
+      # The README Rails writes is a stub; replace it (or write one when there is none). A README the
+      # operator wrote is never touched.
+      def readme_outcome
+        path = File.join(@context.root, README)
+        return PathOutcome.skipped(README) if File.file?(path) && !File.read(path).start_with?(RAILS_README)
+
+        body = TemplateBody.read(README_SOURCE, vars: @context.vars, templates_root: @context.templates_root)
+        BodyApply.call(@context, README, body)
+      end
 
       def gemfile_path
         File.join(@context.root, Contract.gemfile)
