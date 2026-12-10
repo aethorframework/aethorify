@@ -11,7 +11,9 @@
 # Prefer DATABASE_URL at runtime; do not bake DB host credentials into the image.
 
 ARG RUBY_VERSION
-FROM docker.io/library/ruby:${RUBY_VERSION:?}-slim
+# Valid without the build arg too (ruby:slim), as BuildKit's InvalidDefaultArgInFrom check asks;
+# then `bundle install` stops, because the Gemfile reads its Ruby from .ruby-version.
+FROM docker.io/library/ruby:${RUBY_VERSION:-slim}${RUBY_VERSION:+-slim}
 
 WORKDIR /rails
 
