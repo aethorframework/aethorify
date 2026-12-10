@@ -38,5 +38,22 @@ RSpec.describe Aethorify::Standardize::RubyPin::Dockerfile do
     it "is idempotent" do
       expect(described_class.apply(aligned)).to eq(aligned)
     end
+
+    context "with the COPY before bundle install" do
+      it "copies .ruby-version, which the Gemfile reads" do
+        expect(described_class.apply("COPY Gemfile Gemfile.lock ./\n"))
+          .to eq("COPY Gemfile Gemfile.lock .ruby-version ./\n")
+      end
+
+      it "keeps the flags of the COPY" do
+        expect(described_class.apply("COPY --chown=rails:rails Gemfile Gemfile.lock ./\n"))
+          .to eq("COPY --chown=rails:rails Gemfile Gemfile.lock .ruby-version ./\n")
+      end
+
+      it "leaves a COPY that already has it" do
+        body = "COPY Gemfile Gemfile.lock .ruby-version ./\n"
+        expect(described_class.apply(body)).to eq(body)
+      end
+    end
   end
 end

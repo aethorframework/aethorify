@@ -90,7 +90,9 @@ module Aethorify
         # `ruby:$RUBY_VERSION-slim`, `ruby:${RUBY_VERSION}`, `ruby:${RUBY_VERSION:?}-slim`, or a version
         # default (`${RUBY_VERSION:-3.3}`); the aligned form, whose default is a variant, is left alone.
         LOOSE_VAR = /ruby:(?:\$RUBY_VERSION\b|\$\{RUBY_VERSION(?::\?[^}]*|:-\d[^}]*)?\})(?<variant>-[a-z][\w.]*)?/
-        VARIANT = "-slim"
+        # The COPY before `bundle install`: the Gemfile reads its Ruby from .ruby-version (`ruby file:`),
+        # so the file has to be in the image with it.
+        GEMFILE_COPY = /^(?<copy>COPY\s+(?:--\S+\s+)*Gemfile\s+Gemfile\.lock)(?<rest>(?!.*\.ruby-version)\s+[^\n]*)$/
 
         class << self
           # @param body [String]
@@ -99,6 +101,7 @@ module Aethorify
             rewritten = drop_arg_default(body)
             rewritten = replace_hardcoded_from(rewritten)
             rewritten = require_version_var(rewritten)
+            rewritten = copy_ruby_version(rewritten)
             ensure_arg(rewritten)
           end
 
@@ -114,11 +117,18 @@ module Aethorify
 
           def required_from(from)
             suffix = from[/\s+AS\s+\S+/i].to_s
-            "FROM docker.io/library/#{image(VARIANT)}#{suffix}"
+            "FROM docker.io/library/#{image("-slim")}#{suffix}"
           end
 
           def require_version_var(body)
             body.gsub(LOOSE_VAR) { image(Regexp.last_match[:variant]) }
+          end
+
+          def copy_ruby_version(body)
+            body.gsub(GEMFILE_COPY) do
+              match = Regexp.last_match
+              "#{match[:copy]} .ruby-version#{match[:rest]}"
+            end
           end
 
           # @param variant [String, nil] e.g. `-slim`
