@@ -4,6 +4,7 @@ require_relative "standardize/contract"
 require_relative "standardize/domain_files"
 require_relative "standardize/legacy_copies"
 require_relative "standardize/ruby_pin"
+require_relative "standardize/template_history"
 
 module Aethorify
   # Detects which init domains are still missing on a Rails checkout.
@@ -17,9 +18,10 @@ module Aethorify
     module_function
 
     # @param root [String]
+    # @param vars [Hash] the app's template vars, to recognise files an earlier aethorify wrote
     # @return [Array<Symbol>]
-    def missing_domains(root)
-      core_gaps(root) + file_domain_gaps(root)
+    def missing_domains(root, vars: {})
+      core_gaps(root) + FILE_DOMAINS.reject { |domain| DomainCheck.new(root:, domain:, vars:).ready? }
     end
 
     def core_gaps(root)
@@ -29,11 +31,6 @@ module Aethorify
       gaps
     end
     private_class_method :core_gaps
-
-    def file_domain_gaps(root)
-      FILE_DOMAINS.reject { |domain| domain_ready?(root, domain) }
-    end
-    private_class_method :file_domain_gaps
 
     def scaffold_ready?(root)
       File.file?(File.join(root, "Dockerfile.dev"))
@@ -47,22 +44,24 @@ module Aethorify
       File.read(gemfile).match?(Standardize::RubyPin::Gemfile::EXISTING)
     end
 
-    def domain_ready?(root, domain)
-      DomainCheck.new(root:, domain:).ready?
-    end
-
-    # Whether one file domain is ready: its files are there, the gems it adds are in the Gemfile, and
-    # no copy an older aethorify wrote is left for it to remove.
-    DomainCheck = Data.define(:root, :domain) do
+    # Whether one file domain is ready: its files are there, none is a template version an earlier
+    # aethorify wrote and the app never changed, the gems it adds are in the Gemfile, and no copy an
+    # older aethorify wrote is left for it to remove.
+    DomainCheck = Data.define(:root, :domain, :vars) do
       # @return [Boolean]
       def ready?
-        files_present? && gems_declared? && !Standardize::LegacyCopies.pending?(root, domain)
+        files_current? && gems_declared? && !Standardize::LegacyCopies.pending?(root, domain)
       end
 
       private
 
-      def files_present?
-        Standardize::DomainFiles.entries(domain).all? { |entry| File.file?(File.join(root, entry.fetch(:path))) }
+      def files_current?
+        Standardize::DomainFiles.operations(domain).all? { |operation| current?(operation) }
+      end
+
+      def current?(operation)
+        path = File.join(root, operation.relative_path)
+        File.file?(path) && !Standardize::TemplateHistory.earlier?(operation.source, File.read(path), vars:)
       end
 
       def gems_declared?

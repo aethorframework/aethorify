@@ -20,6 +20,11 @@ task :bump, [:target] do |_task, args|
   result[:paths].each { |path| puts "  updated #{path}" }
 end
 
+desc "Record the earlier versions of the skip_existing templates (lib/aethorify/standardize/template_history.yml)"
+task :template_history do
+  ruby "script/template_history.rb"
+end
+
 desc "Build the gem and install it in tmp/sandbox, then run aethorify ARGS there (bin/sandbox)"
 task :sandbox, [:args] do |_task, args|
   require "shellwords"

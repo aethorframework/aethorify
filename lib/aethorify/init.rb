@@ -86,7 +86,7 @@ module Aethorify
 
     def planned_domains
       options = @env.options
-      options.force? ? DOMAINS.dup : Presence.missing_domains(@env.root)
+      options.force? ? DOMAINS.dup : Presence.missing_domains(@env.root, vars: @env.identity.vars)
     end
 
     def maybe_apply(runs, domain)

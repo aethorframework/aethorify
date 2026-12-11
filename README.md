@@ -79,7 +79,7 @@ Active Storage stays. The options are checked against the installed Rails, and `
 
 ## What `init` adds
 
-`init` applies six domains. By default it only runs the ones whose files are missing, and it never overwrites files marked `skip_existing`. It keeps what Rails generates and only adds what is missing, so a Rails 8 app is expected: the production `Dockerfile`, `bin/docker-entrypoint`, `.dockerignore`, `config/database.yml` and `.github/workflows/ci.yml` stay as Rails wrote them.
+`init` applies six domains. By default it only runs the ones whose files are missing or out of date, and it never overwrites a file marked `skip_existing` that you changed. A `skip_existing` file you never changed, one an earlier aethorify wrote, gets the current template (`spec/swagger_helper.rb` with its named schemas, for example). It keeps what Rails generates and only adds what is missing, so a Rails 8 app is expected: the production `Dockerfile`, `bin/docker-entrypoint`, `.dockerignore`, `config/database.yml` and `.github/workflows/ci.yml` stay as Rails wrote them.
 
 | Domain | What it adds |
 |---|---|

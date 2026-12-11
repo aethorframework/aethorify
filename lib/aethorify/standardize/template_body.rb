@@ -18,8 +18,13 @@ module Aethorify
           return unless path && File.file?(path)
 
           raw = File.read(path)
-          return raw unless path.end_with?(".erb")
+          path.end_with?(".erb") ? render_erb(raw, vars) : raw
+        end
 
+        # @param raw [String] an ERB template
+        # @param vars [Hash]
+        # @return [String]
+        def render_erb(raw, vars)
           ERB.new(raw, trim_mode: "-").result_with_hash(stringify_keys(vars))
         end
 
