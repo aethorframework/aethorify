@@ -9,6 +9,6 @@ if File.file?(checkout_gemfile)
   require "bundler/setup"
 end
 
-require "aethorify"
+require "aethorify/command_line"
 
 exit Aethorify::CLI.run(ARGV)

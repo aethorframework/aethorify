@@ -9,6 +9,7 @@ require_relative "docs_gems"
 require_relative "docs_reek_patch"
 require_relative "docs_rubocop_patch"
 require_relative "docs_test_hosts_patch"
+require_relative "legacy_copies"
 require_relative "path_outcome"
 require_relative "report"
 require_relative "routes_patch"
@@ -17,9 +18,10 @@ module Aethorify
   module Standardize
     # File + Gemfile + routes mutations for the `docs` domain of `aethorify init`.
     class DocsApply
+      APPLICATION_CONTROLLER = "app/controllers/application_controller.rb"
+      JSON_API_CONCERN = "app/controllers/concerns/json_api.rb"
       # Files that are patched when the app has them.
       PATCHES = {
-        "app/controllers/application_controller.rb" => ApplicationControllerPatch,
         "config/application.rb" => AutoloadLibPatch,
         ".reek.yml" => DocsReekPatch,
         ".rubocop.yml" => DocsRubocopPatch,
@@ -45,14 +47,20 @@ module Aethorify
       # @return [Report]
       def report
         @root_occupied = RoutesPatch.root_occupied?(File.read(routes_path))
+        legacy = LegacyCopies.remove(@context, :docs)
         files = Applicator.apply(@context, Contract.operations_for(:docs))
-        Report.new(outcomes: files.outcomes + surgical_outcomes)
+        Report.new(outcomes: legacy + files.outcomes + surgical_outcomes)
       end
 
       private
 
       def surgical_outcomes
-        [gemfile_outcome, routes_outcome, *PATCHES.map { |relative, patcher| optional_patch(relative, patcher) }]
+        [
+          gemfile_outcome,
+          routes_outcome,
+          application_controller_outcome,
+          *PATCHES.map { |relative, patcher| optional_patch(relative, patcher) },
+        ]
       end
 
       def gemfile_path
@@ -69,6 +77,23 @@ module Aethorify
 
       def routes_outcome
         BodyApply.call(@context, ROUTES, RoutesPatch.apply(File.read(routes_path)))
+      end
+
+      # In a dry run the legacy concern is still on disk, so the include it would get is not shown.
+      def application_controller_outcome
+        full = File.join(@context.root, APPLICATION_CONTROLLER)
+        return PathOutcome.skipped(APPLICATION_CONTROLLER) unless File.file?(full)
+
+        BodyApply.call(
+          @context,
+          APPLICATION_CONTROLLER,
+          ApplicationControllerPatch.public_send(json_api_patch, File.read(full)),
+        )
+      end
+
+      # @return [Symbol] the ApplicationControllerPatch method for this app
+      def json_api_patch
+        File.file?(File.join(@context.root, JSON_API_CONCERN)) ? :keep_own_concern : :apply
       end
 
       def optional_patch(relative, patcher)

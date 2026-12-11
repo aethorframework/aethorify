@@ -64,9 +64,15 @@ module Aethorify
     def say_verbose(outcome)
       return unless @options.verbose?
 
-      label = @options.dry_run? ? "Would update" : "Updated"
-      pair = outcome.verbose_message(changed_label: label)
+      pair = outcome.verbose_message(**verbose_labels)
       say(*pair) if pair
+    end
+
+    # @return [Hash] how a changed and a removed file read, in a run or a dry run
+    def verbose_labels
+      return { changed_label: "Would update", removed_label: "Would remove" } if @options.dry_run?
+
+      { changed_label: "Updated", removed_label: "Removed" }
     end
 
     def say_verbose_line(status, message)

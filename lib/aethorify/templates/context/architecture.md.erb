@@ -11,27 +11,23 @@ Present from the start:
 ```
 app/
   controllers/
-    application_controller.rb    # ActionController::API + JsonApi
-    concerns/json_api.rb         # JSON:API rendering, contract validation, error rescue
+    application_controller.rb    # ActionController::API + Aethorify::JsonApi (JSON:API rendering, errors)
     docs_controller.rb           # RapiDoc home on / (env-gated; see doc/standards.md §6.4)
   operations/
-    application_operation.rb     # base of every operation (dry-operation)
-    application_organizer.rb     # multi-step flows of small operations, one transaction
-    operation_context.rb         # immutable values passed between organizer steps
+    application_operation.rb     # base of every operation (< Aethorify::Operation, dry-operation)
+    application_organizer.rb     # multi-step flows of small operations, one transaction (Aethorify::Organizer)
   contracts/application_contract.rb    # base of the Dry::Validation contracts
-  blueprints/application_blueprint.rb  # base of the JSON:API serializers
+  blueprints/application_blueprint.rb  # base of the JSON:API serializers (< Aethorify::Blueprint)
   models/application_record.rb
   jobs/application_job.rb
   views/docs/index.html.erb      # RapiDoc page
 config/
   routes.rb                      # /up, / (docs), /api-docs (OpenAPI); resources added by the generators
-  initializers/json_api.rb       # application/vnd.api+json media type and test encoder
   initializers/rswag_api.rb      # serves swagger/ under /api-docs
-lib/generators/aethor/           # endpoint and page generators run by `aethorify g`
+lib/templates/aethor/endpoint/   # optional: your own templates for the gem's endpoint generator
 spec/
-  controllers/                   # docs controller and the JsonApi concern
-  operations/                    # specs of the operation bases
-  blueprints/                    # spec of ApplicationBlueprint
+  controllers/                   # docs controller
+  operations/                    # specs of the operations
   support/coverage.rb            # SimpleCov floors (per file on commit, global on push)
   factory_bot_spec.rb            # lints every factory
   swagger_helper.rb              # OpenAPI document definition for rswag

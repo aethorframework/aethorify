@@ -96,28 +96,48 @@ RSpec.describe Aethorify::Init do
       end
     end
 
-    context "when installing the generators" do
+    context "when the app gets the gem" do
       before do
         run_init
       end
 
-      it "installs the aethor:endpoint generator" do
-        expect(File.read(app_file("lib/generators/aethor/endpoint/endpoint_generator.rb")))
-          .to include("class EndpointGenerator < Rails::Generators::NamedBase")
+      it "adds aethorify to the Gemfile, which brings its generators and base classes" do
+        expect(File.read(app_file("Gemfile"))).to include('gem "aethorify"')
       end
 
-      it "installs the blueprint template" do
-        expect(File).to exist(app_file("lib/generators/aethor/endpoint/templates/blueprint.rb.tt"))
+      it "does not copy the generators into the app" do
+        expect(File).not_to exist(app_file("lib/generators/aethor"))
       end
 
-      %w[endpoint/templates/contract.rb.tt endpoint/request_spec_writer.rb page/page_generator.rb].each do |path|
-        it "installs #{path}" do
-          expect(File).to exist(app_file("lib/generators/aethor", path))
-        end
+      it "does not add the gems aethorify depends on" do
+        expect(File.read(app_file("Gemfile"))).not_to include('gem "blueprinter"', 'gem "dry-validation"')
+      end
+    end
+
+    context "when the app has copies from an older aethorify" do
+      let(:legacy) do
+        Aethorify::Standardize::LegacyCopies.copies.to_h { |copy| [copy.path, copy] }
       end
 
-      it "adds the blueprinter and dry-validation gems" do
-        expect(File.read(app_file("Gemfile"))).to include('gem "blueprinter"', 'gem "dry-validation"')
+      before do
+        FileUtils.mkdir_p(app_file("lib/generators/aethor/endpoint"))
+        File.write(app_file("lib/generators/aethor/endpoint/endpoint_generator.rb"), "# edited\n")
+        FileUtils.mkdir_p(app_file("app/operations"))
+        File.write(app_file("app/operations/operation_context.rb"), "# mine\n")
+        File.write(app_file("app/operations/application_organizer.rb"), "# mine too\n")
+        run_init
+      end
+
+      it "removes the generators, which the gem owns" do
+        expect(File).not_to exist(app_file("lib/generators"))
+      end
+
+      it "keeps a base class the app changed" do
+        expect(File.read(app_file("app/operations/application_organizer.rb"))).to eq("# mine too\n")
+      end
+
+      it "keeps the OperationContext a kept organizer uses" do
+        expect(File.read(app_file("app/operations/operation_context.rb"))).to eq("# mine\n")
       end
     end
 
@@ -138,18 +158,6 @@ RSpec.describe Aethorify::Init do
 
       it "describes the Application class" do
         expect(File.read(app_file("config/application.rb"))).to include("  # The Rails application")
-      end
-    end
-
-    context "when installing the specs of the bases with logic" do
-      before do
-        run_init
-      end
-
-      %w[controllers/concerns/json_api operations/application_organizer operations/operation_context].each do |path|
-        it "installs spec/#{path}_spec.rb" do
-          expect(File).to exist(app_file("spec", "#{path}_spec.rb"))
-        end
       end
     end
 

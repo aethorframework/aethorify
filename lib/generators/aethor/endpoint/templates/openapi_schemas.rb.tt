@@ -1,0 +1,47 @@
+# frozen_string_literal: true
+
+# OpenAPI schemas of <%= class_name %>, named in the document so its SDKs get <%= plan.names.schema_prefix %> types.
+# Request specs refer to them with `$ref`; edit the attributes here when the resource changes.
+OpenapiComponents.schemas(
+  <%= plan.names.schema_prefix %>Attributes: {
+    type: :object,
+    properties: {
+<% plan.fields.property_lines.each do |line| -%>
+      <%= line %>,
+<% end -%>
+    },
+  },
+  <%= plan.names.schema_prefix %>: {
+    type: :object,
+    properties: {
+      id: { type: :string },
+      type: { type: :string, enum: %w[<%= plan.names.resource_type %>] },
+      attributes: OpenapiComponents.ref(:<%= plan.names.schema_prefix %>Attributes),
+    },
+    required: %w[id type attributes],
+  },
+  <%= plan.names.schema_prefix %>Document: {
+    type: :object,
+    properties: { data: OpenapiComponents.ref(:<%= plan.names.schema_prefix %>) },
+    required: %w[data],
+  },
+  <%= plan.names.schema_prefix %>Collection: {
+    type: :object,
+    properties: { data: { type: :array, items: OpenapiComponents.ref(:<%= plan.names.schema_prefix %>) } },
+    required: %w[data],
+  },
+  <%= plan.names.schema_prefix %>Payload: {
+    type: :object,
+    properties: {
+      data: {
+        type: :object,
+        properties: {
+          type: { type: :string },
+          attributes: OpenapiComponents.ref(:<%= plan.names.schema_prefix %>Attributes),
+        },
+        required: %w[type attributes],
+      },
+    },
+    required: %w[data],
+  },
+)

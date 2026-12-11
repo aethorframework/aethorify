@@ -4,8 +4,8 @@ RSpec.describe Aethorify::Standardize::ContextGems do
   describe ".apply" do
     let(:body) { %(source "https://rubygems.org"\ngem "rails"\n) }
 
-    it "adds dry-operation" do
-      expect(described_class.apply(body)).to include(%(gem "dry-operation", "~> 1.0"\n))
+    it "adds aethorify, which brings dry-operation" do
+      expect(described_class.apply(body)).to include(%(gem "aethorify", "~> 0.1"\n))
     end
 
     it "does not add waterfall" do
@@ -13,8 +13,8 @@ RSpec.describe Aethorify::Standardize::ContextGems do
     end
 
     it "only adds what is missing" do
-      with_gem = %(#{body}gem "dry-operation", "~> 1.2"\n)
-      expect(described_class.apply(with_gem).scan("dry-operation").size).to eq(1)
+      with_gem = %(#{body}gem "aethorify", "~> 0.2"\n)
+      expect(described_class.apply(with_gem).scan("aethorify").size).to eq(1)
     end
 
     it "is idempotent" do

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# An alternative to one large operation: a flow of small operations (steps), run in order inside one
-# transaction. Installed by `aethorify init`; no generator writes organizers.
+# A flow of small operations (steps), run in order inside one transaction. Aethorify::Organizer (in
+# the aethorify gem) gives `steps`, `check_keys` and `call`; it inherits from ApplicationOperation, so
+# organizers share what this service adds to its operations.
 #
 #   class Members::Enroll < ApplicationOrganizer
 #     expects :input
@@ -9,83 +10,6 @@
 #
 #     steps Members::ValidateEnrollment, Members::Persist, Members::ReserveSeat
 #   end
-#
-#   result = Members::Enroll.new.call(input: params.to_unsafe_h)
-#   render_result result.fmap(&:member), MemberBlueprint
-#
-# Each step is an ApplicationOperation that declares `expects` and `promises`, receives the
-# OperationContext and returns a Hash with the keys it promised. The first Failure stops the flow and
-# rolls back every write of the flow, nested organizers included. `call` returns
-# `Success(OperationContext)` or that Failure.
-#
-# The keys are checked before anything runs (`check_keys`): a step that expects a key that neither the organizer's
-# `expects` nor an earlier step's `promises` provides raises ContractError. At run time, a step that
-# does not return a promised key raises ContractError too. Both are programming errors, not Failures.
 class ApplicationOrganizer < ApplicationOperation
-  # A step or organizer breaks its `expects` / `promises` declarations.
-  class ContractError < StandardError
-    class << self
-      # @raise [ContractError] when `keys` has a key that is not in `available`
-      def raise_if_missing(what, keys, available)
-        missing = keys - available
-        raise new("#{what} #{missing.join(", ")}, missing") unless missing.empty?
-      end
-    end
-  end
-
-  class << self
-    # @param operations [Array<Class>] ApplicationOperation subclasses, organizers included
-    def steps(*operations)
-      list = operations.freeze
-      define_singleton_method(:step_classes) { list }
-    end
-
-    # @return [Array<Class>]
-    def step_classes = []
-
-    # Checks that every step's `expects` is provided by the organizer or an earlier step, and that the
-    # steps provide the organizer's `promises`. Call it in a spec to catch a broken flow early.
-    #
-    # @raise [ContractError]
-    def check_keys
-      provided = step_classes.reduce(expected_keys) do |available, operation|
-        available | promised_after(operation, available)
-      end
-      ContractError.raise_if_missing("#{name} promises", promised_keys, provided)
-    end
-
-    # @return [OperationContext] the input as a context, after checking the flow and the input keys
-    def context_for(input)
-      check_keys
-      OperationContext.new(input).tap do |context|
-        ContractError.raise_if_missing("#{name} expects", expected_keys, context.keys)
-      end
-    end
-
-    private
-
-    def promised_after(operation, available)
-      ContractError.raise_if_missing("#{operation} expects", operation.expected_keys, available)
-      operation.promised_keys
-    end
-  end
-
-  # @param input [Hash, OperationContext] the values the organizer `expects`
-  # @return [Dry::Monads::Result] Success(OperationContext) or the first Failure
-  def call(input = {})
-    context = self.class.context_for(input)
-    transaction { step_classes.reduce(context) { |current, operation| run(operation, current) } }
-  end
-
-  private
-
-  def step_classes
-    self.class.step_classes
-  end
-
-  def run(operation, context)
-    values = step(operation.new.call(context)).to_h
-    ContractError.raise_if_missing("#{operation} promises", operation.promised_keys, values.keys)
-    context.merge(values)
-  end
+  include Aethorify::Organizer
 end

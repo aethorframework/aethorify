@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+class <%= plan.names.blueprint_name %> < ApplicationBlueprint
+  identifier :id
+<% if plan.fields.columns.any? -%>
+
+  fields <%= plan.fields.columns.map { |column| ":#{column}" }.join(", ") %>
+<% end -%>
+end

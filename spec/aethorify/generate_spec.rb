@@ -17,12 +17,9 @@ RSpec.describe Aethorify::Generate do
     allow(Aethorify::RubyChanges).to receive(:new).and_return(changes)
   end
 
+  # The generators come with the gem: the app has it in its Gemfile.
   def install_generators
-    described_class::GENERATORS.each_value do |relative|
-      path = File.join(root, relative)
-      FileUtils.mkdir_p(File.dirname(path))
-      FileUtils.touch(path)
-    end
+    File.write(File.join(root, "Gemfile"), %(source "https://rubygems.org"\ngem "aethorify", "~> 0.1"\n))
   end
 
   def attempt(command)
@@ -118,9 +115,15 @@ RSpec.describe Aethorify::Generate do
     end
 
     context "without the Aethor generators" do
+      before do
+        File.write(File.join(root, "Gemfile"), %(source "https://rubygems.org"\ngem "rails"\n))
+      end
+
       it "asks to run init" do
-        expect { generate.call }
-          .to raise_error(described_class::Error, /aethor:endpoint generator is missing: run aethorify init/)
+        expect { generate.call }.to raise_error(
+          described_class::Error,
+          /aethor:endpoint generator comes with the aethorify gem.*run aethorify init/,
+        )
       end
 
       it "does not run Rails' scaffold" do

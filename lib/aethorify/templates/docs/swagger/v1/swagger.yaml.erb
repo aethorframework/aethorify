@@ -1,5 +1,34 @@
-openapi: "3.0.1"
+---
+openapi: 3.0.3
 info:
-  title: "<%= app_alias %> API V1"
+  title: <%= app_alias %> API V1
   version: v1
+servers:
+- url: "/"
 paths: {}
+components:
+  schemas:
+    JsonApiErrors:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+              title:
+                type: string
+              detail:
+                type: string
+              source:
+                type: object
+                properties:
+                  pointer:
+                    type: string
+            required:
+            - status
+            - title
+      required:
+      - errors

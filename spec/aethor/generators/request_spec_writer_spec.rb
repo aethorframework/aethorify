@@ -1,17 +1,31 @@
 # frozen_string_literal: true
 
-# The writer is installed in apps as a template; it is plain Ruby, so it is loaded from there.
-load File.join(Aethorify::Standardize::Templates::ROOT, "docs/generators/aethor/endpoint/request_spec_writer.rb.tt")
+require_relative "../../../lib/generators/aethor/endpoint/request_spec_writer"
 
 RSpec.describe Aethor::Generators::RequestSpecWriter do
   subject(:writer) do
     described_class.new(
+      route: resource.fetch(:route),
+      schemas: Aethor::Generators::RequestSpecSchemas.new(
+        resource.dig(:names, :type),
+        resource.fetch(:properties),
+        resource[:components],
+      ),
+      operations: Aethor::Generators::RequestSpecOperations.new(
+        resource.fetch(:names),
+        resource.fetch(:factory),
+        "attributes_for(#{resource.fetch(:factory)})",
+      )
+    )
+  end
+
+  let(:resource) do
+    {
       route: "/orders",
       names: { class_name: "Order", tag: "Orders", singular: "order", plural: "orders", type: "orders" },
       factory: ":order",
       properties: ["total: { type: :string }"],
-      valid_attributes: "attributes_for(:order)"
-    )
+    }
   end
 
   def call(source, *actions)
@@ -21,6 +35,16 @@ RSpec.describe Aethor::Generators::RequestSpecWriter do
   describe "#call without a spec" do
     let(:spec) { call(nil, "index", "create") }
     let(:member) { call(nil, "show", "destroy") }
+
+    let(:names) do
+      [
+        'operationId "listOrders"',
+        'operationId "createOrder"',
+        'operationId "showOrder"',
+        'operationId "updateOrder"',
+        'operationId "deleteOrder"',
+      ]
+    end
 
     it "writes a valid Ruby file" do
       expect { RubyVM::InstructionSequence.compile(spec) }.not_to raise_error
@@ -50,6 +74,14 @@ RSpec.describe Aethor::Generators::RequestSpecWriter do
 
     it "leaves out the schemas the member actions do not use" do
       expect(member).not_to include("collection_schema", "body_schema")
+    end
+
+    it "gives each operation an id an SDK can name a method after" do
+      expect(call(nil, "index", "create", "show", "update", "destroy")).to include(*names)
+    end
+
+    it "refers to the shared JSON:API errors schema" do
+      expect(member).to include(%(errors_schema = { "$ref" => "#/components/schemas/JsonApiErrors" }))
     end
 
     it "writes the same file whatever the order of the actions" do
@@ -107,6 +139,49 @@ RSpec.describe Aethor::Generators::RequestSpecWriter do
 
     it "fails when the spec has no closing end" do
       expect { call("RSpec.describe 'x' do\n", "show") }.to raise_error(ArgumentError, /no closing/)
+    end
+  end
+
+  context "with a namespaced resource" do
+    let(:resource) do
+      {
+        route: "/admin/orders",
+        names: {
+          class_name: "Admin::Order",
+          tag: "Admin::Orders",
+          singular: "order",
+          plural: "orders",
+          type: "orders",
+        },
+        factory: ":admin_order",
+        properties: [],
+      }
+    end
+
+    it "keeps the namespace in the operation id" do
+      expect(writer.call(nil, %w[index show]))
+        .to include('operationId "listAdminOrders"', 'operationId "showAdminOrder"')
+    end
+  end
+
+  context "with named schemas" do
+    let(:resource) { super().merge(components: "Order") }
+    let(:spec) { writer.call(nil, %w[index create show]) }
+
+    it "refers to the named schemas of the resource" do
+      expect(spec).to include(
+        %(collection_schema = { "$ref" => "#/components/schemas/OrderCollection" }),
+        %(document_schema = { "$ref" => "#/components/schemas/OrderDocument" }),
+        %(body_schema = { "$ref" => "#/components/schemas/OrderPayload" })
+      )
+    end
+
+    it "leaves the attributes and the resource to the named schemas" do
+      expect(spec).not_to include("attributes_schema", "resource_schema")
+    end
+
+    it "still writes a valid Ruby file" do
+      expect { RubyVM::InstructionSequence.compile(spec) }.not_to raise_error
     end
   end
 end

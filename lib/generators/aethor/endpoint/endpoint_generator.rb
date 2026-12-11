@@ -1,0 +1,131 @@
+# frozen_string_literal: true
+
+require_relative "endpoint_plan"
+
+module Aethor
+  module Generators
+    # Adds the Aethor layer to a resource: a Blueprinter blueprint, Dry::Validation contracts, an rswag
+    # request spec and a controller that renders JSON:API, for the actions you ask for.
+    #
+    # Rails finds it from the aethorify gem. `aethorify g resource`, `entity` and `endpoint` run it after
+    # Rails' own generator; it also runs on its own.
+    class EndpointGenerator < Rails::Generators::NamedBase
+      source_root File.expand_path("templates", __dir__)
+
+      argument :attributes, type: :array, default: [], banner: "field:type field:type"
+
+      class_option :actions,
+        type: :array,
+        default: [],
+        desc: "Actions to expose (#{EndpointActions::ALL.join(" ")})"
+      class_option :collection, type: :boolean, default: false, desc: "NAME is the plural resource name (orders)"
+      class_option :operations,
+        type: :boolean,
+        default: false,
+        aliases: "-o",
+        desc: "Write one operation per action in app/operations, and make the controller call them"
+      class_option :replace_controller,
+        type: :boolean,
+        default: false,
+        desc: "Write the controller from scratch, replacing the one Rails generated"
+
+      def initialize(args, *)
+        super
+        assign_names!(name.singularize) if options[:collection]
+      end
+
+      def check_arguments
+        problem = plan.problem unless options[:pretend]
+        raise Thor::Error, problem if problem
+      end
+
+      def warn_without_attributes
+        return unless plan.fields.empty?
+
+        say_status(:warn, "no attributes for #{class_name}: pass field:type arguments, or run db:migrate", :yellow)
+      end
+
+      def create_blueprint
+        template("blueprint.rb", plan.layout.blueprint, skip: true)
+      end
+
+      def create_contracts
+        plan.contract_files.each do |action, path|
+          @contract_action = action
+          template("contract.rb", path, skip: true)
+        end
+      end
+
+      def create_operations
+        plan.operation_files.each do |action, operation, spec|
+          @operation_action = action
+          template("operation.rb", operation, skip: true)
+          template("operation_spec.rb", spec, skip: true)
+        end
+      end
+
+      # Names the schemas of the resource in the OpenAPI document (spec/openapi/<plural>.rb), so SDKs get
+      # named types. An app whose swagger_helper.rb does not load OpenapiComponents keeps them inline.
+      def create_openapi_schemas
+        path = plan.openapi_schemas_path
+        notice = plan.openapi_notice
+        template("openapi_schemas.rb", path, skip: true) if path
+        say_status(:inline, notice, :yellow) if notice
+      end
+
+      # Documents the actions in the request spec: a new spec, or the missing operations of the one there is.
+      def write_request_spec
+        change = plan.request_spec_change
+        return unless change
+        return create_file(*change.file) if change.new_file?
+
+        say_status(*change.report)
+        change.write_to(plan.app) if change.update? && !options[:pretend]
+      end
+
+      def use_factory_associations
+        path = plan.layout.factory
+        return if options[:pretend] || !plan.app.exist?(path)
+
+        plan.fields.parents.each { |parent| gsub_file(path, parent.nil_pattern, parent.association) }
+      end
+
+      def create_controller
+        source = plan.controller_source
+        create_file(plan.layout.controller, source, force: true) if source
+      end
+
+      def add_controller_actions
+        addition = plan.controller_addition
+        inject_into_file(plan.layout.controller, addition, before: /^end\s*\z/) if addition
+      end
+
+      def expose_routes
+        line = plan.route.added(plan.routes_source)
+        route(line) if line
+      end
+
+      def extend_routes
+        edit = plan.route.extension(plan.routes_source)
+        gsub_file(EndpointApp::ROUTES, *edit) if edit
+      end
+
+      private
+
+      def plan
+        @plan ||= begin
+          names = EndpointNames.new(class_name: class_name, singular_name: singular_name, plural_name: plural_name)
+          EndpointPlan.new(
+            names: names,
+            fields: EndpointFields.build(attributes, names.class_name),
+            layout: EndpointLayout.new(class_path: class_path, file_name: file_name, plural_file_name: plural_file_name),
+            app: EndpointApp.new(destination_root),
+            actions: options[:actions],
+            operations: options[:operations],
+            replace_controller: options[:replace_controller],
+          )
+        end
+      end
+    end
+  end
+end

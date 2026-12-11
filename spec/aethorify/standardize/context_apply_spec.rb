@@ -21,29 +21,21 @@ RSpec.describe Aethorify::Standardize::ContextApply do
       apply.report
     end
 
-    it "writes ApplicationOperation on dry-operation" do
-      expect(operation).to include("class ApplicationOperation < Dry::Operation")
+    it "writes an ApplicationOperation that inherits from the gem's" do
+      expect(operation).to include("class ApplicationOperation < Aethorify::Operation")
     end
 
-    it "gives ApplicationOperation the ActiveRecord transaction" do
-      expect(operation).to include("Dry::Operation::Extensions::ActiveRecord")
-    end
-
-    it "writes ApplicationOrganizer on ApplicationOperation" do
+    it "writes an ApplicationOrganizer on ApplicationOperation with the gem's organizer" do
       expect(File.read(File.join(root, "app/operations/application_organizer.rb")))
-        .to include("class ApplicationOrganizer < ApplicationOperation")
+        .to include("class ApplicationOrganizer < ApplicationOperation", "include Aethorify::Organizer")
     end
 
-    it "writes the immutable OperationContext" do
-      expect(File.read(File.join(root, "app/operations/operation_context.rb"))).to include("class OperationContext")
+    it "leaves OperationContext to the gem" do
+      expect(File).not_to exist(File.join(root, "app/operations/operation_context.rb"))
     end
 
-    it "gives operations expects and promises" do
-      expect(operation).to include("def expects(*keys)").and(include("def promises(*keys)"))
-    end
-
-    it "adds the dry-operation gem" do
-      expect(File.read(File.join(root, "Gemfile"))).to include(%(gem "dry-operation", "~> 1.0"\n))
+    it "adds the aethorify gem" do
+      expect(File.read(File.join(root, "Gemfile"))).to include(%(gem "aethorify", "~> 0.1"\n))
     end
 
     it "does not write the Waterfall extension" do

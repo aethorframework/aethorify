@@ -1,26 +1,48 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require_relative "support/openapi_components"
+
+# The named schemas of each resource, in spec/openapi/.
+OpenapiComponents.load(Rails.root.join("spec/openapi"))
 
 RSpec.configure do |config|
   config.openapi_root = Rails.root.join("swagger").to_s
   config.openapi_specs = {
     "v1/swagger.yaml" => {
-      openapi: "3.0.1",
+      openapi: "3.0.3",
       info: {
         title: "<%= app_alias %> API V1",
         version: "v1",
       },
+      # Relative, so the document works on any host: the service's own address, or the one an
+      # Aethor workspace sets when it gathers every service's document.
+      servers: [{ url: "/" }],
       paths: {},
-      servers: [
-        {
-          url: "{protocol}://{defaultHost}",
-          variables: {
-            protocol: { default: "https" },
-            defaultHost: { default: "www.example.com" },
+      components: {
+        schemas: {
+          JsonApiErrors: {
+            type: :object,
+            properties: {
+              errors: {
+                type: :array,
+                items: {
+                  type: :object,
+                  properties: {
+                    status: { type: :string },
+                    title: { type: :string },
+                    detail: { type: :string },
+                    source: { type: :object, properties: { pointer: { type: :string } } },
+                  },
+                  required: %w[status title],
+                },
+              },
+            },
+            required: %w[errors],
           },
+          **OpenapiComponents.schemas,
         },
-      ],
+      },
     },
   }
   config.openapi_format = :yaml

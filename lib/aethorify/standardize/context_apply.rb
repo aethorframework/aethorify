@@ -4,14 +4,15 @@ require_relative "applicator"
 require_relative "body_apply"
 require_relative "context_gems"
 require_relative "contract"
+require_relative "legacy_copies"
 require_relative "path_outcome"
 require_relative "report"
 require_relative "template_body"
 
 module Aethorify
   module Standardize
-    # Managed agent-bootstrap files, the README and the dry-operation gem for the `context` domain of
-    # `aethorify init`.
+    # Managed agent-bootstrap files, the README, the operation base classes and the aethorify gem for the
+    # `context` domain of `aethorify init`.
     class ContextApply
       README = "README.md"
       README_SOURCE = "context/README.md.erb"
@@ -31,8 +32,9 @@ module Aethorify
 
       # @return [Report]
       def report
+        legacy = LegacyCopies.remove(@context, :context)
         files = Applicator.apply(@context, Contract.operations_for(:context))
-        Report.new(outcomes: files.outcomes + [gemfile_outcome, readme_outcome])
+        Report.new(outcomes: legacy + files.outcomes + [gemfile_outcome, readme_outcome])
       end
 
       private

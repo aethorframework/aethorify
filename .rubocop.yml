@@ -3,8 +3,10 @@ inherit_gem:
 
 plugins:
   - rubocop-performance
+  - rubocop-rails
   - rubocop-rake
   - rubocop-rspec
+  - rubocop-rspec_rails
   - rubocop-thread_safety
 
 AllCops:
@@ -13,3 +15,34 @@ AllCops:
     - "sig/**/*"
     - "vendor/**/*"
     - "tmp/**/*"
+
+# The gem has two kinds of code. The `aethorify` command is plain Ruby: it runs without Rails or
+# ActiveSupport, so the Rails cops (which suggest `blank?`, `index_with`, `delegate`, ...) would
+# break it. The runtime classes, the Railtie and the generators run inside a Rails app, and so do
+# their specs: the Rails and RSpec Rails cops check them.
+# Cops with their own Include (Rails/Output on lib/, Rails/RakeEnvironment on Rakefile) get the same
+# paths in place of theirs (the shopify config merges Include lists), so they do not reach the command.
+Rails:
+  Include: &rails_code
+    - "lib/aethorify.rb"
+    - "lib/aethorify/{blueprint,json_api,operation,operation_context,organizer,railtie}.rb"
+    - "lib/generators/**/*.rb"
+    - "spec/runtime_helper.rb"
+    - "spec/aethorify/{blueprint,json_api,operation,operation_context,organizer}_spec.rb"
+
+Rails/Output:
+  inherit_mode:
+    override:
+      - Include
+  Include: *rails_code
+
+Rails/RakeEnvironment:
+  inherit_mode:
+    override:
+      - Include
+  Include: *rails_code
+
+RSpecRails:
+  Include:
+    - "spec/runtime_helper.rb"
+    - "spec/aethorify/{blueprint,json_api,operation,operation_context,organizer}_spec.rb"
