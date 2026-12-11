@@ -7,8 +7,8 @@ inside `doc/` before writing code or executing terminal commands.
 ## Service at a glance
 
 - Rails 8 API, PostgreSQL through `DATABASE_URL`, port 3000. Ruby from `.ruby-version`.
-- HTTP: JSON:API (`JsonApi` concern, Blueprinter, Dry::Validation contracts). Business logic:
-  dry-operation in `app/operations/`.
+- HTTP: JSON:API (`Aethorify::JsonApi` concern, Blueprinter, Dry::Validation contracts). Business logic:
+  dry-operation in `app/operations/`. Base classes and generators come from the aethorify gem.
 - API docs: RapiDoc on `/`, OpenAPI at `/api-docs/v1/swagger.yaml`, generated from the rswag
   request specs with `bundle exec rake rswag:specs:swaggerize`.
 - New code: start from `aethorify g resource|entity|endpoint|page` (add `-o` for operations), then

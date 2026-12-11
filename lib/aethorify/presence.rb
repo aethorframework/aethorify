@@ -2,12 +2,16 @@
 
 require_relative "standardize/contract"
 require_relative "standardize/domain_files"
+require_relative "standardize/legacy_copies"
 require_relative "standardize/ruby_pin"
 
 module Aethorify
   # Detects which init domains are still missing on a Rails checkout.
   module Presence
     FILE_DOMAINS = %i[hooks context docs deploy].freeze
+    # Domains that are not ready while a gem they add is missing: `context` adds aethorify itself,
+    # which an app an older aethorify set up does not have.
+    GEM_DOMAINS = %i[context].freeze
     ALL = (%i[scaffold ruby] + FILE_DOMAINS).freeze
 
     module_function
@@ -44,8 +48,35 @@ module Aethorify
     end
 
     def domain_ready?(root, domain)
-      Standardize::DomainFiles.entries(domain).all? do |entry|
-        File.file?(File.join(root, entry.fetch(:path)))
+      DomainCheck.new(root:, domain:).ready?
+    end
+
+    # Whether one file domain is ready: its files are there, the gems it adds are in the Gemfile, and
+    # no copy an older aethorify wrote is left for it to remove.
+    DomainCheck = Data.define(:root, :domain) do
+      # @return [Boolean]
+      def ready?
+        files_present? && gems_declared? && !Standardize::LegacyCopies.pending?(root, domain)
+      end
+
+      private
+
+      def files_present?
+        Standardize::DomainFiles.entries(domain).all? { |entry| File.file?(File.join(root, entry.fetch(:path))) }
+      end
+
+      def gems_declared?
+        return true unless GEM_DOMAINS.include?(domain)
+
+        body = gemfile_body
+        Standardize::Contract.context_gems(:default).all? do |name, _line|
+          body.match?(/^\s*gem\s+["']#{Regexp.escape(name)}["']/)
+        end
+      end
+
+      def gemfile_body
+        gemfile = File.join(root, Standardize::Contract.gemfile)
+        File.file?(gemfile) ? File.read(gemfile) : ""
       end
     end
   end

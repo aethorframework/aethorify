@@ -14,3 +14,6 @@
 
 # Local execution plans
 /plans/
+
+# Code graph from `graphify update` (local, for audits)
+/graphify-out/

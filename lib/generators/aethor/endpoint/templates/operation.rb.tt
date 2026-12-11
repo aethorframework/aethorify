@@ -1,0 +1,32 @@
+# frozen_string_literal: true
+
+class <%= plan.names.operation_name(@operation_action) %> < ApplicationOperation
+<% case @operation_action -%>
+<% when "index" -%>
+  def call
+    <%= class_name %>.all
+  end
+<% when "show" -%>
+  def call(id)
+    step(find_record(<%= class_name %>, id))
+  end
+<% when "create" -%>
+  def call(input)
+    attributes = step(validate(<%= plan.names.contract_name("create") %>, input))
+
+    <%= class_name %>.create!(attributes.dig(:data, :attributes))
+  end
+<% when "update" -%>
+  def call(id, input)
+    <%= singular_name %> = step(find_record(<%= class_name %>, id))
+    attributes = step(validate(<%= plan.names.contract_name("update") %>, input))
+
+    <%= singular_name %>.update!(attributes.dig(:data, :attributes))
+    <%= singular_name %>
+  end
+<% when "destroy" -%>
+  def call(id)
+    step(find_record(<%= class_name %>, id)).destroy!
+  end
+<% end -%>
+end

@@ -1,5 +1,24 @@
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Changed
+
+- The gem stays in the app, as Rails does: `init` adds `gem "aethorify"` to the Gemfile instead of copying code into the app. The generators (`aethor:endpoint`, `aethor:page`) live in the gem's `lib/generators/`, and the logic of the base classes in `Aethorify::Operation`, `Aethorify::Organizer`, `Aethorify::OperationContext`, `Aethorify::JsonApi` and `Aethorify::Blueprint`, tested in the gem's suite. The app keeps thin bases to extend: `ApplicationOperation < Aethorify::Operation`, `ApplicationOrganizer < ApplicationOperation` with `include Aethorify::Organizer`, `ApplicationBlueprint < Aethorify::Blueprint`, and `ApplicationController` includes `Aethorify::JsonApi`. A Railtie registers the JSON:API media type, the test encoder and the Dry::Validation monads extension, in place of `config/initializers/json_api.rb`. dry-operation, dry-validation and Blueprinter are dependencies of the gem and no longer lines `init` adds. `aethorify g resource|entity|page|endpoint` needs the gem in the Gemfile. Generator templates are overridden in `lib/templates/aethor/endpoint/` and read the generator's `plan`. The pre-commit companion-spec rule exempts the thin bases.
+- `init` on an app an older aethorify set up removes the copies that now live in the gem: the generators always, and the base classes, the JsonApi concern, the initializer and their specs when they are a version `init` wrote (by SHA-256). A copy you changed stays and keeps working; an `OperationContext` copy stays while a changed `ApplicationOrganizer` uses it, and `include JsonApi` becomes `include Aethorify::JsonApi` once the concern copy is gone. Customized generator templates under `lib/generators/aethor/` are no longer used: move them to `lib/templates/aethor/endpoint/` and read `plan`.
+- The `aethorify` command loads `aethorify/command_line`; `require "aethorify"` loads only the runtime classes and the Railtie.
+
+### Fixed
+
+- `init` no longer puts gems inside a nested block of the Gemfile. A new gem is sorted among the direct entries of its section, and a block (`source "..." do`, `platforms ... do`) counts as one entry, sorted by its first gem, so `dry-operation` goes in front of a `source "https://rubygems.pkg.github.com/acme" do` block instead of inside it, where Bundler would look for it in that source. Lines that open a block with a quoted argument are now counted as blocks too.
+- The gem installs on any Ruby 4 (`required_ruby_version >= 4.0`). It required the exact Ruby of `.ruby-version` or later (`>= 4.0.10`), so `gem update aethorify` failed on Ruby 4.0.7. `.ruby-version` still pins the Ruby the gem is developed and tested with.
+
+### Changed
+
+- The OpenAPI document is ready to be gathered with the other services of a workspace and to generate SDKs. Every operation `aethor:endpoint` documents has an `operationId` (`listOrders`, `createOrder`, `showOrder`, `updateOrder`, `deleteOrder`; `listAdminOrders` for `Admin::Order`), which SDK generators turn into method names. The JSON:API errors document is declared once in `components.schemas.JsonApiErrors`, and request specs refer to it with `$ref`. The document is OpenAPI 3.0.3, and its server is `/`, so it works on whatever host serves it, in place of `www.example.com`. Request specs written before keep their inline errors schema and no `operationId`; add them by hand, or remove the spec and rerun the generator.
+- Resources have named schemas in the OpenAPI document, so SDKs get named types (`Order`) in place of anonymous ones. `aethor:endpoint` writes `spec/openapi/<plural>.rb` with `Order`, `OrderAttributes`, `OrderDocument`, `OrderCollection` and `OrderPayload`, and the request spec refers to them with `$ref`. `init` adds `spec/support/openapi_components.rb`, which `spec/swagger_helper.rb` uses to load them into `components.schemas`, sorted by name so the document does not change with load order. An app whose `swagger_helper.rb` does not load `OpenapiComponents` keeps inline schemas, and the generator says so.
+- The `Verify` workflow regenerates the OpenAPI document after the tests and fails when `swagger/` differs from what is committed. `init` writes the workflow only once, so an existing app adds the step by hand.
+
 ## [0.1.5] - 2026-12-10
 
 ### Fixed

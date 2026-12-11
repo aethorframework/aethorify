@@ -1,0 +1,14 @@
+# frozen_string_literal: true
+
+class <%= plan.names.contract_name(@contract_action) %> < ApplicationContract
+  params do
+    required(:data).hash do
+      required(:type).filled(:string, eql?: "<%= plan.names.resource_type %>")
+      required(:attributes).hash do
+<% plan.fields.contract_lines(@contract_action).each do |line| -%>
+        <%= line %>
+<% end -%>
+      end
+    end
+  end
+end

@@ -1,9 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "lib/aethorify/version"
-require_relative "lib/aethorify/support/ruby_version"
-
-ruby_version = Aethorify::Support::RubyVersion.read
 
 Gem::Specification.new do |spec|
   spec.name = "aethorify"
@@ -18,7 +15,8 @@ Gem::Specification.new do |spec|
   DESC
   spec.homepage = "https://aethorframework.org/"
   spec.license = "Apache-2.0"
-  spec.required_ruby_version = ">= #{ruby_version}"
+  # Any Ruby 4. `.ruby-version` pins the one the gem is developed and tested with, not the minimum.
+  spec.required_ruby_version = ">= 4.0"
 
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = "https://github.com/aethorframework/aethorify"
@@ -38,5 +36,9 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
+  # The base classes and generators an app gets with `gem "aethorify"`.
+  spec.add_dependency "blueprinter", "~> 1.0"
+  spec.add_dependency "dry-operation", "~> 1.0"
+  spec.add_dependency "dry-validation", "~> 1.0"
   spec.add_dependency "thor", "~> 1.5"
 end

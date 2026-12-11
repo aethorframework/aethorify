@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+# Named OpenAPI schemas. Each resource declares its own in spec/openapi/ (written by
+# `aethorify g resource` and `aethor:endpoint`); swagger_helper.rb loads them into
+# components.schemas of the document, where request specs refer to them with `$ref`.
+# Named schemas become named types in the SDKs generated from the document.
+module OpenapiComponents
+  REGISTRY = Concurrent::Map.new
+
+  class << self
+    # @param definitions [Hash{Symbol => Hash}] schema name to JSON schema
+    # @return [Hash] every schema declared so far, sorted by name
+    def schemas(**definitions)
+      definitions.each { |name, schema| REGISTRY[name] = schema }
+      all
+    end
+
+    # @param name [Symbol, String]
+    # @return [Hash] a reference to a named schema
+    def ref(name)
+      { "$ref" => "#/components/schemas/#{name}" }
+    end
+
+    # @param root [Pathname, String] directory with one file of schemas per resource
+    # @return [Hash] every schema declared there, sorted by name
+    def load(root)
+      Dir[File.join(root, "**/*.rb")].sort.each { |file| require file }
+      all
+    end
+
+    private
+
+    # Sorted, so the generated document does not change with the order the files load in.
+    def all
+      REGISTRY.keys.sort.index_with { |name| REGISTRY[name] }
+    end
+  end
+end

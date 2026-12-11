@@ -74,3 +74,11 @@ jobs:
         run: bin/rails db:prepare
       - name: Run tests
         run: bundle exec rspec
+      # The served document must match the request specs: regenerate it and fail when it changes.
+      - name: Check the OpenAPI document is current
+        run: |
+          bundle exec rake rswag:specs:swaggerize
+          git diff --exit-code -- swagger/ || {
+            echo "::error::swagger/ is out of date: run bundle exec rake rswag:specs:swaggerize and commit it"
+            exit 1
+          }

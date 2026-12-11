@@ -12,10 +12,8 @@ module Aethorify
   # rswag spec, and JSON:API controllers (see GeneratePlan). Any other generator Rails offers works
   # as in `bin/rails generate`.
   class Generate
-    GENERATORS = {
-      "aethor:endpoint" => "lib/generators/aethor/endpoint/endpoint_generator.rb",
-      "aethor:page" => "lib/generators/aethor/page/page_generator.rb",
-    }.freeze
+    # The Aethor generators come with the gem, so the app needs it in its Gemfile.
+    GEM_LINE = /^\s*gem\s+["']aethorify["']/
     PRETEND = "--pretend"
 
     # Raised when the generator cannot run.
@@ -59,9 +57,11 @@ module Aethorify
 
     def require_layer(layer)
       return unless layer
-      return if File.file?(File.join(@root, GENERATORS.fetch(layer)))
+      return if File.read(File.join(@root, "Gemfile")).match?(GEM_LINE)
 
-      raise Error, "the #{layer} generator is missing: run aethorify init"
+      raise Error, "the #{layer} generator comes with the aethorify gem, which the Gemfile lacks: run aethorify init"
+    rescue Errno::ENOENT
+      raise Error, "not a Rails app (missing Gemfile)"
     end
 
     def autocorrect(changes, before)

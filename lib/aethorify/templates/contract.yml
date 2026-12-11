@@ -114,27 +114,20 @@ context:
     - path: app/operations/application_organizer.rb
       source: operations/application_organizer.rb.tt
       force: skip_existing
-    - path: app/operations/operation_context.rb
-      source: operations/operation_context.rb.tt
-      force: skip_existing
-    - path: spec/operations/application_operation_spec.rb
-      source: operations/application_operation_spec.rb.tt
-      force: skip_existing
-    - path: spec/operations/application_organizer_spec.rb
-      source: operations/application_organizer_spec.rb.tt
-      force: skip_existing
-    - path: spec/operations/operation_context_spec.rb
-      source: operations/operation_context_spec.rb.tt
-      force: skip_existing
+  # The gem itself: its base classes and generators run in the app, as Rails' do. It brings
+  # dry-operation, dry-validation and Blueprinter.
   gems:
     default:
-      - name: dry-operation
-        constraint: "~> 1.0"
+      - name: aethorify
+        constraint: "~> 0.1"
 
 docs:
   files:
     - path: spec/swagger_helper.rb
       source: swagger_helper.rb.erb
+      force: skip_existing
+    - path: spec/support/openapi_components.rb
+      source: openapi_components.rb.tt
       force: skip_existing
     - path: config/initializers/rswag_api.rb
       source: rswag_api.rb.tt
@@ -154,66 +147,19 @@ docs:
     - path: swagger/v1/swagger.yaml
       source: swagger/v1/swagger.yaml.erb
       force: skip_existing
-    # JSON:API conventions: the base classes of the blueprints and contracts, the controller concern
-    # (included in ApplicationController) and the media type.
-    - path: app/controllers/concerns/json_api.rb
-      source: json_api/json_api.rb.tt
-      force: skip_existing
-    - path: spec/controllers/concerns/json_api_spec.rb
-      source: json_api/json_api_spec.rb.tt
-      force: skip_existing
+    # JSON:API conventions: the base classes of the blueprints and contracts. The controller concern
+    # (Aethorify::JsonApi, included in ApplicationController), the media type and the generators live in
+    # the gem.
     - path: app/blueprints/application_blueprint.rb
       source: json_api/application_blueprint.rb.tt
       force: skip_existing
-    - path: spec/blueprints/application_blueprint_spec.rb
-      source: json_api/application_blueprint_spec.rb.tt
-      force: skip_existing
     - path: app/contracts/application_contract.rb
       source: json_api/application_contract.rb.tt
-      force: skip_existing
-    - path: config/initializers/json_api.rb
-      source: json_api/json_api_initializer.rb.tt
-      force: skip_existing
-    # The `aethor:endpoint` and `aethor:page` generators (`aethorify g resource`, `entity`, `page` and
-    # `endpoint` run them): the generators follow the gem on `--force`; their templates belong to the app.
-    - path: lib/generators/aethor/endpoint/endpoint_generator.rb
-      source: generators/aethor/endpoint/endpoint_generator.rb.tt
-      force: convention
-    - path: lib/generators/aethor/endpoint/USAGE
-      source: generators/aethor/endpoint/USAGE
-      force: convention
-    - path: lib/generators/aethor/endpoint/templates/blueprint.rb.tt
-      source: generators/aethor/endpoint/templates/blueprint.rb.tt
-      force: skip_existing
-    - path: lib/generators/aethor/endpoint/templates/contract.rb.tt
-      source: generators/aethor/endpoint/templates/contract.rb.tt
-      force: skip_existing
-    - path: lib/generators/aethor/endpoint/templates/operation.rb.tt
-      source: generators/aethor/endpoint/templates/operation.rb.tt
-      force: skip_existing
-    - path: lib/generators/aethor/endpoint/templates/operation_spec.rb.tt
-      source: generators/aethor/endpoint/templates/operation_spec.rb.tt
-      force: skip_existing
-    - path: lib/generators/aethor/endpoint/request_spec_writer.rb
-      source: generators/aethor/endpoint/request_spec_writer.rb.tt
-      force: convention
-    - path: lib/generators/aethor/page/page_generator.rb
-      source: generators/aethor/page/page_generator.rb.tt
-      force: convention
-    - path: lib/generators/aethor/page/USAGE
-      source: generators/aethor/page/USAGE
-      force: convention
-    - path: lib/generators/aethor/page/templates/page_spec.rb.tt
-      source: generators/aethor/page/templates/page_spec.rb.tt
       force: skip_existing
   gems:
     default:
       - name: rswag-api
         constraint: "~> 2.0"
-      - name: blueprinter
-        constraint: "~> 1.0"
-      - name: dry-validation
-        constraint: "~> 1.0"
     development_test:
       - name: rswag-specs
         constraint: "~> 2.0"

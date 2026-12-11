@@ -10,7 +10,7 @@ A Rails API microservice of the **<%= workspace_name %>** workspace. It speaks [
 |---|---|
 | Runtime | Ruby (`.ruby-version`, installed by `mise`), Rails 8 in API mode |
 | Database | PostgreSQL, reached through `DATABASE_URL` |
-| HTTP layer | JSON:API: `JsonApi` concern, Blueprinter blueprints, Dry::Validation contracts |
+| HTTP layer | JSON:API: `Aethorify::JsonApi` concern, Blueprinter blueprints, Dry::Validation contracts |
 | Business logic | [dry-operation](https://hanakai.org/learn/dry/dry-operation/): `ApplicationOperation`, `ApplicationOrganizer` for multi-step flows |
 | API docs | rswag (OpenAPI from request specs) and RapiDoc |
 | Tests | RSpec, FactoryBot, WebMock, VCR, SimpleCov |
@@ -41,7 +41,7 @@ bin/rails server             # http://localhost:3000
 | [`/`](http://localhost:3000/) | RapiDoc, the human-readable API reference | development: public; staging: HTTP basic auth with `DOCS_BASIC_AUTH_USER` and `DOCS_BASIC_AUTH_PASSWORD` (404 without them); production: 404 |
 | [`/api-docs/v1/swagger.yaml`](http://localhost:3000/api-docs/v1/swagger.yaml) | The OpenAPI document | every environment |
 
-The OpenAPI document is `swagger/v1/swagger.yaml`, built from the rswag request specs in `spec/requests/`. After adding or changing an endpoint, regenerate it and commit it with the change:
+The OpenAPI document is `swagger/v1/swagger.yaml`, built from the rswag request specs in `spec/requests/` and the named schemas in `spec/openapi/`. After adding or changing an endpoint, regenerate it and commit it with the change (CI fails when it is out of date):
 
 ```bash
 bundle exec rake rswag:specs:swaggerize
@@ -66,7 +66,7 @@ Generated classes come without a descriptive comment on purpose: Reek (`Irrespon
 
 ```bash
 bash script/helpers/container_rspec.sh                         # the whole suite
-bundle exec rspec spec/operations/application_operation_spec.rb  # one file, with DATABASE_URL set
+bundle exec rspec spec/requests/orders_spec.rb  # one file, with DATABASE_URL set
 lefthook run pre-commit                                       # what runs on each commit
 lefthook run pre-push                                         # what runs on each push
 ```
@@ -104,11 +104,10 @@ After changing `Gemfile.lock`, rebuild the development image (`docker compose bu
 
 | Path | Contents |
 |---|---|
-| `app/controllers/` | Thin controllers; `concerns/json_api.rb` renders JSON:API documents and errors |
-| `app/operations/` | Business operations: `ApplicationOperation`, `ApplicationOrganizer`, `OperationContext` |
+| `app/controllers/` | Thin controllers; `Aethorify::JsonApi` (from the gem) renders JSON:API documents and errors |
+| `app/operations/` | Business operations on `ApplicationOperation` and `ApplicationOrganizer` (bases from the aethorify gem) |
 | `app/contracts/` | Dry::Validation contracts for request bodies (`ApplicationContract`) |
 | `app/blueprints/` | JSON:API serializers (`ApplicationBlueprint`) |
-| `lib/generators/aethor/` | The generators `aethorify g` runs |
 | `spec/` | RSpec: `requests/`, `operations/`, `factories/`, `support/` |
 | `swagger/v1/` | The OpenAPI document |
 | `script/helpers/` | Test and hook helpers |

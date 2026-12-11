@@ -24,8 +24,14 @@ module Aethorify
           declared.sort == symbols.map(&:to_sym).sort
         end
 
+        # `group ... do`, `source "..." do`, `platforms :jruby do`, `git "..." do |repo|`, ...
         def opens_block?(text)
-          group_open?(text) || text.match?(/^\s*(?:[A-Za-z_]\w*\s+)*do\s*$/)
+          text.sub(/#.*$/, "").match?(/\bdo\s*(?:\|[^|]*\|)?\s*$/)
+        end
+
+        # A gem line, or the opening line of a nested block.
+        def entry?(text)
+          gem_name(text) || opens_block?(text)
         end
 
         def group_end?(text)
@@ -54,6 +60,47 @@ module Aethorify
         # @return [String]
         def into_group(body, group, entries)
           Document.new(body).insert_group(group, entries)
+        end
+      end
+
+      # One direct entry of a Gemfile section: a gem line, or a nested block (`source "..." do`,
+      # `platforms ... do`) sorted by the first gem inside it.
+      Entry = Data.define(:index, :name) do
+        # @param other [String] a gem name
+        # @return [Boolean] whether this entry sorts after it
+        def after?(other)
+          name.to_s > other
+        end
+      end
+
+      # The direct entries of a section, so a new gem goes in front of a nested block and never
+      # inside one that belongs to another source or platform.
+      class Entries
+        include Enumerable
+
+        # @param lines [Array<String>]
+        # @param from [Integer]
+        # @param to [Integer] exclusive
+        def initialize(lines, from, to)
+          @lines = lines
+          @range = from...to
+        end
+
+        # @yieldparam entry [Entry]
+        def each(&)
+          depth = 0
+          @range.each do |index|
+            line = @lines[index]
+            yield Entry.new(index:, name: name_at(index)) if depth.zero? && Line.entry?(line)
+            depth += Line.depth_delta(line)
+          end
+        end
+
+        private
+
+        def name_at(index)
+          Line.gem_name(@lines[index]) ||
+            @lines[(index + 1)...@range.end].filter_map { |line| Line.gem_name(line) }.first
         end
       end
 
@@ -140,9 +187,9 @@ module Aethorify
           entries.reject { |name, _line| existing.include?(name) }
         end
 
+        # The line before which +name+ goes, among the direct entries of the section.
         def insert_at(name, from, to)
-          offset = @lines[from...to].index { |line| (other = Line.gem_name(line)) && other > name }
-          offset ? from + offset : to
+          Entries.new(@lines, from, to).find { |entry| entry.after?(name) }&.index || to
         end
 
         def append_group(symbols, entries)

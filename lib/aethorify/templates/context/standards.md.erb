@@ -119,7 +119,7 @@ be overly broad. Remove bare silences when touching legacy files.
    - **`COVERAGE_FILES=app/a.rb:app/b.rb`** — pre-commit via `unit_tests.sh`; per-file floors (default line 90% / branch 50%; ratchet in file).
    - **`COVERAGE=true`** — pre-push full suite; global floors (ratchet in file).
 4. **Spec companion rule:** `script/helpers/unit_tests.sh` rejects new `app/**/*.rb` without a
-   matching `spec/**/*_spec.rb` (exempt: the bases without logic of their own: `application_record`, `application_job`, `application_mailer`, `application_controller`, `application_contract`). `init` installs specs for the bases with logic, which live in the app and are yours to extend: `json_api`, `application_blueprint`, `application_operation`, `application_organizer`, `operation_context`.
+   matching `spec/**/*_spec.rb` (exempt: the bases without logic of their own: `application_record`, `application_job`, `application_mailer`, `application_controller`, `application_contract`, `application_operation`, `application_organizer`, `application_blueprint`). The logic of the Aethor bases (`Aethorify::Operation`, `Aethorify::Organizer`, `Aethorify::OperationContext`, `Aethorify::JsonApi`, `Aethorify::Blueprint`) lives in the aethorify gem, which tests it; specify in the app what the app adds to them.
 
 ### 4.2 Layout (HTTP and domain)
 
@@ -211,8 +211,8 @@ Apply when `config/routes.rb` exposes domain endpoints.
 - No business logic, raw SQL, or outbound HTTP in controllers.
 - Actions delegate to **`app/operations/`** and render with explicit HTTP status codes.
 - **No action-level `begin/rescue`.**
-- **`ApplicationController` MUST include `JsonApi`** (`app/controllers/concerns/json_api.rb`, installed
-  by `aethorify init`). It renders JSON:API documents and errors, and rescues `RecordNotFound` (404),
+- **`ApplicationController` MUST include `Aethorify::JsonApi`** (from the aethorify gem; `aethorify init`
+  adds the `include`). It renders JSON:API documents and errors, and rescues `RecordNotFound` (404),
   `RecordInvalid` (422), `ParameterMissing` (400) and, outside tests, any `StandardError` (500), so
   failures not caught by an operation still return JSON:API-shaped error payloads. Expected failures
   are `Failure` values of the operation, which `render_result` and `render_failure` map to 404 and 422.
@@ -222,8 +222,9 @@ Apply when `config/routes.rb` exposes domain endpoints.
 
 All business orchestration **MUST** use [**dry-operation**](https://hanakai.org/learn/dry/dry-operation/):
 
-1. **`gem "dry-operation"`** in the Gemfile (installed and pinned by `aethorify init`).
-2. Operations live in **`app/operations/`** and inherit from **`ApplicationOperation`**.
+1. **`gem "aethorify"`** in the Gemfile (installed and pinned by `aethorify init`); it brings dry-operation.
+2. Operations live in **`app/operations/`** and inherit from **`ApplicationOperation`**, which inherits
+   from `Aethorify::Operation` the way `ApplicationRecord` inherits from `ActiveRecord::Base`.
 3. Operation pattern:
    - Single public entry: **`#call`**. Every unit of work is a private method that returns
      `Success(value)` or `Failure(reason)`, and `#call` chains them with **`step`**.
@@ -266,13 +267,13 @@ end
 
 - Steps run in order inside **one transaction**. The first `Failure` stops the flow and rolls back
   every write of the flow, including those of a nested organizer used as a step.
-- Each step receives an immutable **`OperationContext`** (`context.member`, `context[:member]`) and
+- Each step receives an immutable **`Aethorify::OperationContext`** (`context.member`, `context[:member]`) and
   returns a Hash with the keys it `promises`. The organizer returns `Success(OperationContext)`;
   controllers render one value with `render_result result.fmap(&:member), MemberBlueprint`.
 - **`expects` / `promises`** are checked before any step runs (`check_keys`) and after each step.
-  A broken declaration raises `ApplicationOrganizer::ContractError`: a programming error, not a
+  A broken declaration raises `Aethorify::Organizer::ContractError`: a programming error, not a
   `Failure`. Add `expect { Members::Enroll.check_keys }.not_to raise_error` to the organizer spec.
-- Context keys cannot be named like a method of `OperationContext` (`keys`, `merge`, `to_h`, ...).
+- Context keys cannot be named like a method of `Aethorify::OperationContext` (`keys`, `merge`, `to_h`, ...).
 - Use an organizer for **three or more** stages that read well on their own; otherwise keep one
   operation with `step` calls in `#call`. Steps that call external systems are not undone by the
   rollback: compensate them explicitly.
@@ -293,7 +294,8 @@ operator documents an exception in §9.
   `ApplicationBlueprint` turns each record into a JSON:API resource object. Controllers use
   `render_jsonapi GroupBlueprint, record`. Expose fields explicitly; never render a model directly.
 - **Generators:** `aethorify g` runs Rails' generator and then the Aethor layer
-  (`lib/generators/aethor/`): **`resource`** (Rails `scaffold`: the five CRUD actions), **`entity`**
+  (the `aethor:endpoint` and `aethor:page` generators of the aethorify gem; override their templates in
+  `lib/templates/aethor/endpoint/`): **`resource`** (Rails `scaffold`: the five CRUD actions), **`entity`**
   (Rails `resource`: model and blueprint, plus the actions in `--actions`), **`page`** (Rails
   `controller`) and **`endpoint VERB PATH`** (one action of an existing model, e.g. `post orders`).
   Each writes the blueprint, the contracts, the rswag spec and the controller code. With **`-o`**
@@ -314,6 +316,12 @@ Every microservice with versioned HTTP endpoints **MUST** maintain machine-reada
 - **Request specs are the source of truth** — annotate with rswag (`path`, `parameter`, `response`)
   and run **`rails rswag:specs:swaggerize`** so **`swagger/v1/swagger.yaml`** stays current.
   `aethorify g resource` generates the spec; adjust its schemas and responses as the endpoint grows.
+- **Named schemas:** each resource declares its schemas in **`spec/openapi/<plural>.rb`**
+  (`Order`, `OrderAttributes`, `OrderDocument`, `OrderCollection`, `OrderPayload`), and request
+  specs refer to them with `$ref`, so the SDKs generated from the document get named types. Shared
+  schemas (`JsonApiErrors`) live in `spec/swagger_helper.rb`.
+- **Every operation has a unique `operationId`** (`listOrders`, `showOrder`): SDKs name methods after it.
+- CI regenerates the document and fails when **`swagger/`** differs from what is committed.
 - **JSON** is served at **`/api-docs/v1/swagger.yaml`** (`Rswag::Api`).
 - **Human UI** is **RapiDoc** on **`/`**, env-gated:
   - **development:** public UI + JSON

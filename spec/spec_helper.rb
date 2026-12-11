@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "aethorify"
+require "aethorify/command_line"
 require "aethorify/bump"
 require "aethorify/identity"
 require "aethorify/presence"

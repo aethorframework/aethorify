@@ -21,10 +21,11 @@ module Aethorify
       end
 
       # @param changed_label [String] e.g. "Updated" or "Would update"
+      # @param removed_label [String] e.g. "Removed" or "Would remove"
       # @return [Array(String, String), nil]
-      def verbose_message(changed_label:)
+      def verbose_message(changed_label:, removed_label: "Removed")
         case status
-        when :changed then ["ok", "#{changed_label} #{relative_path}"]
+        when :changed then ["ok", "#{reason == :removed ? removed_label : changed_label} #{relative_path}"]
         when :skipped then ["skip", "Unchanged #{relative_path}"]
         end
       end
@@ -40,6 +41,14 @@ module Aethorify
         # @return [PathOutcome]
         def changed(relative_path)
           new(relative_path:, status: :changed)
+        end
+
+        # A file the step deleted: a change, reported as a removal.
+        #
+        # @param relative_path [String]
+        # @return [PathOutcome]
+        def removed(relative_path)
+          new(relative_path:, status: :changed, reason: :removed)
         end
 
         # @param relative_path [String]
