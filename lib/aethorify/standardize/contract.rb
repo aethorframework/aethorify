@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../yaml_loader"
+require_relative "../support/yaml_loader"
 require_relative "domain_files"
 require_relative "gem_catalog"
 require_relative "operation"
@@ -11,7 +11,7 @@ module Aethorify
     # Loads the YAML contract for `aethorify init` domain flags and `aethorify init` scaffold files.
     class Contract
       PATH = File.join(Templates::ROOT, "contract.yml").freeze
-      DOCUMENT = Aethorify::YamlLoader.read(PATH).freeze
+      DOCUMENT = Aethorify::Support::YamlLoader.read(PATH).freeze
       FILE_DOMAINS = %i[hooks context docs deploy scaffold].freeze
 
       class << self

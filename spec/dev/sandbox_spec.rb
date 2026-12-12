@@ -8,7 +8,7 @@ RSpec.describe Dev::Sandbox do
   subject(:sandbox) { described_class.new(root: root, home: home, io: io, runner: runner) }
 
   let(:io) { StringIO.new }
-  let(:runner) { class_double(Aethorify::ProcessRunner, capture: ToolResult.ok(""), stream: true) }
+  let(:runner) { class_double(Aethorify::Support::ProcessRunner, capture: ToolResult.ok(""), stream: true) }
   let(:home) { File.join(root, "sandbox") }
   let(:package) { File.join(home, "aethorify-#{Aethorify::VERSION}.gem") }
 

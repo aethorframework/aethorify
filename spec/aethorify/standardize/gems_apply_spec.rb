@@ -52,7 +52,7 @@ RSpec.describe Aethorify::Standardize::GemsApply do
   describe "#apply" do
     before do
       GemsFixture.write(root)
-      allow(Aethorify::ProcessRunner).to receive(:capture) do |_command, *args, **|
+      allow(Aethorify::Support::ProcessRunner).to receive(:capture) do |_command, *args, **|
         if args.first == "outdated"
           GemsFixture.failed_capture(stdout: "")
         else
@@ -75,7 +75,7 @@ RSpec.describe Aethorify::Standardize::GemsApply do
       end
 
       it "runs bundle update" do
-        expect(Aethorify::ProcessRunner).to have_received(:capture).with("bundle", "update", chdir: root)
+        expect(Aethorify::Support::ProcessRunner).to have_received(:capture).with("bundle", "update", chdir: root)
       end
     end
 
@@ -97,13 +97,13 @@ RSpec.describe Aethorify::Standardize::GemsApply do
       end
 
       it "checks bundle outdated" do
-        expect(Aethorify::ProcessRunner)
+        expect(Aethorify::Support::ProcessRunner)
           .to have_received(:capture)
           .with("bundle", "outdated", "--parseable", "--only-explicit", chdir: root)
       end
 
       it "runs bundle update" do
-        expect(Aethorify::ProcessRunner).to have_received(:capture).with("bundle", "update", chdir: root)
+        expect(Aethorify::Support::ProcessRunner).to have_received(:capture).with("bundle", "update", chdir: root)
       end
     end
 
@@ -130,7 +130,7 @@ RSpec.describe Aethorify::Standardize::GemsApply do
               auth0
           LOCK
         )
-        allow(Aethorify::ProcessRunner).to receive(:capture) do |_command, *args, **|
+        allow(Aethorify::Support::ProcessRunner).to receive(:capture) do |_command, *args, **|
           if args.first == "outdated"
             GemsFixture.failed_capture(stdout: "auth0 (newest 6.1.0, installed 5.20.0, requested ~> 5.18)\n")
           else
@@ -162,13 +162,13 @@ RSpec.describe Aethorify::Standardize::GemsApply do
       end
 
       it "checks bundle outdated" do
-        expect(Aethorify::ProcessRunner)
+        expect(Aethorify::Support::ProcessRunner)
           .to have_received(:capture)
           .with("bundle", "outdated", "--parseable", "--only-explicit", chdir: root)
       end
 
       it "does not run bundle update" do
-        expect(Aethorify::ProcessRunner).not_to have_received(:capture).with("bundle", "update", chdir: root)
+        expect(Aethorify::Support::ProcessRunner).not_to have_received(:capture).with("bundle", "update", chdir: root)
       end
     end
 
@@ -176,7 +176,7 @@ RSpec.describe Aethorify::Standardize::GemsApply do
       let(:output) { :stream }
 
       before do
-        allow(Aethorify::ProcessRunner).to receive(:stream).and_return(true)
+        allow(Aethorify::Support::ProcessRunner).to receive(:stream).and_return(true)
       end
 
       it "reports bundle success" do
@@ -185,13 +185,13 @@ RSpec.describe Aethorify::Standardize::GemsApply do
 
       it "streams bundle update" do
         result
-        expect(Aethorify::ProcessRunner).to have_received(:stream).with("bundle", "update", chdir: root)
+        expect(Aethorify::Support::ProcessRunner).to have_received(:stream).with("bundle", "update", chdir: root)
       end
     end
 
     context "when bundle update fails" do
       before do
-        allow(Aethorify::ProcessRunner).to receive(:capture) do |_command, *args, **|
+        allow(Aethorify::Support::ProcessRunner).to receive(:capture) do |_command, *args, **|
           if args.first == "outdated"
             GemsFixture.failed_capture(stdout: "")
           else

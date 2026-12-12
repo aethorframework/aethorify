@@ -39,10 +39,10 @@ module GemsFixture
   end
 
   def successful_capture(stdout: "", stderr: "")
-    Aethorify::ProcessRunner::CaptureResult.new(success: true, stdout:, stderr:)
+    Aethorify::Support::ProcessRunner::CaptureResult.new(success: true, stdout:, stderr:)
   end
 
   def failed_capture(stdout: "", stderr: "")
-    Aethorify::ProcessRunner::CaptureResult.new(success: false, stdout:, stderr:)
+    Aethorify::Support::ProcessRunner::CaptureResult.new(success: false, stdout:, stderr:)
   end
 end

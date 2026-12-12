@@ -1,0 +1,206 @@
+# frozen_string_literal: true
+
+RSpec.describe Aethorify::CLI::Commands::Init do
+  include TmpRoot
+
+  let(:app_root) { File.join(root, "acme", "demo") }
+  let(:io) { StringIO.new }
+
+  def run_init(options = CommandOptionsHelper.command_options, out: io)
+    described_class.new(root: app_root, options: options, io: out).call
+  end
+
+  def app_file(*path)
+    File.join(app_root, *path)
+  end
+
+  def attempt_init
+    run_init
+  rescue described_class::Error
+    nil
+  end
+
+  before do
+    FileUtils.mkdir_p(app_root)
+    InitFixture.write_minimal_rails(app_root)
+  end
+
+  describe "#call" do
+    context "with tools to install the gems" do
+      let(:gems) { instance_double(Aethorify::CLI::GemSetup, call: nil) }
+      let(:tools) { instance_double(Aethorify::CLI::ToolRunner) }
+
+      before do
+        allow(Aethorify::CLI::GemSetup).to receive(:new).and_return(gems)
+      end
+
+      it "installs and pins the gems it added" do
+        described_class.new(root: app_root, io: io, tools: tools).call
+        expect(gems).to have_received(:call)
+      end
+
+      it "installs nothing on a dry run" do
+        options = CommandOptionsHelper.command_options(mode: :dry_run)
+        described_class.new(root: app_root, options: options, io: io, tools: tools).call
+        expect(Aethorify::CLI::GemSetup).not_to have_received(:new)
+      end
+    end
+
+    it "leaves the gems to the caller without tools" do
+      allow(Aethorify::CLI::GemSetup).to receive(:new)
+      run_init
+      expect(Aethorify::CLI::GemSetup).not_to have_received(:new)
+    end
+
+    context "when the app runs an unsupported Rails" do
+      before do
+        File.write(app_file("Gemfile.lock"), "GEM\n  specs:\n    railties (9.0.0)\n\n")
+      end
+
+      it "stops and names the supported versions" do
+        expect { run_init }.to raise_error(described_class::Error, /Rails 9\.0\.0 is not supported.*Rails ~> 8\.0/)
+      end
+
+      it "writes nothing" do
+        files = Dir.children(app_root).sort
+        attempt_init
+        expect(Dir.children(app_root).sort).to eq(files)
+      end
+    end
+
+    context "with dry-run on a minimal Rails app" do
+      before do
+        run_init(CommandOptionsHelper.command_options(mode: :dry_run, verbosity: :verbose))
+      end
+
+      it "plans scaffold and related domains" do
+        expect(io.string).to include("run    Standardizing scaffold", "Dry-run complete for demo")
+      end
+
+      it "writes nothing" do
+        expect(File).not_to exist(app_file("Dockerfile.dev"))
+      end
+    end
+
+    context "when not verbose" do
+      before do
+        run_init
+      end
+
+      it "hides the domain progress" do
+        expect(io.string).not_to include("Standardizing")
+      end
+
+      it "reports completion" do
+        expect(io.string).to include("ok     Init complete for demo")
+      end
+    end
+
+    context "when the app gets the gem" do
+      before do
+        run_init
+      end
+
+      it "adds aethorify to the Gemfile, which brings its generators and base classes" do
+        expect(File.read(app_file("Gemfile"))).to include('gem "aethorify"')
+      end
+
+      it "does not copy the generators into the app" do
+        expect(File).not_to exist(app_file("lib/generators/aethor"))
+      end
+
+      it "does not add the gems aethorify depends on" do
+        expect(File.read(app_file("Gemfile"))).not_to include('gem "blueprinter"', 'gem "dry-validation"')
+      end
+    end
+
+    context "when the app has copies from an older aethorify" do
+      let(:legacy) do
+        Aethorify::Standardize::LegacyCopies.copies.to_h { |copy| [copy.path, copy] }
+      end
+
+      before do
+        FileUtils.mkdir_p(app_file("lib/generators/aethor/endpoint"))
+        File.write(app_file("lib/generators/aethor/endpoint/endpoint_generator.rb"), "# edited\n")
+        FileUtils.mkdir_p(app_file("app/operations"))
+        File.write(app_file("app/operations/operation_context.rb"), "# mine\n")
+        File.write(app_file("app/operations/application_organizer.rb"), "# mine too\n")
+        run_init
+      end
+
+      it "removes the generators, which the gem owns" do
+        expect(File).not_to exist(app_file("lib/generators"))
+      end
+
+      it "keeps a base class the app changed" do
+        expect(File.read(app_file("app/operations/application_organizer.rb"))).to eq("# mine too\n")
+      end
+
+      it "keeps the OperationContext a kept organizer uses" do
+        expect(File.read(app_file("app/operations/operation_context.rb"))).to eq("# mine\n")
+      end
+    end
+
+    context "when the app has the bases Rails generates" do
+      before do
+        FileUtils.mkdir_p(app_file("app/jobs"))
+        File.write(app_file("app/jobs/application_job.rb"), "class ApplicationJob < ActiveJob::Base\nend\n")
+        File.write(
+          app_file("config/application.rb"),
+          "module Demo\n  class Application < Rails::Application\n  end\nend\n",
+        )
+        run_init
+      end
+
+      it "describes ApplicationJob" do
+        expect(File.read(app_file("app/jobs/application_job.rb"))).to start_with("# Base of every background job.\n")
+      end
+
+      it "describes the Application class" do
+        expect(File.read(app_file("config/application.rb"))).to include("  # The Rails application")
+      end
+    end
+
+    context "when applying scaffold" do
+      before do
+        run_init(out: StringIO.new)
+      end
+
+      it "creates Dockerfile.dev" do
+        expect(File).to exist(app_file("Dockerfile.dev"))
+      end
+
+      it "installs dependencies in Dockerfile.dev" do
+        expect(File.read(app_file("Dockerfile.dev"))).to include("bundle install")
+      end
+
+      it "creates mise.toml" do
+        expect(File).to exist(app_file("mise.toml"))
+      end
+
+      it "skips scaffold on a second run" do
+        run_init(CommandOptionsHelper.command_options(verbosity: :verbose))
+        expect(io.string).to include("skip   Skipping scaffold")
+      end
+    end
+
+    context "when force is true" do
+      before do
+        run_init(out: StringIO.new)
+        run_init(CommandOptionsHelper.command_options(mode: :dry_run, scope: :force, verbosity: :verbose))
+      end
+
+      it "re-runs all domains" do
+        expect(io.string).to include(
+          "run    Standardizing scaffold (force)",
+          "run    Standardizing hooks (force)",
+          "Dry-run complete (force) for demo",
+        )
+      end
+
+      it "does not skip scaffold" do
+        expect(io.string).not_to include("Skipping scaffold")
+      end
+    end
+  end
+end

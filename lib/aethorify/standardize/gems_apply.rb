@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../process_runner"
+require_relative "../support/process_runner"
 require_relative "body_apply"
 require_relative "contract"
 require_relative "gemfile_rewriter"
@@ -82,17 +82,20 @@ module Aethorify
 
       # Newest versions beyond Gemfile constraints (majors included). Exit 1 is normal.
       def outdated_versions
-        result = ProcessRunner.capture(
-          "bundle", "outdated", "--parseable", "--only-explicit",
+        result = Support::ProcessRunner.capture(
+          "bundle",
+          "outdated",
+          "--parseable",
+          "--only-explicit",
           chdir: root
         )
         OutdatedVersions.parse(result.stdout)
       end
 
       def run_bundle_update
-        return [ProcessRunner.stream("bundle", "update", chdir: root), nil] if stream_output?
+        return [Support::ProcessRunner.stream("bundle", "update", chdir: root), nil] if stream_output?
 
-        case ProcessRunner.capture("bundle", "update", chdir: root)
+        case Support::ProcessRunner.capture("bundle", "update", chdir: root)
         in { success: true }
           [true, nil]
         in { success: false, stderr: err }

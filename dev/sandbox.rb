@@ -2,7 +2,7 @@
 
 require "fileutils"
 require "rbconfig"
-require_relative "../lib/aethorify/process_runner"
+require_relative "../lib/aethorify/support/process_runner"
 require_relative "../lib/aethorify/version"
 
 # Maintainer tools of the aethorify checkout (`dev/`): not part of the gem.
@@ -51,7 +51,7 @@ module Dev
     # @param home [String] the sandbox directory
     # @param io [IO]
     # @param runner [#capture, #stream]
-    def initialize(root:, home: self.class.default_home, io: $stdout, runner: Aethorify::ProcessRunner)
+    def initialize(root:, home: self.class.default_home, io: $stdout, runner: Aethorify::Support::ProcessRunner)
       @root = File.expand_path(root)
       @layout = SandboxLayout.new(home: File.expand_path(home))
       @io = io

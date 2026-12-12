@@ -52,9 +52,9 @@ RSpec.describe Aethorify::Standardize::ActionsLatest do
     end
 
     before do
-      allow(Aethorify::ProcessRunner)
-        .to receive(:capture)
-        .and_return(Aethorify::ProcessRunner::CaptureResult.new(success: true, stdout: ls_remote_output, stderr: ""))
+      allow(Aethorify::Support::ProcessRunner).to receive(:capture).and_return(
+        Aethorify::Support::ProcessRunner::CaptureResult.new(success: true, stdout: ls_remote_output, stderr: "")
+      )
     end
 
     it "ignores pre-releases when picking the newest major" do
@@ -67,7 +67,7 @@ RSpec.describe Aethorify::Standardize::ActionsLatest do
 
     it "lists tags of the action repository" do
       remote.versions_for("docker/setup-buildx-action")
-      expect(Aethorify::ProcessRunner)
+      expect(Aethorify::Support::ProcessRunner)
         .to have_received(:capture)
         .with("git", "ls-remote", "--tags", "https://github.com/docker/setup-buildx-action.git")
     end

@@ -3,14 +3,17 @@
 require_relative "../version"
 
 module Aethorify
-  # Thor front-end for `exe/aethorify` (see cli.rb).
-  class CLI < Thor
+  # The `aethorify` command (see cli.rb).
+  module CLI
     # Renders the top-level `--help` from the Thor command definitions.
     class HelpText
-      SUMMARY = "Create a Rails API microservice, or turn an existing Rails app into one."
-      EXTRA_OPTIONS = [["-h, --help", "Show this help."], ["--version", "Print the gem version."]].freeze
       COMMAND_WIDTH = 14
+      EXTRA_OPTIONS = [
+        ["-h, --help", "Show this help."],
+        ["-v, --version", "Print the gem version (alone; after a command, -v is --verbose)."],
+      ].freeze
       OPTION_WIDTH = 26
+      SUMMARY = "Create a Rails API microservice, or turn an existing Rails app into one."
 
       # One indented line of a section: a label padded to the width of its column, then the description.
       Row = Data.define(:label, :description, :indent, :width) do
@@ -30,7 +33,7 @@ module Aethorify
           ["Commands:", *command_lines].join("\n"),
           ["Domain Commands:", *domain_lines].join("\n"),
           ["Global Options:", *option_lines].join("\n"),
-          "Run `aethorify COMMAND --help` for the options of a command. More at #{HOMEPAGE}"
+          "Run `aethorify COMMAND --help` for the options of a command. More at #{@cli::HOMEPAGE}"
         ].join("\n\n")
       end
 
@@ -38,7 +41,9 @@ module Aethorify
 
       def command_lines
         commands = @cli.all_commands.except("help", *@cli.subcommands)
-        commands.filter_map { |name, command| Row.new(name, command.description, 2, COMMAND_WIDTH).to_s unless command.hidden? }
+        commands.filter_map do |name, command|
+          Row.new(name, command.description, 2, COMMAND_WIDTH).to_s unless command.hidden?
+        end
       end
 
       def domain_lines

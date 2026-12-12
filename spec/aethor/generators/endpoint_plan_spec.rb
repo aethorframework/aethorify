@@ -124,4 +124,8 @@ RSpec.describe Aethor::Generators::EndpointPlan do
   it "reads routes.rb, or nothing" do
     expect(plan.routes_source).to eq("")
   end
+
+  it "builds the resources line of the route with the actions" do
+    expect(plan.route).to be_a(Aethor::Generators::EndpointRoute)
+  end
 end

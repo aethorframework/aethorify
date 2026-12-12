@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../process_runner"
+require_relative "../support/process_runner"
 
 module Aethorify
   module Standardize
@@ -31,7 +31,7 @@ module Aethorify
         private_class_method :owner_name
 
         def versions_for(url)
-          result = ProcessRunner.capture("git", "ls-remote", "--tags", url)
+          result = Support::ProcessRunner.capture("git", "ls-remote", "--tags", url)
           return unless result.success
 
           result.stdout.each_line.filter_map { |line| line[TAG_LINE, 1]&.split(".")&.map(&:to_i) }.uniq
