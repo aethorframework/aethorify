@@ -1,0 +1,176 @@
+---
+files:
+  ".github/workflows/image.yml":
+    sha256: 8208e29215ebc2e15f4f6297a5c79762e5937abe52937443cce498cad66b5cfe
+    executable: false
+  ".github/workflows/verify.yml":
+    sha256: 01346b40f73daf50f944dcb0a4148615217a307d28419710cc103a8cfb659eab
+    executable: false
+  ".reek.yml":
+    sha256: e07b6031a0ad96e011918442f9deb8926cb19b0ce1fe8225589bc8597e26b2b7
+    executable: false
+  ".rubocop.yml":
+    sha256: 3f4640ddc8436f265512ef66da2bfc88334da34db4b8431752714fea2a8216a0
+    executable: false
+  ".ruby-version":
+    sha256: 5e6d0de69c342ec48070e2bdd9c68fe4c7ae9d59a01d1e3d5ddbff022da32828
+    executable: false
+  AGENTS.md:
+    sha256: 9f94a1f0bac4454841dd69006afe692979b3f8ac2e2e526b468d389e38c7d91b
+    executable: false
+  Dockerfile:
+    sha256: dc3d2eefcc33493cda7cf2f95fe9048968ddb61bc6a153fe8594740c3743efe5
+    executable: false
+  Dockerfile.dev:
+    sha256: c959882ac65e3637848f43bf979ec5f3157f8842be0282cb7831224b06cd763a
+    executable: false
+  Gemfile:
+    sha256: fcd8f5f3bc81082321e0371c817d198c6d4dd32eead25d97c186aa287e68b64c
+    executable: false
+  README.md:
+    sha256: ee31107050282a3cee85954ff261cbc6aeac044926ed8167e1f232f2f5102d7a
+    executable: false
+  app/blueprints/application_blueprint.rb:
+    sha256: 7c509f6406f97cf174e14304daa82e1e7079ced0d12e7dfd52b1789dd53c9cc4
+    executable: false
+  app/contracts/application_contract.rb:
+    sha256: 465dde3515ff3210da74ca65e6f6b2a0dfdcd7d07b1c6a473f821c06c31a9cab
+    executable: false
+  app/controllers/docs_controller.rb:
+    sha256: 1365ca80aec759cb3fd30b18ae4a7613acbaa29a97078ed99d91366f8caa66a1
+    executable: false
+  app/operations/application_operation.rb:
+    sha256: 3fc962d2726c5b4d4dc26080a44dbb642dfad1d5d4e58a6b78f1099b6c745bbb
+    executable: false
+  app/operations/application_organizer.rb:
+    sha256: b6c4a3f66252d95ad1f00b5c35854c9d349572aaff252039bf41424bbfe31205
+    executable: false
+  app/views/docs/index.html.erb:
+    sha256: 3beba785f01c3e8451249b48d60e516497dcda227c3c23cb533dff448769a957
+    executable: false
+  bin/docker-entrypoint.dev:
+    sha256: edb565ff5ce7d42c3bcf037f8374d2583dca2e6ded886c345e69557023264fe7
+    executable: true
+  config/application.rb:
+    sha256: 8abefb4c99d1ad9ebfaac311211fdc5a4228e1e5968fd407d7a08f005723e771
+    executable: false
+  config/initializers/rswag_api.rb:
+    sha256: 14b57cd8f17c70bbdf690dbf3e177572afc8b6758378426ad61004f6f68d831d
+    executable: false
+  config/routes.rb:
+    sha256: 8b2f96eccac6ea5ada511cc52f23e4d4af9e0f86df369c45e328810a015666a7
+    executable: false
+  doc/architecture.md:
+    sha256: c8b1ab1c79a1586371570456258029bc45f1b3558ae87c10ddef0287eb6cdfef
+    executable: false
+  doc/context.md:
+    sha256: 2f791e08f444517f38771cc7eeeda4753a7a72e55d61a8644d7c4e0c01120b9e
+    executable: false
+  doc/standards.md:
+    sha256: 70d3d47f911bf94304067308b60fd4792952c0a67ab0970949c03358924b7b31
+    executable: false
+  docs/containers.md:
+    sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
+    executable: false
+  lefthook.yml:
+    sha256: 4e819b6c44363a2b111aae1c0db9e9534a6a338a7ef4e0cccf663a6c2970e0fe
+    executable: false
+  mise.toml:
+    sha256: 5a3fcdb211530f117337a541bd058c9dddefb1ba0b71eb2ef9480c5bddff89a8
+    executable: false
+  public/rapidoc/rapidoc-min.js:
+    sha256: 3abd1f1da733a8729a41987e8d11382e4ad47acde92f0bea1f52ba32d10c3935
+    executable: false
+  script/helpers/compose_app.sh:
+    sha256: 0e2328db7815b4beb368c54716dd0143f0aac60d943112bb247402b53900f0a6
+    executable: true
+  script/helpers/container_rspec.sh:
+    sha256: 895cd2951c6de04dc0a3036647253adf3e9e7817ae2ec92305bb1e96a9577f66
+    executable: true
+  script/helpers/unit_tests.sh:
+    sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
+    executable: true
+  spec/controllers/docs_controller_spec.rb:
+    sha256: cc3ed4fde1b4d82ffbdc0443aed1ddd27dbf6d9ed0baac353e01b42fca62ef53
+    executable: false
+  spec/factory_bot_spec.rb:
+    sha256: dfa50bf4c47bef9005c149a5b013ad1c9a2d164aa48d170f713a88fd07ffea38
+    executable: false
+  spec/rails_helper.rb:
+    sha256: cc096ebbc8418afecf94acf0b8f4679f25be588c208ae7478225a3cdc6e37dd0
+    executable: false
+  spec/spec_helper.rb:
+    sha256: 9e46609f32aa23d49d9ae1a99df1579e520c2aca4202b852a2b5ce0c590a78e1
+    executable: false
+  spec/support/coverage.rb:
+    sha256: 6d71ad7fc9eb14f010c525f969ae9622dec96907ef664f4dfc07c9354a460d59
+    executable: false
+  spec/support/openapi_components.rb:
+    sha256: 5c74ddcd49530b8f5352a6cc73ac156f853ca0f751720339b0a79aca063c4cc0
+    executable: false
+  spec/swagger_helper.rb:
+    sha256: 307bd03f4d40b8767eaa0a1b59be26fa280063c4003cc1b93dbb4733743456a5
+    executable: false
+  swagger/v1/swagger.yaml:
+    sha256: 3d9779f70518a90a30d2c742c83ce3b167a746de9dc15694c957f5e4ec176326
+    executable: false
+report:
+- run    Standardizing scaffold
+- ok     Updated Dockerfile.dev
+- ok     Updated bin/docker-entrypoint.dev
+- ok     Updated docs/containers.md
+- ok     Updated spec/spec_helper.rb
+- ok     Updated spec/rails_helper.rb
+- ok     Updated spec/factory_bot_spec.rb
+- ok     Updated Gemfile
+- run    Standardizing ruby
+- ok     Updated mise.toml
+- ok     Updated Gemfile
+- ok     Updated Dockerfile
+- skip   Unchanged Dockerfile.dev
+- run    Standardizing hooks
+- ok     Updated lefthook.yml
+- ok     Updated script/helpers/compose_app.sh
+- ok     Updated script/helpers/container_rspec.sh
+- ok     Updated script/helpers/unit_tests.sh
+- ok     Updated spec/support/coverage.rb
+- ok     Updated .rubocop.yml
+- ok     Updated .reek.yml
+- ok     Updated Gemfile
+- skip   Unchanged .reek.yml
+- skip   Unchanged app/controllers/application_controller.rb
+- skip   Unchanged app/jobs/application_job.rb
+- skip   Unchanged app/models/application_record.rb
+- skip   Unchanged config/application.rb
+- 'warn   Run: bundle exec lefthook install -f'
+- run    Standardizing context
+- ok     Updated AGENTS.md
+- ok     Updated doc/standards.md
+- ok     Updated doc/architecture.md
+- ok     Updated doc/context.md
+- ok     Updated app/operations/application_operation.rb
+- ok     Updated app/operations/application_organizer.rb
+- ok     Updated Gemfile
+- ok     Updated README.md
+- run    Standardizing docs
+- ok     Updated spec/swagger_helper.rb
+- ok     Updated spec/support/openapi_components.rb
+- ok     Updated config/initializers/rswag_api.rb
+- ok     Updated app/controllers/docs_controller.rb
+- ok     Updated spec/controllers/docs_controller_spec.rb
+- ok     Updated app/views/docs/index.html.erb
+- ok     Updated public/rapidoc/rapidoc-min.js
+- ok     Updated swagger/v1/swagger.yaml
+- ok     Updated app/blueprints/application_blueprint.rb
+- ok     Updated app/contracts/application_contract.rb
+- ok     Updated Gemfile
+- ok     Updated config/routes.rb
+- skip   Unchanged app/controllers/application_controller.rb
+- skip   Unchanged config/application.rb
+- ok     Updated .reek.yml
+- ok     Updated .rubocop.yml
+- skip   Unchanged config/environments/test.rb
+- run    Standardizing deploy
+- ok     Updated .github/workflows/verify.yml
+- ok     Updated .github/workflows/image.yml
+- ok     Init complete for demo (workspace acme)
