@@ -88,7 +88,7 @@ files:
     sha256: 895cd2951c6de04dc0a3036647253adf3e9e7817ae2ec92305bb1e96a9577f66
     executable: true
   script/helpers/unit_tests.sh:
-    sha256: c531e36800d123bb179991885085603386814b5b5363788f8d666549d73a043d
+    sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
     executable: true
   spec/controllers/docs_controller_spec.rb:
     sha256: cc3ed4fde1b4d82ffbdc0443aed1ddd27dbf6d9ed0baac353e01b42fca62ef53
@@ -117,7 +117,20 @@ files:
 report:
 - skip   Skipping container/docker (already present)
 - skip   Skipping ruby/mise (already present)
-- skip   Skipping quality/rspec_rubocop (already present)
+- run    Standardizing quality/rspec_rubocop
+- ok     Updated script/helpers/unit_tests.sh
+- skip   Unchanged spec/support/coverage.rb
+- skip   Unchanged .rubocop.yml
+- skip   Unchanged .reek.yml
+- skip   Unchanged spec/spec_helper.rb
+- skip   Unchanged spec/rails_helper.rb
+- skip   Unchanged spec/factory_bot_spec.rb
+- skip   Unchanged Gemfile
+- skip   Unchanged .reek.yml
+- skip   Unchanged app/controllers/application_controller.rb
+- skip   Unchanged app/jobs/application_job.rb
+- skip   Unchanged app/models/application_record.rb
+- skip   Unchanged config/application.rb
 - run    Standardizing guides/agents
 - ok     Updated AGENTS.md
 - ok     Updated doc/standards.md

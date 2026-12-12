@@ -31,6 +31,18 @@ RSpec.describe Aethorify::Capabilities::Adapter do
       File.write(File.join(root, "Dockerfile.dev"), Aethorify::Apply::TemplateBody.render_erb(earlier, context.vars))
       expect(adapter.present?).to be(false)
     end
+
+    it "is false while a file the gem owns differs from its template" do
+      adapter.apply
+      File.write(File.join(root, "script/helpers/compose_app.sh"), "#!/bin/sh\n# an older helper\n")
+      expect(adapter.present?).to be(false)
+    end
+
+    it "is true while a file written once is one the app changed" do
+      adapter.apply
+      File.write(File.join(root, "docs/containers.md"), "# Our containers\n")
+      expect(adapter.present?).to be(true)
+    end
   end
 
   describe "#apply" do

@@ -9,6 +9,7 @@ require_relative "../apply/file_history"
 require_relative "../apply/legacy_copies"
 require_relative "../apply/path_outcome"
 require_relative "../apply/report"
+require_relative "../apply/template_body"
 require_relative "../gemfile/additions"
 require_relative "../gemfile/catalog"
 
@@ -30,6 +31,23 @@ module Aethorify
             executable: file.fetch(:executable, false),
           )
         end
+      end
+
+      # @return [Boolean] whether the gem owns the file, so `init` keeps it as the template is
+      def convention?
+        force == "convention"
+      end
+
+      # @param body [String] the app's file
+      # @param templates [String] the adapter's templates/ directory
+      # @param vars [Hash] the app's template vars
+      # @return [Boolean] whether `init` would leave the file as it is: a file the gem owns
+      #   (`convention`) when it is the template as it is now; a file written once in any version but
+      #   one an earlier aethorify wrote and the app never changed
+      def left_by_init?(body, templates, vars)
+        return body == Apply::TemplateBody.read(File.join(templates, source), vars:) if convention?
+
+        !Apply::FileHistory.earlier?(path, body, vars:)
       end
 
       # @param templates [String] the adapter's templates/ directory
@@ -135,11 +153,12 @@ module Aethorify
         write(relative, patch.apply(read(relative)))
       end
 
-      # @param relative [String]
-      # @param vars [Hash] the app's template vars
-      # @return [Boolean] whether the file is there and is not a version an earlier aethorify wrote
-      def current?(relative, vars)
-        file?(relative) && !Apply::FileHistory.earlier?(relative, read(relative), vars:)
+      # @param file [ManifestFile]
+      # @param templates [String] the adapter's templates/ directory
+      # @return [Boolean] whether the app has the file as `init` would leave it (ManifestFile#left_by_init?)
+      def current?(file, templates)
+        relative = file.path
+        file?(relative) && file.left_by_init?(read(relative), templates, context.vars)
       end
 
       # @param paths [Array<String>]
@@ -183,13 +202,13 @@ module Aethorify
         {}
       end
 
-      # @return [Boolean] whether the app already has what the adapter adds: its files, none of them a
-      #   version an earlier aethorify wrote and the app never changed, and no copy an older aethorify
-      #   wrote left to remove
+      # @return [Boolean] whether the app already has what the adapter adds: its files as `init` would
+      #   leave them (AppFiles#current?), and no copy an older aethorify wrote left to remove
       def present?
-        vars = context.vars
-        manifest.files.all? { |file| app.current?(file.path, vars) } &&
-          !Apply::LegacyCopies.pending?(context.root, manifest.capability, vars:)
+        manifest = self.manifest
+        templates = manifest.template("")
+        manifest.files.all? { |file| app.current?(file, templates) } &&
+          !Apply::LegacyCopies.pending?(context.root, manifest.capability, vars: context.vars)
       end
 
       # @return [Apply::Report]

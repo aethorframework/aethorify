@@ -9,6 +9,7 @@
 ### Fixed
 
 - `init` updates the files it writes only once (`skip_existing`) when the app never changed them. A file that is one of the versions an earlier aethorify wrote, rendered with the app's name, gets the current template; a file you changed stays. An app set up before 0.2.0 now gets `spec/swagger_helper.rb` with the named schemas (`OpenapiComponents`) and the OpenAPI 3.0.3 `swagger/v1/swagger.yaml`, which `init --force` used to keep. `init` without `--force` also runs a domain that has such a file. The versions come from the git history of the templates, in `lib/aethorify/apply/file_history.yml` (`rake file_history`), which also lists the copies `init` removes because they moved into the gem.
+- `init` without `--force` updates the files the gem owns (`convention`: `lefthook.yml`, the `script/helpers/` scripts, `bin/docker-entrypoint.dev`) when they differ from the current template. An app set up by 0.1.x kept its old `script/helpers/unit_tests.sh`, because `init` only checked that the file was there.
 
 ## [0.2.0] - 2026-12-11
 
