@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require "aethorify/bump"
+require_relative "../../dev/bump"
 require "fileutils"
 
-RSpec.describe Aethorify::Bump do
+RSpec.describe Dev::Bump do
   describe ".call" do
     include TmpRoot
 

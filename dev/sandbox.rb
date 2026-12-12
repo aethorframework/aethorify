@@ -2,14 +2,15 @@
 
 require "fileutils"
 require "rbconfig"
-require_relative "process_runner"
-require_relative "version"
+require_relative "../lib/aethorify/process_runner"
+require_relative "../lib/aethorify/version"
 
-module Aethorify
+# Maintainer tools of the aethorify checkout (`dev/`): not part of the gem.
+module Dev
   # Where a {Sandbox} keeps the built gem, the installed gems and the apps.
   SandboxLayout = Data.define(:home) do
     # @return [String]
-    def package = File.join(home, "aethorify-#{VERSION}.gem")
+    def package = File.join(home, "aethorify-#{Aethorify::VERSION}.gem")
 
     # @return [String]
     def gems = File.join(home, "gems")
@@ -50,7 +51,7 @@ module Aethorify
     # @param home [String] the sandbox directory
     # @param io [IO]
     # @param runner [#capture, #stream]
-    def initialize(root:, home: self.class.default_home, io: $stdout, runner: ProcessRunner)
+    def initialize(root:, home: self.class.default_home, io: $stdout, runner: Aethorify::ProcessRunner)
       @root = File.expand_path(root)
       @layout = SandboxLayout.new(home: File.expand_path(home))
       @io = io

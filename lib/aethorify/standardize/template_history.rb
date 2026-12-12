@@ -7,7 +7,7 @@ require_relative "template_body"
 module Aethorify
   module Standardize
     # The earlier versions of the templates `init` writes only once (`force: skip_existing`), from
-    # template_history.yml (written by script/template_history.rb). A file an app never changed is one
+    # template_history.yml (written by dev/template_history.rb). A file an app never changed is one
     # of them, rendered with the app's vars, and `init` replaces it with the current template; a file
     # the app changed stays.
     module TemplateHistory

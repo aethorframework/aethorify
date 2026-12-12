@@ -19,6 +19,8 @@ bundle exec rubocop
 
 The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec and RuboCop.
 
+`dev/` holds the maintainer tools (`bin/bump`, `bin/sandbox`, `rake template_history`), under a `Dev` module; the gem ships only `lib/` and `exe/`, so none of it reaches users. Their specs live in `spec/dev/`.
+
 ### Trying the packaged gem
 
 `bin/sandbox` builds the gem from your checkout and installs it in a sandbox, `~/.cache/aethorify/sandbox` (or `$AETHORIFY_SANDBOX`), apart from the gems of your machine, so you try a change the way a user gets it. Run it again after every change: it rebuilds and reinstalls. The sandbox lives outside the checkout because RuboCop skips every file under a `tmp/` directory, so an app created there would not be linted like a real one.

@@ -2,7 +2,8 @@
 
 require "date"
 
-module Aethorify
+# Maintainer tools of the aethorify checkout (`dev/`): not part of the gem.
+module Dev
   # Maintainer helper: bump VERSION, fold CHANGELOG [Unreleased], refresh README pins. The bump goes
   # in a pull request; merging it into main publishes the version (.github/workflows/release.yml).
   class Bump

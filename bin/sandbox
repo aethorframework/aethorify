@@ -2,9 +2,9 @@
 # frozen_string_literal: true
 
 require "shellwords"
-require_relative "../lib/aethorify/sandbox"
+require_relative "../dev/sandbox"
 
-sandbox = Aethorify::Sandbox.new(root: File.expand_path("..", __dir__))
+sandbox = Dev::Sandbox.new(root: File.expand_path("..", __dir__))
 
 usage = <<~USAGE
   Usage: bin/sandbox [ARGS]       build and install the gem from this checkout in the sandbox,
@@ -17,7 +17,7 @@ usage = <<~USAGE
                                   `aethorify` anywhere: eval "$(bin/sandbox env)"
          bin/sandbox clean        remove the sandbox
 
-  The sandbox is #{Aethorify::Sandbox.default_home} (set AETHORIFY_SANDBOX to move it).
+  The sandbox is #{Dev::Sandbox.default_home} (set AETHORIFY_SANDBOX to move it).
   It lives outside the checkout: RuboCop skips files under a tmp/ directory.
 
   Examples:
@@ -51,7 +51,7 @@ begin
   else
     exit(sandbox.call(ARGV) ? 0 : 1)
   end
-rescue Aethorify::Sandbox::Error => e
+rescue Dev::Sandbox::Error => e
   warn "error  #{e.message}"
   exit 1
 end

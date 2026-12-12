@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require "aethorify/sandbox"
+require_relative "../../dev/sandbox"
 
-RSpec.describe Aethorify::Sandbox do
+RSpec.describe Dev::Sandbox do
   include TmpRoot
 
   subject(:sandbox) { described_class.new(root: root, home: home, io: io, runner: runner) }

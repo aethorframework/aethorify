@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require_relative "../lib/aethorify/bump"
+require_relative "../dev/bump"
 
 args = ARGV.dup
 if args[0].nil? || args.include?("-h") || args.include?("--help")
@@ -22,8 +22,8 @@ end
 
 target = args[0]
 begin
-  result = Aethorify::Bump.call(target, root: File.expand_path("..", __dir__))
-rescue Aethorify::Bump::Error => e
+  result = Dev::Bump.call(target, root: File.expand_path("..", __dir__))
+rescue Dev::Bump::Error => e
   warn "error  #{e.message}"
   exit 1
 end
