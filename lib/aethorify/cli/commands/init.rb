@@ -7,36 +7,21 @@ require_relative "../identity"
 require_relative "../presence"
 require_relative "../reporter"
 require_relative "../../apply/context"
-require_relative "../../standardize/context_apply"
-require_relative "../../standardize/deploy_apply"
-require_relative "../../standardize/docs_apply"
-require_relative "../../standardize/hooks_apply"
-require_relative "../../standardize/ruby_apply"
-require_relative "../../standardize/scaffold_apply"
+require_relative "../../capabilities"
 
 module Aethorify
   module CLI
     module Commands
-      # Applies the full MS standardize suite (`aethorify init`).
-      # With `scope: :force`, re-runs every domain even when already present (latest
-      # templates/patches). Files marked `skip_existing` are still not overwritten;
-      # surgical patches (e.g. Reek exclude_paths) still run.
+      # Applies the default adapter of every capability the app does not have yet (`aethorify init`).
+      # With `scope: :force`, re-runs every adapter even when already present (latest templates and
+      # patches). Files marked `skip_existing` are still not overwritten; surgical patches (e.g. Reek
+      # exclude_paths) still run.
       class Init
-        DOMAINS = CLI::Presence::ALL
-        RUNNERS = {
-          scaffold: :scaffold,
-          ruby: :ruby,
-          hooks: :hooks,
-          context: :context,
-          docs: :docs,
-          deploy: :deploy
-        }.freeze
-
-        # Raised when the checkout is not a Rails app or a domain cannot apply.
+        # Raised when the checkout is not a Rails app or an adapter cannot apply.
         class Error < StandardError
         end
 
-        # Immutable inputs shared across domain applies.
+        # Immutable inputs shared across the adapters.
         Env = Data.define(:root, :identity, :options, :reporter)
 
         # @param tools [CLI::ToolRunner, nil] installs and pins the gems `init` added; nil leaves that to the
@@ -50,7 +35,6 @@ module Aethorify
             options: options,
             reporter: CLI::Reporter.new(io: io, options: options)
           )
-          @plan = []
           @gemfile_changed = false
         end
 
@@ -59,7 +43,7 @@ module Aethorify
         # @return [void]
         def call
           check_app
-          run_domains
+          run_adapters
           install_gems
           @env.reporter.ok(finish_message)
         end
@@ -73,10 +57,9 @@ module Aethorify
           raise Error, unsupported if unsupported
         end
 
-        def run_domains
-          @plan = planned_domains
-          runs = DomainRuns.new(@env, @plan)
-          DOMAINS.each { |domain| maybe_apply(runs, domain) }
+        def run_adapters
+          runs = AdapterRuns.new(@env, planned)
+          Capabilities.defaults(runs.context).each { |adapter| runs.maybe_apply(adapter) }
           @gemfile_changed = runs.gemfile_changed
         end
 
@@ -86,25 +69,11 @@ module Aethorify
           CLI::GemSetup.new(target: @env.root, tools: @tools, reporter: @env.reporter).call
         end
 
-        def planned_domains
-          options = @env.options
-          options.force? ? DOMAINS.dup : CLI::Presence.missing_domains(@env.root, vars: @env.identity.vars)
-        end
+        # @return [Array<String>] the labels of the adapters to apply
+        def planned
+          return Capabilities.labels if @env.options.force?
 
-        def maybe_apply(runs, domain)
-          if @plan.include?(domain)
-            announce_run(domain)
-            runs.public_send(RUNNERS.fetch(domain))
-          else
-            @env.reporter.domain_skipped(domain)
-          end
-        end
-
-        def announce_run(domain)
-          reporter = @env.reporter
-          return reporter.domain_running_forced(domain) if @env.options.force?
-
-          reporter.domain_running(domain)
+          CLI::Presence.missing(@env.root, vars: @env.identity.vars)
         end
 
         def finish_message
@@ -124,91 +93,85 @@ module Aethorify
           File.file?(File.join(@env.root, "config/application.rb"))
         end
 
-        # Per-domain apply steps for {Init}.
-        class DomainRuns
+        # Applies the planned adapters, one at a time, and reports each.
+        class AdapterRuns
+          # @param env [Env]
+          # @param plan [Array<String>] the labels of the adapters to apply
           def initialize(env, plan)
             @env = env
             @plan = plan
-            @apply_context = nil
             @gemfile_changed = false
           end
 
           attr_reader :gemfile_changed
 
-          def scaffold = finish_ready(Standardize::ScaffoldApply.new(ctx), :scaffold)
-          def context = finish_ready(Standardize::ContextApply.new(ctx), :context)
-
-          def ruby
-            apply = Standardize::RubyApply.new(ctx)
-            finish_ready(apply, :ruby)
-            apply.hardcoded_hits.each { |path| @env.reporter.warn("Hardcoded Ruby pin in #{path}") }
-          end
-
-          def hooks
-            apply = Standardize::HooksApply.new(ctx)
-            raise Error, "missing Gemfile" unless apply.gemfile?
-
-            finish_hooks(apply)
-          end
-
-          def docs
-            apply = Standardize::DocsApply.new(ctx)
-            finish_ready(apply, :docs)
-            return unless apply.root_occupied
-
-            @env.reporter.warn("Root route is occupied; docs mount may need manual routes edit")
-          end
-
-          def deploy
-            apply = Standardize::DeployApply.new(ctx)
-            return if soft_skip_deploy?(apply)
-
-            error = apply.ready_error
-            raise Error, "deploy not ready: #{error}" if error
-
-            finish_report(apply.report)
-          end
-
-          private
-
-          def finish_hooks(apply)
-            report = apply.report
-            finish_report(report)
-            apply.chmod_helpers unless @env.options.dry_run?
-            @env.reporter.warn("Run: bundle exec lefthook install -f") if report.changed.any?
-          end
-
-          def soft_skip_deploy?(apply)
-            return false unless apply.ready_error == :missing_dockerfile
-            return false unless @env.options.dry_run? && @plan.include?(:scaffold)
-
-            @env.reporter.warn("Would apply deploy after scaffold creates Dockerfile")
-            true
-          end
-
-          def finish_ready(apply, domain)
-            ready = apply.ready_error
-            raise Error, "#{domain} not ready: #{ready}" if ready
-
-            finish_report(apply.report)
-          end
-
-          def finish_report(report)
-            raise Error, report.blocked_message unless report.success?
-
-            @env.reporter.report(report)
-            @gemfile_changed ||= report.changed.any? do |outcome|
-              %w[Gemfile Gemfile.lock].include?(outcome.relative_path)
-            end
-          end
-
-          def ctx
+          # @return [Apply::Context]
+          def context
             options = @env.options
-            @apply_context ||= Apply::Context.new(
+            @context ||= Apply::Context.new(
               root: @env.root,
               mode: options.dry_run? ? :dry_run : :apply,
               vars: @env.identity.vars
             )
+          end
+
+          # @param adapter [Capabilities::Adapter]
+          # @return [void]
+          def maybe_apply(adapter)
+            label = adapter.label
+            return reporter.capability_skipped(label) unless @plan.include?(label)
+
+            announce(label)
+            run(adapter)
+          end
+
+          private
+
+          def reporter
+            @env.reporter
+          end
+
+          def announce(label)
+            @env.options.force? ? reporter.capability_running_forced(label) : reporter.capability_running(label)
+          end
+
+          def run(adapter)
+            return unless ready?(adapter)
+
+            report = adapter.apply
+            finish(report)
+            adapter.warnings(report).each { |message| reporter.warn(message) }
+          end
+
+          # @return [Boolean] false when a dry run only warns, see #waiting?
+          # @raise [Error] when the adapter cannot apply
+          def ready?(adapter)
+            error = adapter.ready_error
+            return true unless error
+            return false if waiting?(adapter, error)
+
+            raise Error, "#{adapter.label} not ready: #{error}"
+          end
+
+          # A dry run does not write what another planned capability adds, so an adapter that needs it
+          # only warns.
+          def waiting?(adapter, error)
+            needed = adapter.ready_after[error]
+            unless needed && @env.options.dry_run? && @plan.any? { |label| label.start_with?("#{needed}/") }
+              return false
+            end
+
+            reporter.warn("Would apply #{adapter.label} after #{needed} (#{error})")
+            true
+          end
+
+          def finish(report)
+            raise Error, report.blocked_message unless report.success?
+
+            reporter.report(report)
+            @gemfile_changed ||= report.changed.any? do |outcome|
+              %w[Gemfile Gemfile.lock].include?(outcome.relative_path)
+            end
           end
         end
       end

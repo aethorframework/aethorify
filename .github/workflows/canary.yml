@@ -1,10 +1,10 @@
 name: Canary
 
-# Weekly check that a new app still works with the newest gems the contract allows: the gem
-# catalog (lib/aethorify/templates/contract.yml) caps each coupled gem at a major and `init`
-# installs the newest release inside it, so a new release can break `aethorify new` without a
-# change here. A failure means a gem moved under us: fix the templates, or lower the cap, in a
-# release. Before raising a cap, run this workflow by hand on the branch that raises it.
+# Weekly check that a new app still works with the newest gems the adapters allow: the gem
+# catalog (the `gems:` of lib/aethorify/capabilities/*/*/adapter.yml) caps each coupled gem at a
+# major and `init` installs the newest release inside it, so a new release can break
+# `aethorify new` without a change here. A failure means a gem moved under us: fix the templates,
+# or lower the cap, in a release. Before raising a cap, run this workflow by hand on the branch that raises it.
 on:
   schedule:
     - cron: "0 6 * * 1"

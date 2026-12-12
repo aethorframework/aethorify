@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # Writes lib/aethorify/apply/file_history.yml: for every app file an earlier aethorify wrote, each
-# version it wrote (from the git history of contract.yml and the templates), and what `init` does
-# with it now:
+# version it wrote (from the git history of the adapter manifests, contract.yml before them, and the
+# templates), and what `init` does with it now:
 #
 # - current: the file is still written once (skip_existing). `init` replaces a version of the list,
 #   one the app never changed, with the current template.
@@ -11,7 +11,7 @@
 #
 #   ruby dev/file_history.rb      # or: bundle exec rake file_history
 #
-# Run it in a full clone (not a shallow one) whenever a template or contract.yml changes, and commit
+# Run it in a full clone (not a shallow one) whenever a template or an adapter.yml changes, and commit
 # the result with the change.
 require "open3"
 require "yaml"
@@ -20,8 +20,8 @@ require "yaml"
 module Dev
   # Builds file_history.yml from the git history of the checkout at +root+.
   class FileHistory
-    TEMPLATES = "lib/aethorify/templates"
-    CONTRACT = "#{TEMPLATES}/contract.yml".freeze
+    CAPABILITIES = "lib/aethorify/capabilities"
+    MANIFEST = "adapter.yml"
     OUTPUT = "lib/aethorify/apply/file_history.yml"
     HEADER = <<~YAML
       # Every version of the app files an earlier aethorify wrote, by app path, and what `init` does with
@@ -30,28 +30,29 @@ module Dev
       # dev/file_history.rb from the git history; do not edit.
     YAML
 
-    # One file entry of a contract: the domain that writes it, its app path, template and policy.
-    Entry = Data.define(:domain, :path, :source, :force) do
+    # One file a manifest (or the old contract) lists: the capability that writes it, its app path, its
+    # template (a path in the checkout) and its policy.
+    Entry = Data.define(:capability, :path, :source, :force) do
       class << self
-        # @param contract [Hash] a parsed contract.yml
+        # @param manifest [Hash] a parsed adapter.yml
+        # @param dir [String] the adapter's directory in the checkout
         # @return [Array<Entry>]
-        def all(contract)
-          contract.flat_map { |domain, section| of_domain(domain, section) }
+        def of_manifest(manifest, dir)
+          capability = manifest.fetch("capability")
+          Array(manifest["files"]).map { |file| build(capability, file, "#{dir}/templates") }
         end
 
-        private
-
-        def of_domain(domain, section)
-          return [] unless section.is_a?(Hash)
-
-          Array(section["files"]).map do |file|
-            new(
-              domain:,
-              path: file.fetch("path"),
-              source: "#{domain}/#{file.fetch("source")}",
-              force: file.fetch("force"),
-            )
-          end
+        # @param capability [String]
+        # @param file [Hash] a `files:` entry
+        # @param templates [String] the directory of its template in the checkout
+        # @return [Entry]
+        def build(capability, file, templates)
+          new(
+            capability:,
+            path: file.fetch("path"),
+            source: "#{templates}/#{file.fetch("source")}",
+            force: file.fetch("force"),
+          )
         end
       end
 
@@ -62,19 +63,80 @@ module Dev
         return unless force == "skip_existing"
 
         earlier = versions - [template]
-        { "status" => "current", "domain" => domain, "erb" => erb?, "versions" => earlier } if earlier.any?
+        { "status" => "current", "capability" => capability, "erb" => erb?, "versions" => earlier } if earlier.any?
       end
 
       # @param versions [Array<String>]
       # @return [Hash] the record of a file no longer written
       def retired_record(versions)
-        { "status" => "retired", "domain" => domain, "force" => force, "erb" => erb?, "versions" => versions }
+        { "status" => "retired", "capability" => capability, "force" => force, "erb" => erb?, "versions" => versions }
       end
 
       private
 
       def erb?
         source.end_with?(".erb")
+      end
+    end
+
+    # Before the adapter manifests (0.2.1), one contract listed the files of every `init` domain.
+    module Contract
+      TEMPLATES = "lib/aethorify/templates"
+      PATH = "#{TEMPLATES}/contract.yml".freeze
+      # The capability that now removes the retired files of each old domain.
+      CAPABILITIES = {
+        "context" => "operations",
+        "deploy" => "automation",
+        "docs" => "api",
+        "hooks" => "quality",
+        "scaffold" => "container",
+      }.freeze
+
+      module_function
+
+      # @param contract [Hash] a parsed contract.yml
+      # @return [Array<Entry>]
+      def entries(contract)
+        contract.flat_map { |domain, section| section.is_a?(Hash) ? of_domain(domain, section) : [] }
+      end
+
+      # `ruby` lists no files.
+      def of_domain(domain, section)
+        Array(section["files"]).map { |file| Entry.build(CAPABILITIES.fetch(domain), file, "#{TEMPLATES}/#{domain}") }
+      end
+
+      private_class_method :of_domain
+    end
+
+    # The git history of the checkout.
+    class Git
+      # @param root [String]
+      def initialize(root)
+        @root = root
+      end
+
+      # @return [Array<String>] every commit, oldest first
+      def commits
+        run("rev-list", "--reverse", "HEAD").split
+      end
+
+      # @return [String, nil] the file at the commit, nil when it has none
+      def show(commit, path)
+        run("show", "#{commit}:#{path}")
+      end
+
+      # @return [Array<Array(String, String)>] each file named +name+ under +dir+ at the commit, with its
+      #   content
+      def named(commit, dir, name)
+        listed = run("ls-tree", "-r", "--name-only", commit, "--", dir).to_s.split("\n")
+        listed.select { |file| File.basename(file) == name }.map { |file| [file, show(commit, file)] }
+      end
+
+      private
+
+      def run(*args)
+        out, status = Open3.capture2("git", "-C", @root, *args, err: File::NULL)
+        status.success? ? out : nil
       end
     end
 
@@ -105,6 +167,7 @@ module Dev
     # @param root [String] the checkout
     def initialize(root)
       @root = root
+      @git = Git.new(root)
     end
 
     # @return [Hash] the counts of current and retired files written
@@ -127,38 +190,38 @@ module Dev
 
     def record_for(path, last, versions)
       now = current.fetch(path) { return last.retired_record(versions) }
-      now.current_record(versions, template(now.source))
+      now.current_record(versions, File.read(File.join(@root, now.source)))
     end
 
-    # @return [Hash{String => Entry}] the entries of the current contract, by app path
+    # @return [Hash{String => Entry}] the entries of the manifests in the working tree, by app path
     def current
       @current ||=
-        Entry
-          .all(YAML.safe_load(File.read(File.join(@root, CONTRACT))))
-          .to_h { |entry| [entry.path, entry] }
-    end
-
-    def template(source)
-      File.read(File.join(@root, TEMPLATES, source))
+        Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].flat_map do |file|
+          Entry.of_manifest(YAML.safe_load_file(file), File.dirname(file).delete_prefix("#{@root}/"))
+        end.to_h { |entry| [entry.path, entry] }
     end
 
     def log
       Log.new.tap do |log|
-        git("rev-list", "--reverse", "HEAD").split.each { |commit| add_commit(log, commit) }
+        @git.commits.each { |commit| add_commit(log, commit) }
       end
     end
 
     def add_commit(log, commit)
-      contract = git("show", "#{commit}:#{CONTRACT}") or return
-      Entry.all(YAML.safe_load(contract)).each do |entry|
-        body = git("show", "#{commit}:#{TEMPLATES}/#{entry.source}")
+      entries(commit).each do |entry|
+        body = @git.show(commit, entry.source)
         log.add(entry, body) if body
       end
     end
 
-    def git(*args)
-      out, status = Open3.capture2("git", "-C", @root, *args)
-      status.success? ? out : nil
+    # @return [Array<Entry>] the files the commit's manifests list, or its contract before them
+    def entries(commit)
+      contract = @git.show(commit, Contract::PATH)
+      return Contract.entries(YAML.safe_load(contract)) if contract
+
+      @git.named(commit, CAPABILITIES, MANIFEST).flat_map do |file, body|
+        Entry.of_manifest(YAML.safe_load(body), File.dirname(file))
+      end
     end
   end
 end

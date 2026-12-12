@@ -2,19 +2,16 @@
 
 require "erb"
 
-require_relative "templates"
-
 module Aethorify
   module Apply
-    # Loads a managed file template and optionally renders ERB with apply vars.
+    # Loads a managed file template (an absolute path, from an adapter manifest) and renders ERB with
+    # apply vars.
     class TemplateBody
       class << self
-        # @param source [String]
+        # @param path [String, nil]
         # @param vars [Hash]
-        # @param templates_root [String]
         # @return [String, nil]
-        def read(source, vars:, templates_root: Templates::ROOT)
-          path = resolve(source, templates_root)
+        def read(path, vars:)
           return unless path && File.file?(path)
 
           raw = File.read(path)
@@ -29,13 +26,6 @@ module Aethorify
         end
 
         private
-
-        def resolve(source, templates_root)
-          return if source.to_s.empty?
-          return source if Pathname.new(source).absolute?
-
-          File.join(templates_root, source)
-        end
 
         def stringify_keys(vars)
           normalized = vars.to_h.transform_keys(&:to_s)

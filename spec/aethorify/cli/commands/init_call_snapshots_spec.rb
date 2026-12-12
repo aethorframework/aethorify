@@ -4,7 +4,7 @@
 # snapshots in spec/fixtures/init/. A restructure must leave them as they are. After a change meant
 # to alter them, rewrite the snapshots and review their diff:
 #
-#   UPDATE_SNAPSHOTS=1 bundle exec rspec spec/aethorify/init_call_snapshots_spec.rb
+#   UPDATE_SNAPSHOTS=1 bundle exec rspec spec/aethorify/cli/commands/init_call_snapshots_spec.rb
 RSpec.describe Aethorify::CLI::Commands::Init, "#call" do
   include TmpRoot
 

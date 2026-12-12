@@ -3,7 +3,7 @@
 require_relative "../command_options"
 require_relative "../reporter"
 require_relative "../../apply/context"
-require_relative "../../standardize/gems_apply"
+require_relative "../../gemfile/maintenance"
 
 module Aethorify
   module CLI
@@ -32,7 +32,7 @@ module Aethorify
         private
 
         def run_apply
-          apply = Standardize::GemsApply.new(
+          apply = Gemfile::Maintenance.new(
             apply_context,
             mode: gems_mode,
             output: @options.verbose? ? :stream : :silent

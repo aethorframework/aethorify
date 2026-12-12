@@ -1,0 +1,18 @@
+# What the agents adapter of the guides capability adds to an app: its files (templates in
+# templates/) and gems. Code the adapter needs (patches, checks) lives in adapter.rb.
+---
+capability: guides
+adapter: agents
+files:
+- path: AGENTS.md
+  source: AGENTS.md.erb
+  force: skip_existing
+- path: doc/standards.md
+  source: doc/standards.md.erb
+  force: skip_existing
+- path: doc/architecture.md
+  source: doc/architecture.md.erb
+  force: skip_existing
+- path: doc/context.md
+  source: doc/context.md.erb
+  force: skip_existing

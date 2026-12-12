@@ -16,21 +16,21 @@ module Aethorify
         say("run", message)
       end
 
-      # Per-domain progress lines are only printed with `--verbose`.
+      # Per-adapter progress lines are only printed with `--verbose`.
       #
-      # @param domain [Symbol]
-      def domain_running(domain)
-        say_verbose_line("run", "Standardizing #{domain}")
+      # @param label [String] e.g. `api_docs/rswag_rapidoc`
+      def capability_running(label)
+        say_verbose_line("run", "Standardizing #{label}")
       end
 
-      # @param domain [Symbol]
-      def domain_running_forced(domain)
-        say_verbose_line("run", "Standardizing #{domain} (force)")
+      # @param label [String]
+      def capability_running_forced(label)
+        say_verbose_line("run", "Standardizing #{label} (force)")
       end
 
-      # @param domain [Symbol]
-      def domain_skipped(domain)
-        say_verbose_line("skip", "Skipping #{domain} (already present)")
+      # @param label [String]
+      def capability_skipped(label)
+        say_verbose_line("skip", "Skipping #{label} (already present)")
       end
 
       # @param report [Apply::Report]

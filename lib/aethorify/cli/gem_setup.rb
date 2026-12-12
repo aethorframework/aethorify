@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../standardize/contract"
+require_relative "../capabilities"
 require_relative "../gemfile/catalog"
 require_relative "../gemfile/pins"
 require_relative "../support/process_runner"
@@ -23,7 +23,7 @@ module Aethorify
       # Newer releases of the direct gems than the ones installed. Exit 1 when there are any.
       OUTDATED = %w[bundle outdated --parseable --only-explicit].freeze
       # The gems `init` adds, with the constraint it writes: the ones to freeze.
-      PINS = Gemfile::Pins.new(Gemfile::Catalog.constraints(Standardize::Contract::DOCUMENT).freeze)
+      PINS = Gemfile::Pins.new(Capabilities.gem_constraints.freeze)
 
       # Raised when the gems cannot be installed.
       class Error < StandardError

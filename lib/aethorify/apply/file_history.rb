@@ -19,7 +19,7 @@ module Aethorify
       FILE = File.expand_path("file_history.yml", __dir__)
 
       # One app file and the versions an earlier aethorify wrote.
-      Entry = Data.define(:path, :status, :domain, :force, :erb, :versions) do
+      Entry = Data.define(:path, :status, :capability, :force, :erb, :versions) do
         # @return [Boolean]
         def retired?
           status == "retired"
@@ -50,7 +50,7 @@ module Aethorify
 
       DEFAULTS = { force: nil }.freeze
       ENTRIES = YAML.safe_load_file(FILE).to_h do |path, entry|
-        fields = entry.slice("status", "domain", "force", "erb", "versions").transform_keys(&:to_sym)
+        fields = entry.slice("status", "capability", "force", "erb", "versions").transform_keys(&:to_sym)
         [path, Entry.new(path:, **DEFAULTS.merge(fields))]
       end.freeze
 
@@ -68,10 +68,10 @@ module Aethorify
         !entry.retired? && entry.stale?(body, vars)
       end
 
-      # @param domain [Symbol] the domain of `init` that removes them
-      # @return [Array<Entry>] the retired files of the domain
-      def retired(domain)
-        ENTRIES.values.select { |entry| entry.retired? && entry.domain == domain.to_s }
+      # @param capability [String] the capability whose adapter removes them, e.g. `api`
+      # @return [Array<Entry>] the retired files of the capability
+      def retired(capability)
+        ENTRIES.values.select { |entry| entry.retired? && entry.capability == capability }
       end
     end
   end

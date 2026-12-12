@@ -73,8 +73,8 @@ RSpec.describe Aethorify::CLI::Commands::Init do
         run_init(CommandOptionsHelper.command_options(mode: :dry_run, verbosity: :verbose))
       end
 
-      it "plans scaffold and related domains" do
-        expect(io.string).to include("run    Standardizing scaffold", "Dry-run complete for demo")
+      it "plans every capability" do
+        expect(io.string).to include("run    Standardizing container/docker", "Dry-run complete for demo")
       end
 
       it "writes nothing" do
@@ -87,7 +87,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
         run_init
       end
 
-      it "hides the domain progress" do
+      it "hides the progress of each capability" do
         expect(io.string).not_to include("Standardizing")
       end
 
@@ -151,7 +151,8 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       end
 
       it "describes ApplicationJob" do
-        expect(File.read(app_file("app/jobs/application_job.rb"))).to start_with("# Base of every background job.\n")
+        expect(File.read(app_file("app/jobs/application_job.rb")))
+          .to start_with("# Base of every background job.\n")
       end
 
       it "describes the Application class" do
@@ -159,7 +160,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       end
     end
 
-    context "when applying scaffold" do
+    context "when applying the container capability" do
       before do
         run_init(out: StringIO.new)
       end
@@ -176,9 +177,9 @@ RSpec.describe Aethorify::CLI::Commands::Init do
         expect(File).to exist(app_file("mise.toml"))
       end
 
-      it "skips scaffold on a second run" do
+      it "skips the container capability on a second run" do
         run_init(CommandOptionsHelper.command_options(verbosity: :verbose))
-        expect(io.string).to include("skip   Skipping scaffold")
+        expect(io.string).to include("skip   Skipping container/docker (already present)")
       end
     end
 
@@ -188,16 +189,16 @@ RSpec.describe Aethorify::CLI::Commands::Init do
         run_init(CommandOptionsHelper.command_options(mode: :dry_run, scope: :force, verbosity: :verbose))
       end
 
-      it "re-runs all domains" do
+      it "re-runs every capability" do
         expect(io.string).to include(
-          "run    Standardizing scaffold (force)",
-          "run    Standardizing hooks (force)",
+          "run    Standardizing container/docker (force)",
+          "run    Standardizing quality/rspec_rubocop (force)",
           "Dry-run complete (force) for demo",
         )
       end
 
-      it "does not skip scaffold" do
-        expect(io.string).not_to include("Skipping scaffold")
+      it "does not skip the container capability" do
+        expect(io.string).not_to include("Skipping container/docker")
       end
     end
   end

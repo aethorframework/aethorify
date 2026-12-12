@@ -2,29 +2,25 @@
 
 module Aethorify
   module Gemfile
-    # Builds Gemfile lines from contract.yml gem hashes.
+    # Builds Gemfile lines from the gems of an adapter manifest (adapter.yml).
     module Catalog
       module_function
 
-      # @param facet [Hash] a contract section that contains `:gems`
+      # @param facet [Hash] a manifest, with `:gems`
       # @param group [Symbol]
       # @return [Array<Array(String, String)>] name + Gemfile line
       def lines(facet, group)
         Array(facet.dig(:gems, group)).map { |gem| [gem.fetch(:name), gem_line(gem)] }
       end
 
-      # @param document [Hash] the contract: domains whose `:gems` map groups to gem hashes
-      # @return [Hash{String => String, nil}] every gem the contract adds, with its constraint (nil
-      #   when it has none), in all its domains and groups
-      def constraints(document)
-        document.values.flat_map { |facet| facet_gems(facet) }.to_h { |gem| [gem.fetch(:name), gem[:constraint]] }
+      # @param gem_sets [Array<Hash{Symbol => Array<Hash>}>] the gems of each manifest, by group
+      # @return [Hash{String => String, nil}] every gem of the sets, with its constraint (nil when it has
+      #   none)
+      def constraints(gem_sets)
+        gem_sets
+          .flat_map { |gems| gems.values.flatten }
+          .to_h { |gem| [gem.fetch(:name), gem[:constraint]] }
       end
-
-      def facet_gems(facet)
-        gems = facet.is_a?(Hash) ? facet[:gems] : nil
-        gems.is_a?(Hash) ? gems.values.flatten : []
-      end
-      private_class_method :facet_gems
 
       def gem_line(gem)
         %(gem "#{gem.fetch(:name)}") + suffix_for(gem)

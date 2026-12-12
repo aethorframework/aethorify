@@ -1,19 +1,16 @@
 # frozen_string_literal: true
 
-require_relative "templates"
-
 module Aethorify
   module Apply
-    # Inputs for a standardize apply: app root, apply vs dry-run, ERB vars, templates root.
-    Context = Data.define(:root, :mode, :vars, :templates_root) do
+    # Inputs for an apply: app root, apply vs dry-run, ERB vars.
+    Context = Data.define(:root, :mode, :vars) do
       APPLY = :apply
       DRY_RUN = :dry_run
 
       # @param root [String]
       # @param mode [Symbol] +:apply+ or +:dry_run+
       # @param vars [Hash]
-      # @param templates_root [String]
-      def initialize(root:, mode: APPLY, vars: {}, templates_root: Templates::ROOT)
+      def initialize(root:, mode: APPLY, vars: {})
         super
       end
 

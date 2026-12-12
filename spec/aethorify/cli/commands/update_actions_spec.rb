@@ -18,7 +18,7 @@ RSpec.describe Aethorify::CLI::Commands::UpdateActions do
     let(:workflow_path) { File.join(root, ".github", "workflows", "verify.yml") }
 
     let(:latest) do
-      Aethorify::Standardize::ActionsLatest
+      Aethorify::Capabilities::Automation::LefthookGithubActions::Actions::Latest
         .new(resolver: ->(action) { { "actions/checkout" => [[4, 2, 2], [4, 3, 0], [7, 0, 1], [7]] }[action] })
     end
 

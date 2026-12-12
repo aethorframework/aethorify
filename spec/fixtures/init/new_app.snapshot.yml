@@ -7,7 +7,7 @@ files:
     sha256: 01346b40f73daf50f944dcb0a4148615217a307d28419710cc103a8cfb659eab
     executable: false
   ".reek.yml":
-    sha256: e07b6031a0ad96e011918442f9deb8926cb19b0ce1fe8225589bc8597e26b2b7
+    sha256: 30fa2fa11152e6b0dc0e6d6acd3702147595e6e751741625757d2e65587d0b23
     executable: false
   ".rubocop.yml":
     sha256: 3f4640ddc8436f265512ef66da2bfc88334da34db4b8431752714fea2a8216a0
@@ -115,44 +115,47 @@ files:
     sha256: 3d9779f70518a90a30d2c742c83ce3b167a746de9dc15694c957f5e4ec176326
     executable: false
 report:
-- run    Standardizing scaffold
+- run    Standardizing container/docker
+- ok     Updated script/helpers/compose_app.sh
+- ok     Updated script/helpers/container_rspec.sh
 - ok     Updated Dockerfile.dev
 - ok     Updated bin/docker-entrypoint.dev
 - ok     Updated docs/containers.md
-- ok     Updated spec/spec_helper.rb
-- ok     Updated spec/rails_helper.rb
-- ok     Updated spec/factory_bot_spec.rb
-- ok     Updated Gemfile
-- run    Standardizing ruby
+- run    Standardizing ruby/mise
 - ok     Updated mise.toml
 - ok     Updated Gemfile
 - ok     Updated Dockerfile
 - skip   Unchanged Dockerfile.dev
-- run    Standardizing hooks
-- ok     Updated lefthook.yml
-- ok     Updated script/helpers/compose_app.sh
-- ok     Updated script/helpers/container_rspec.sh
+- run    Standardizing quality/rspec_rubocop
 - ok     Updated script/helpers/unit_tests.sh
 - ok     Updated spec/support/coverage.rb
 - ok     Updated .rubocop.yml
 - ok     Updated .reek.yml
+- ok     Updated spec/spec_helper.rb
+- ok     Updated spec/rails_helper.rb
+- ok     Updated spec/factory_bot_spec.rb
 - ok     Updated Gemfile
 - skip   Unchanged .reek.yml
 - skip   Unchanged app/controllers/application_controller.rb
 - skip   Unchanged app/jobs/application_job.rb
 - skip   Unchanged app/models/application_record.rb
 - skip   Unchanged config/application.rb
-- 'warn   Run: bundle exec lefthook install -f'
-- run    Standardizing context
+- run    Standardizing guides/agents
 - ok     Updated AGENTS.md
 - ok     Updated doc/standards.md
 - ok     Updated doc/architecture.md
 - ok     Updated doc/context.md
+- ok     Updated README.md
+- run    Standardizing operations/dry_operation
 - ok     Updated app/operations/application_operation.rb
 - ok     Updated app/operations/application_organizer.rb
 - ok     Updated Gemfile
-- ok     Updated README.md
-- run    Standardizing docs
+- run    Standardizing api/json_api
+- ok     Updated app/blueprints/application_blueprint.rb
+- ok     Updated app/contracts/application_contract.rb
+- skip   Unchanged config/application.rb
+- skip   Unchanged app/controllers/application_controller.rb
+- run    Standardizing api_docs/rswag_rapidoc
 - ok     Updated spec/swagger_helper.rb
 - ok     Updated spec/support/openapi_components.rb
 - ok     Updated config/initializers/rswag_api.rb
@@ -161,16 +164,15 @@ report:
 - ok     Updated app/views/docs/index.html.erb
 - ok     Updated public/rapidoc/rapidoc-min.js
 - ok     Updated swagger/v1/swagger.yaml
-- ok     Updated app/blueprints/application_blueprint.rb
-- ok     Updated app/contracts/application_contract.rb
 - ok     Updated Gemfile
-- ok     Updated config/routes.rb
-- skip   Unchanged app/controllers/application_controller.rb
-- skip   Unchanged config/application.rb
 - ok     Updated .reek.yml
 - ok     Updated .rubocop.yml
 - skip   Unchanged config/environments/test.rb
-- run    Standardizing deploy
+- ok     Updated config/routes.rb
+- run    Standardizing automation/lefthook_github_actions
+- ok     Updated lefthook.yml
 - ok     Updated .github/workflows/verify.yml
 - ok     Updated .github/workflows/image.yml
+- ok     Updated Gemfile
+- 'warn   Run: bundle exec lefthook install -f'
 - ok     Init complete for demo (workspace acme)

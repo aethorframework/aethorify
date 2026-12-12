@@ -2,7 +2,7 @@
 
 require_relative "../command_options"
 require_relative "../reporter"
-require_relative "../../standardize/actions_apply"
+require_relative "../../capabilities/automation/lefthook_github_actions/actions/apply"
 require_relative "../../apply/context"
 
 module Aethorify
@@ -15,7 +15,12 @@ module Aethorify
         class Error < StandardError
         end
 
-        def initialize(root:, options: CLI::CommandOptions.defaults, io: $stdout, latest: Standardize::ActionsLatest.new)
+        def initialize(
+          root:,
+          options: CLI::CommandOptions.defaults,
+          io: $stdout,
+          latest: Capabilities::Automation::LefthookGithubActions::Actions::Latest.new
+        )
           @env = Env.new(
             root: File.expand_path(root),
             options: options,
@@ -53,7 +58,11 @@ module Aethorify
         Env = Data.define(:root, :options, :reporter, :latest)
 
         def run_apply
-          apply = Standardize::ActionsApply.new(apply_context, latest: @env.latest, scope: actions_scope)
+          apply = Capabilities::Automation::LefthookGithubActions::Actions::Apply.new(
+            apply_context,
+            latest: @env.latest,
+            scope: actions_scope,
+          )
           ready = apply.ready_error
           raise Error, ready.to_s if ready
 

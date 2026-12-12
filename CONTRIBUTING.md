@@ -74,7 +74,7 @@ The trusted publisher of `aethorify` on RubyGems.org names the workflow `release
 
 `main` is protected: it requires a pull request, passing checks and signed commits, so nothing is committed or pushed to it directly.
 
-1. Add notes under `## [Unreleased]` in `CHANGELOG.md`. If a template or `contract.yml` changed since the last release, run `bundle exec rake file_history` (in a full clone, not a shallow one) and commit `lib/aethorify/apply/file_history.yml`: it holds every version of the app files earlier releases wrote, which is how `init` recognises the files apps never changed, to update them or, once they move into the gem, remove them.
+1. Add notes under `## [Unreleased]` in `CHANGELOG.md`. If a template or an `adapter.yml` changed since the last release, run `bundle exec rake file_history` (in a full clone, not a shallow one) and commit `lib/aethorify/apply/file_history.yml`: it holds every version of the app files earlier releases wrote, which is how `init` recognises the files apps never changed, to update them or, once they move into the gem, remove them.
 2. On a branch, run `bin/bump patch` (or `minor`, `major`, or an exact `X.Y.Z`). It rewrites `lib/aethorify/version.rb`, folds `## [Unreleased]` into a dated section, and updates the pins in `README.md` and `Gemfile.lock`. Commit those files.
 3. Open a pull request, wait for the checks and the CLA job, and merge it.
 4. The workflow sees the untagged version, runs RSpec and RuboCop, then `rake release`: it builds the gem, tags `vX.Y.Z`, pushes the tag and the gem, and creates the GitHub Release with the `.gem` attached.
@@ -83,7 +83,7 @@ If the workflow fails after the merge, fix the cause and run **Release** again f
 
 ### Raising a gem cap
 
-The gem catalog in `lib/aethorify/templates/contract.yml` caps each gem that aethorify's configuration, templates or generated code depend on at a major (`constraint: "~> 1.0"`). Rails has its own cap, `RailsCli::REQUIREMENT` in `lib/aethorify/rails_cli.rb` (`~> 8.0`): `new` installs and runs the newest Rails inside it, and `init` refuses an app whose `Gemfile.lock` resolves Rails outside it. When a new major comes out:
+The gem catalog, the `gems:` of each `lib/aethorify/capabilities/<capability>/<adapter>/adapter.yml`, caps each gem that aethorify's configuration, templates or generated code depend on at a major (`constraint: "~> 1.0"`). Rails has its own cap, `RailsCli::REQUIREMENT` in `lib/aethorify/rails_cli.rb` (`~> 8.0`): `new` installs and runs the newest Rails inside it, and `init` refuses an app whose `Gemfile.lock` resolves Rails outside it. When a new major comes out:
 
 1. On a branch, raise the cap and adapt the templates (`.rubocop.yml`, `.reek.yml`, the base classes, the generators) to it.
 2. Run the **Canary** workflow on that branch (`workflow_dispatch`). It creates an app with `aethorify new`, generates a resource with operations, and runs RuboCop, Reek and RSpec on it.

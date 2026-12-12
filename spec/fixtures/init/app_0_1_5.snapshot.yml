@@ -115,23 +115,24 @@ files:
     sha256: 3d9779f70518a90a30d2c742c83ce3b167a746de9dc15694c957f5e4ec176326
     executable: false
 report:
-- skip   Skipping scaffold (already present)
-- skip   Skipping ruby (already present)
-- skip   Skipping hooks (already present)
-- run    Standardizing context
-- ok     Removed app/operations/operation_context.rb
-- ok     Removed spec/operations/application_operation_spec.rb
-- ok     Removed spec/operations/application_organizer_spec.rb
-- ok     Removed spec/operations/operation_context_spec.rb
+- skip   Skipping container/docker (already present)
+- skip   Skipping ruby/mise (already present)
+- skip   Skipping quality/rspec_rubocop (already present)
+- run    Standardizing guides/agents
 - ok     Updated AGENTS.md
 - ok     Updated doc/standards.md
 - ok     Updated doc/architecture.md
 - skip   Unchanged doc/context.md
+- skip   Unchanged README.md
+- run    Standardizing operations/dry_operation
+- ok     Removed app/operations/operation_context.rb
+- ok     Removed spec/operations/application_operation_spec.rb
+- ok     Removed spec/operations/application_organizer_spec.rb
+- ok     Removed spec/operations/operation_context_spec.rb
 - ok     Updated app/operations/application_operation.rb
 - ok     Updated app/operations/application_organizer.rb
 - ok     Updated Gemfile
-- skip   Unchanged README.md
-- run    Standardizing docs
+- run    Standardizing api/json_api
 - ok     Removed app/controllers/concerns/json_api.rb
 - ok     Removed config/initializers/json_api.rb
 - ok     Removed lib/generators/aethor/endpoint/USAGE
@@ -146,6 +147,11 @@ report:
 - ok     Removed lib/generators/aethor/page/templates/page_spec.rb.tt
 - ok     Removed spec/blueprints/application_blueprint_spec.rb
 - ok     Removed spec/controllers/concerns/json_api_spec.rb
+- ok     Updated app/blueprints/application_blueprint.rb
+- ok     Updated app/contracts/application_contract.rb
+- skip   Unchanged config/application.rb
+- skip   Unchanged app/controllers/application_controller.rb
+- run    Standardizing api_docs/rswag_rapidoc
 - ok     Updated spec/swagger_helper.rb
 - ok     Updated spec/support/openapi_components.rb
 - skip   Unchanged config/initializers/rswag_api.rb
@@ -154,14 +160,10 @@ report:
 - skip   Unchanged app/views/docs/index.html.erb
 - ok     Updated public/rapidoc/rapidoc-min.js
 - ok     Updated swagger/v1/swagger.yaml
-- ok     Updated app/blueprints/application_blueprint.rb
-- ok     Updated app/contracts/application_contract.rb
 - skip   Unchanged Gemfile
-- skip   Unchanged config/routes.rb
-- skip   Unchanged app/controllers/application_controller.rb
-- skip   Unchanged config/application.rb
 - skip   Unchanged .reek.yml
 - skip   Unchanged .rubocop.yml
 - skip   Unchanged config/environments/test.rb
-- skip   Skipping deploy (already present)
+- skip   Unchanged config/routes.rb
+- skip   Skipping automation/lefthook_github_actions (already present)
 - ok     Init complete for demo (workspace acme)

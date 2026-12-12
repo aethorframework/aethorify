@@ -5,7 +5,7 @@
 ---
 ".github/workflows/image.yml":
   status: current
-  domain: deploy
+  capability: automation
   erb: false
   versions:
   - |
@@ -57,7 +57,7 @@
                 ghcr.io/${{ github.repository }}:latest
 ".github/workflows/verify.yml":
   status: current
-  domain: deploy
+  capability: automation
   erb: true
   versions:
   - |
@@ -215,7 +215,7 @@
             run: bundle exec rspec
 AGENTS.md:
   status: current
-  domain: context
+  capability: guides
   erb: true
   versions:
   - |
@@ -330,7 +330,7 @@ AGENTS.md:
     documentation sync protocol detailed in `doc/context.md`.
 Dockerfile.dev:
   status: current
-  domain: scaffold
+  capability: container
   erb: true
   versions:
   - |
@@ -421,7 +421,7 @@ Dockerfile.dev:
     CMD ["./bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"]
 app/blueprints/application_blueprint.rb:
   status: current
-  domain: docs
+  capability: api
   erb: false
   versions:
   - |
@@ -454,7 +454,7 @@ app/blueprints/application_blueprint.rb:
     end
 app/contracts/application_contract.rb:
   status: current
-  domain: docs
+  capability: api
   erb: false
   versions:
   - |
@@ -469,7 +469,7 @@ app/contracts/application_contract.rb:
     Dry::Validation.load_extensions(:monads)
 app/controllers/concerns/json_api.rb:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -578,7 +578,7 @@ app/controllers/concerns/json_api.rb:
     end
 app/operations/application_operation.rb:
   status: current
-  domain: context
+  capability: operations
   erb: false
   versions:
   - |
@@ -657,7 +657,7 @@ app/operations/application_operation.rb:
     end
 app/operations/application_organizer.rb:
   status: current
-  domain: context
+  capability: operations
   erb: false
   versions:
   - |
@@ -754,7 +754,7 @@ app/operations/application_organizer.rb:
     end
 app/operations/operation_context.rb:
   status: retired
-  domain: context
+  capability: operations
   force: skip_existing
   erb: false
   versions:
@@ -803,7 +803,7 @@ app/operations/operation_context.rb:
     end
 config/initializers/json_api.rb:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -830,7 +830,7 @@ config/initializers/json_api.rb:
     end
 doc/architecture.md:
   status: current
-  domain: context
+  capability: guides
   erb: true
   versions:
   - |
@@ -976,7 +976,7 @@ doc/architecture.md:
     events it publishes or consumes as they are introduced.)_
 doc/context.md:
   status: current
-  domain: context
+  capability: guides
   erb: true
   versions:
   - |
@@ -1004,7 +1004,7 @@ doc/context.md:
     - [ ] Phase gate: `lefthook run pre-commit` green (or equivalent rubocop/reek/rspec when unstaged)
 doc/standards.md:
   status: current
-  domain: context
+  capability: guides
   erb: true
   versions:
   - |
@@ -2475,7 +2475,7 @@ doc/standards.md:
     content here.)_
 docs/containers.md:
   status: current
-  domain: scaffold
+  capability: container
   erb: true
   versions:
   - |
@@ -2670,7 +2670,7 @@ docs/containers.md:
     With neither, the hooks skip RSpec with a notice instead of blocking the commit or push: CI (`verify.yml`) runs the suite against PostgreSQL.
 lib/generators/aethor/endpoint/USAGE:
   status: retired
-  domain: docs
+  capability: api
   force: convention
   erb: false
   versions:
@@ -2699,7 +2699,7 @@ lib/generators/aethor/endpoint/USAGE:
         --replace-controller Write the controller from scratch instead of adding the actions to it
 lib/generators/aethor/endpoint/endpoint_generator.rb:
   status: retired
-  domain: docs
+  capability: api
   force: convention
   erb: false
   versions:
@@ -3548,7 +3548,7 @@ lib/generators/aethor/endpoint/endpoint_generator.rb:
     end
 lib/generators/aethor/endpoint/request_spec_writer.rb:
   status: retired
-  domain: docs
+  capability: api
   force: convention
   erb: false
   versions:
@@ -3922,7 +3922,7 @@ lib/generators/aethor/endpoint/request_spec_writer.rb:
     end
 lib/generators/aethor/endpoint/templates/blueprint.rb.tt:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -3949,7 +3949,7 @@ lib/generators/aethor/endpoint/templates/blueprint.rb.tt:
     end
 lib/generators/aethor/endpoint/templates/contract.rb.tt:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -3986,7 +3986,7 @@ lib/generators/aethor/endpoint/templates/contract.rb.tt:
     end
 lib/generators/aethor/endpoint/templates/operation.rb.tt:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -4059,7 +4059,7 @@ lib/generators/aethor/endpoint/templates/operation.rb.tt:
     end
 lib/generators/aethor/endpoint/templates/operation_spec.rb.tt:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -4145,7 +4145,7 @@ lib/generators/aethor/endpoint/templates/operation_spec.rb.tt:
     end
 lib/generators/aethor/page/USAGE:
   status: retired
-  domain: docs
+  capability: api
   force: convention
   erb: false
   versions:
@@ -4161,7 +4161,7 @@ lib/generators/aethor/page/USAGE:
             spec/requests/health_spec.rb
 lib/generators/aethor/page/page_generator.rb:
   status: retired
-  domain: docs
+  capability: api
   force: convention
   erb: false
   versions:
@@ -4193,7 +4193,7 @@ lib/generators/aethor/page/page_generator.rb:
     end
 lib/generators/aethor/page/templates/page_spec.rb.tt:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -4220,7 +4220,7 @@ lib/generators/aethor/page/templates/page_spec.rb.tt:
     end
 spec/blueprints/application_blueprint_spec.rb:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -4279,7 +4279,7 @@ spec/blueprints/application_blueprint_spec.rb:
     end
 spec/controllers/concerns/json_api_spec.rb:
   status: retired
-  domain: docs
+  capability: api
   force: skip_existing
   erb: false
   versions:
@@ -4450,7 +4450,7 @@ spec/controllers/concerns/json_api_spec.rb:
     end
 spec/operations/application_operation_spec.rb:
   status: retired
-  domain: context
+  capability: operations
   force: skip_existing
   erb: false
   versions:
@@ -4610,7 +4610,7 @@ spec/operations/application_operation_spec.rb:
     end
 spec/operations/application_organizer_spec.rb:
   status: retired
-  domain: context
+  capability: operations
   force: skip_existing
   erb: false
   versions:
@@ -4707,7 +4707,7 @@ spec/operations/application_organizer_spec.rb:
     end
 spec/operations/operation_context_spec.rb:
   status: retired
-  domain: context
+  capability: operations
   force: skip_existing
   erb: false
   versions:
@@ -4794,7 +4794,7 @@ spec/operations/operation_context_spec.rb:
     end
 spec/support/coverage.rb:
   status: current
-  domain: hooks
+  capability: quality
   erb: false
   versions:
   - |
@@ -4881,7 +4881,7 @@ spec/support/coverage.rb:
     end
 spec/swagger_helper.rb:
   status: current
-  domain: docs
+  capability: api_docs
   erb: true
   versions:
   - |
@@ -4914,7 +4914,7 @@ spec/swagger_helper.rb:
     end
 swagger/v1/swagger.yaml:
   status: current
-  domain: docs
+  capability: api_docs
   erb: true
   versions:
   - |

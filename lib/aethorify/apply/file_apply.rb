@@ -41,11 +41,7 @@ module Aethorify
       end
 
       def read_body
-        TemplateBody.read(
-          step.operation.source,
-          vars: context.vars,
-          templates_root: context.templates_root
-        )
+        TemplateBody.read(step.operation.source, vars: context.vars)
       end
 
       def destination

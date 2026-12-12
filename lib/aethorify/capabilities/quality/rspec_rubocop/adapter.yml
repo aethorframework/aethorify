@@ -1,0 +1,68 @@
+# What the rspec_rubocop adapter of the quality capability adds to an app: its files (templates in
+# templates/) and gems. Code the adapter needs (patches, checks) lives in adapter.rb.
+---
+capability: quality
+adapter: rspec_rubocop
+files:
+- path: script/helpers/unit_tests.sh
+  source: script/helpers/unit_tests.sh
+  force: convention
+  executable: true
+- path: spec/support/coverage.rb
+  source: spec/support/coverage.rb.tt
+  force: skip_existing
+- path: ".rubocop.yml"
+  source: rubocop.yml
+  force: skip_existing
+- path: ".reek.yml"
+  source: reek.yml
+  force: skip_existing
+- path: spec/spec_helper.rb
+  source: spec/spec_helper.rb.tt
+  force: skip_existing
+- path: spec/rails_helper.rb
+  source: spec/rails_helper.rb.tt
+  force: skip_existing
+- path: spec/factory_bot_spec.rb
+  source: spec/factory_bot_spec.rb.tt
+  force: skip_existing
+gems:
+  development:
+  - name: brakeman
+  - name: bundler-audit
+  - name: reek
+    constraint: "~> 6.0"
+  - name: rubocop
+    constraint: "~> 1.0"
+  - name: rubocop-factory_bot
+    constraint: "~> 2.0"
+  - name: rubocop-performance
+    constraint: "~> 1.0"
+  - name: rubocop-rails
+    constraint: "~> 2.0"
+  - name: rubocop-rake
+    constraint: "~> 0.7"
+  - name: rubocop-rspec
+    constraint: "~> 3.0"
+  - name: rubocop-rspec_rails
+    constraint: "~> 2.0"
+  - name: rubocop-shopify
+    constraint: "~> 3.0"
+  - name: rubocop-thread_safety
+    constraint: "~> 0.8"
+  test:
+  - name: simplecov
+    constraint: "~> 1.3"
+    require: false
+  - name: vcr
+  - name: webmock
+  development_test:
+  - name: rspec-rails
+    constraint: "~> 8.0"
+  - name: factory_bot_rails
+    constraint: "~> 6.0"
+  rails_rewritten:
+  - name: image_processing
+    constraint: "~> 2.0"
+  - name: ruby-vips
+    constraint: "~> 2.0"

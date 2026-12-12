@@ -18,7 +18,7 @@ RSpec.describe Aethorify::CLI::Commands::UpgradeActions do
     let(:workflow_path) { File.join(root, ".github", "workflows", "image.yml") }
 
     let(:latest) do
-      Aethorify::Standardize::ActionsLatest.new(
+      Aethorify::Capabilities::Automation::LefthookGithubActions::Actions::Latest.new(
         resolver: lambda { |action|
           {
             "docker/setup-buildx-action" => [[4, 0, 0], [4]],

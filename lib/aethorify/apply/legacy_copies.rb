@@ -13,7 +13,7 @@ module Aethorify
     # (`convention`) or when it is a version an earlier aethorify wrote, so the app never changed it.
     # A changed copy stays and keeps working: the app's own class wins over the gem's.
     #
-    # Run before a domain writes its files.
+    # Run before an adapter writes its files.
     class LegacyCopies
       # A copy another file of the app may use: it stays while that file is one the app changed and it
       # still names the copy's constant (a version `init` wrote is rewritten without it).
@@ -24,18 +24,18 @@ module Aethorify
 
       class << self
         # @param context [Context]
-        # @param domain [Symbol] the domain of `init` whose copies go
+        # @param capability [String] the capability whose copies go
         # @return [Array<PathOutcome>] one per removed copy
-        def remove(context, domain)
-          new(context.root, context.vars).remove(context, FileHistory.retired(domain))
+        def remove(context, capability)
+          new(context.root, context.vars).remove(context, FileHistory.retired(capability))
         end
 
         # @param root [String]
-        # @param domain [Symbol]
+        # @param capability [String]
         # @param vars [Hash] the app's template vars
-        # @return [Boolean] whether the app still has copies this domain removes
-        def pending?(root, domain, vars: {})
-          new(root, vars).removable(FileHistory.retired(domain)).any?
+        # @return [Boolean] whether the app still has copies this capability removes
+        def pending?(root, capability, vars: {})
+          new(root, vars).removable(FileHistory.retired(capability)).any?
         end
       end
 

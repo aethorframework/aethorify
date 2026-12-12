@@ -32,18 +32,18 @@ RSpec.describe Aethorify::Apply::FileHistory do
   end
 
   describe ".retired" do
-    it "lists the files a domain removes" do
-      expect(described_class.retired(:context).map(&:path)).to include("app/operations/operation_context.rb")
+    it "lists the files a capability removes" do
+      expect(described_class.retired("operations").map(&:path))
+        .to include("app/operations/operation_context.rb")
     end
 
-    it "leaves out the files of other domains" do
-      expect(described_class.retired(:context).map(&:domain).uniq).to eq(["context"])
+    it "leaves out the files of other capabilities" do
+      expect(described_class.retired("operations").map(&:capability).uniq).to eq(["operations"])
     end
   end
 
   describe "ENTRIES" do
-    let(:contract) { Aethorify::Standardize::Contract }
-    let(:operations) { contract::FILE_DOMAINS.flat_map { |domain| contract.operations_for(domain) } }
+    let(:operations) { Aethorify::Capabilities::DEFAULTS.flat_map { |adapter| adapter::MANIFEST.operations } }
 
     it "only lists as current the files init writes once" do
       current = described_class::ENTRIES.values.reject(&:retired?).map(&:path)
@@ -59,7 +59,7 @@ RSpec.describe Aethorify::Apply::FileHistory do
     it "never lists the current template of a file as an earlier version" do
       stale = operations.select do |operation|
         entry = described_class::ENTRIES[operation.relative_path]
-        entry && entry.versions.include?(File.read(File.join(Aethorify::Apply::Templates::ROOT, operation.source)))
+        entry && entry.versions.include?(File.read(operation.source))
       end
       expect(stale.map(&:relative_path)).to be_empty
     end
@@ -72,7 +72,9 @@ RSpec.describe Aethorify::Apply::FileHistory do
       Aethorify::Apply::FileEntry.new(
         relative_path: path,
         kind: :file,
-        source: "docs/swagger/v1/swagger.yaml.erb",
+        source: Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter::MANIFEST.template(
+          "swagger/v1/swagger.yaml.erb",
+        ),
         force_policy: :skip_existing,
       )
     end

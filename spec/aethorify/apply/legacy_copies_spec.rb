@@ -5,7 +5,7 @@ RSpec.describe Aethorify::Apply::LegacyCopies do
 
   let(:mode) { :apply }
   let(:context) { Aethorify::Apply::Context.new(root: root, mode: mode) }
-  let(:retired) { { status: "retired", domain: "docs", erb: false } }
+  let(:retired) { { status: "retired", capability: "api", erb: false } }
 
   let(:generator) do
     Aethorify::Apply::FileHistory::Entry.new(
@@ -77,13 +77,13 @@ RSpec.describe Aethorify::Apply::LegacyCopies do
   end
 
   describe ".pending?" do
-    it "is true while the app has a generator the docs domain removes" do
+    it "is true while the app has a generator the api capability removes" do
       write("lib/generators/aethor/page/page_generator.rb", "# any\n")
-      expect(described_class.pending?(root, :docs)).to be(true)
+      expect(described_class.pending?(root, "api")).to be(true)
     end
 
     it "is false without copies" do
-      expect(described_class.pending?(root, :context)).to be(false)
+      expect(described_class.pending?(root, "operations")).to be(false)
     end
   end
 end
