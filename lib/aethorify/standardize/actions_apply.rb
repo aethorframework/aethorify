@@ -3,9 +3,9 @@
 require "pathname"
 require_relative "actions_latest"
 require_relative "actions_rewriter"
-require_relative "apply_context"
-require_relative "path_outcome"
-require_relative "report"
+require_relative "../apply/context"
+require_relative "../apply/path_outcome"
+require_relative "../apply/report"
 
 module Aethorify
   module Standardize
@@ -34,7 +34,7 @@ module Aethorify
       def apply
         pairs = workflow_paths.map { |absolute| apply_workflow(absolute) }
         Result.new(
-          report: Report.new(outcomes: pairs.map(&:first)),
+          report: Apply::Report.new(outcomes: pairs.map(&:first)),
           changes: pairs.flat_map(&:last)
         )
       end
@@ -50,7 +50,7 @@ module Aethorify
       def write_outcome(absolute, original, rewritten)
         changed = rewritten != original
         @ctx.persist { File.write(absolute, rewritten) } if changed
-        PathOutcome.public_send(changed ? :changed : :skipped, relative_path(absolute))
+        Apply::PathOutcome.public_send(changed ? :changed : :skipped, relative_path(absolute))
       end
 
       def relative_path(absolute)

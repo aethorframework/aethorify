@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require_relative "applicator"
-require_relative "body_apply"
-require_relative "context_gems"
+require_relative "../apply/applicator"
+require_relative "../apply/body_apply"
 require_relative "contract"
-require_relative "legacy_copies"
-require_relative "path_outcome"
-require_relative "report"
-require_relative "template_body"
+require_relative "../gemfile/additions"
+require_relative "../apply/legacy_copies"
+require_relative "../apply/path_outcome"
+require_relative "../apply/report"
+require_relative "../apply/template_body"
 
 module Aethorify
   module Standardize
@@ -30,11 +30,11 @@ module Aethorify
         nil
       end
 
-      # @return [Report]
+      # @return [Apply::Report]
       def report
-        legacy = LegacyCopies.remove(@context, :context)
-        files = Applicator.apply(@context, Contract.operations_for(:context))
-        Report.new(outcomes: legacy + files.outcomes + [gemfile_outcome, readme_outcome])
+        legacy = Apply::LegacyCopies.remove(@context, :context)
+        files = Apply::Applicator.apply(@context, Contract.operations_for(:context))
+        Apply::Report.new(outcomes: legacy + files.outcomes + [gemfile_outcome, readme_outcome])
       end
 
       private
@@ -43,10 +43,10 @@ module Aethorify
       # operator wrote is never touched.
       def readme_outcome
         path = File.join(@context.root, README)
-        return PathOutcome.skipped(README) if File.file?(path) && !File.read(path).start_with?(RAILS_README)
+        return Apply::PathOutcome.skipped(README) if File.file?(path) && !File.read(path).start_with?(RAILS_README)
 
-        body = TemplateBody.read(README_SOURCE, vars: @context.vars, templates_root: @context.templates_root)
-        BodyApply.call(@context, README, body)
+        body = Apply::TemplateBody.read(README_SOURCE, vars: @context.vars, templates_root: @context.templates_root)
+        Apply::BodyApply.call(@context, README, body)
       end
 
       def gemfile_path
@@ -54,7 +54,11 @@ module Aethorify
       end
 
       def gemfile_outcome
-        BodyApply.call(@context, Contract.gemfile, ContextGems.apply(File.read(gemfile_path)))
+        Apply::BodyApply.call(
+          @context,
+          Contract.gemfile,
+          Gemfile::Additions.apply(File.read(gemfile_path), Contract.gems_for(:context)),
+        )
       end
     end
   end

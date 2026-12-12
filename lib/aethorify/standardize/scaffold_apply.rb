@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-require_relative "applicator"
-require_relative "body_apply"
+require_relative "../apply/applicator"
+require_relative "../apply/body_apply"
 require_relative "contract"
-require_relative "path_outcome"
-require_relative "report"
-require_relative "scaffold_gems"
+require_relative "../gemfile/additions"
+require_relative "../apply/path_outcome"
+require_relative "../apply/report"
 
 module Aethorify
   module Standardize
@@ -25,10 +25,10 @@ module Aethorify
         nil
       end
 
-      # @return [Report]
+      # @return [Apply::Report]
       def report
-        files = Applicator.apply(@context, Contract.operations_for(:scaffold))
-        combined = Report.new(outcomes: files.outcomes + [gemfile_outcome])
+        files = Apply::Applicator.apply(@context, Contract.operations_for(:scaffold))
+        combined = Apply::Report.new(outcomes: files.outcomes + [gemfile_outcome])
         chmod_helpers
         combined
       end
@@ -44,7 +44,11 @@ module Aethorify
       end
 
       def gemfile_outcome
-        BodyApply.call(@context, Contract.gemfile, ScaffoldGems.apply(File.read(gemfile_path)))
+        Apply::BodyApply.call(
+          @context,
+          Contract.gemfile,
+          Gemfile::Additions.apply(File.read(gemfile_path), Contract.gems_for(:scaffold)),
+        )
       end
 
       def chmod_helpers

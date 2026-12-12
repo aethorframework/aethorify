@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "templates"
+require_relative "../apply/templates"
 
 module Aethorify
   module Standardize
@@ -9,7 +9,7 @@ module Aethorify
     # same action, so a new app does not start with older actions than its own `verify.yml`. Pins
     # already at or above that major, dotted pins (`@v6.1.0`) and SHA pins are left as they are.
     class WorkflowPinsPatch
-      TEMPLATES = File.join(Templates::ROOT, "deploy", "workflows")
+      TEMPLATES = File.join(Apply::Templates::ROOT, "deploy", "workflows")
       FLOATING = %r{(?<head>uses:\s*["']?)(?<action>[\w.-]+/[\w.-]+)@v(?<major>\d+)(?=["']?\s*(?:#|$))}
 
       # One floating pin found in a workflow.

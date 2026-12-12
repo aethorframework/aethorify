@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "rails_cli"
-require_relative "../standardize/lockfile_versions"
+require_relative "../gemfile/lockfile_versions"
 require_relative "../version"
 
 module Aethorify
@@ -32,7 +32,7 @@ module Aethorify
       def locked_version
         return unless File.file?(@lockfile)
 
-        Standardize::LockfileVersions.parse(File.read(@lockfile))[CLI::RailsCli::GEM_NAME]
+        Gemfile::LockfileVersions.parse(File.read(@lockfile))[CLI::RailsCli::GEM_NAME]
       end
     end
   end

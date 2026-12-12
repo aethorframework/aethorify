@@ -1,0 +1,100 @@
+# frozen_string_literal: true
+
+RSpec.describe Aethorify::Apply::FileHistory do
+  include TmpRoot
+
+  let(:path) { "swagger/v1/swagger.yaml" }
+  let(:vars) { { alias: "mngr", app_alias: "mngr", workspace_name: "kataxna" } }
+  # What aethorify 0.1 wrote for `swagger/v1/swagger.yaml` in an app named mngr.
+  let(:earlier) { %(openapi: "3.0.1"\ninfo:\n  title: "mngr API V1"\n  version: v1\npaths: {}\n) }
+
+  describe ".earlier?" do
+    it "recognises a file an earlier aethorify wrote, rendered with the app's vars" do
+      expect(described_class.earlier?(path, earlier, vars:)).to be(true)
+    end
+
+    it "does not take a file the app changed for one" do
+      expect(described_class.earlier?(path, earlier.sub("paths: {}", "paths:\n  /up: {}"), vars:)).to be(false)
+    end
+
+    it "does not take the version of another app for one" do
+      expect(described_class.earlier?(path, earlier.sub("mngr", "core"), vars:)).to be(false)
+    end
+
+    it "is false without a file" do
+      expect(described_class.earlier?(path, nil, vars:)).to be(false)
+    end
+
+    it "is false for a retired file, which init removes instead" do
+      body = described_class::ENTRIES.fetch("app/operations/operation_context.rb").versions.first
+      expect(described_class.earlier?("app/operations/operation_context.rb", body, vars:)).to be(false)
+    end
+  end
+
+  describe ".retired" do
+    it "lists the files a domain removes" do
+      expect(described_class.retired(:context).map(&:path)).to include("app/operations/operation_context.rb")
+    end
+
+    it "leaves out the files of other domains" do
+      expect(described_class.retired(:context).map(&:domain).uniq).to eq(["context"])
+    end
+  end
+
+  describe "ENTRIES" do
+    let(:contract) { Aethorify::Standardize::Contract }
+    let(:operations) { contract::FILE_DOMAINS.flat_map { |domain| contract.operations_for(domain) } }
+
+    it "only lists as current the files init writes once" do
+      current = described_class::ENTRIES.values.reject(&:retired?).map(&:path)
+      once = operations.select { |operation| operation.force_policy == :skip_existing }.map(&:relative_path)
+      expect(current - once).to be_empty
+    end
+
+    it "only lists as retired the files init no longer writes" do
+      retired = described_class::ENTRIES.values.select(&:retired?).map(&:path)
+      expect(retired & operations.map(&:relative_path)).to be_empty
+    end
+
+    it "never lists the current template of a file as an earlier version" do
+      stale = operations.select do |operation|
+        entry = described_class::ENTRIES[operation.relative_path]
+        entry && entry.versions.include?(File.read(File.join(Aethorify::Apply::Templates::ROOT, operation.source)))
+      end
+      expect(stale.map(&:relative_path)).to be_empty
+    end
+  end
+
+  describe "in init" do
+    let(:context) { Aethorify::Apply::Context.new(root: root, vars: vars) }
+
+    let(:operation) do
+      Aethorify::Apply::FileEntry.new(
+        relative_path: path,
+        kind: :file,
+        source: "docs/swagger/v1/swagger.yaml.erb",
+        force_policy: :skip_existing,
+      )
+    end
+
+    def target
+      File.join(root, path)
+    end
+
+    def apply(body)
+      FileUtils.mkdir_p(File.dirname(target))
+      File.write(target, body)
+      Aethorify::Apply::Applicator.apply(context, [operation])
+    end
+
+    it "replaces a file the app never changed with the current template" do
+      apply(earlier)
+      expect(File.read(target)).to include("openapi: 3.0.3", "JsonApiErrors")
+    end
+
+    it "keeps a file the app changed" do
+      apply("openapi: 3.1.0\n")
+      expect(File.read(target)).to eq("openapi: 3.1.0\n")
+    end
+  end
+end

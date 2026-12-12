@@ -6,7 +6,7 @@ require_relative "../supported_rails"
 require_relative "../identity"
 require_relative "../presence"
 require_relative "../reporter"
-require_relative "../../standardize/apply_context"
+require_relative "../../apply/context"
 require_relative "../../standardize/context_apply"
 require_relative "../../standardize/deploy_apply"
 require_relative "../../standardize/docs_apply"
@@ -204,7 +204,7 @@ module Aethorify
 
           def ctx
             options = @env.options
-            @apply_context ||= Standardize::ApplyContext.new(
+            @apply_context ||= Apply::Context.new(
               root: @env.root,
               mode: options.dry_run? ? :dry_run : :apply,
               vars: @env.identity.vars

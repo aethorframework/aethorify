@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "operation"
+require_relative "../apply/file_entry"
 
 module Aethorify
   module Standardize
@@ -32,7 +32,7 @@ module Aethorify
       private_class_method :validate
 
       def build_operation(entry, domain)
-        Operation.new(
+        Apply::FileEntry.new(
           relative_path: entry.fetch(:path),
           kind: :file,
           source: File.join(domain.to_s, entry.fetch(:source)),

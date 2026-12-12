@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require_relative "../standardize/contract"
-require_relative "../standardize/gem_catalog"
-require_relative "../standardize/gemfile_pins"
+require_relative "../gemfile/catalog"
+require_relative "../gemfile/pins"
 require_relative "../support/process_runner"
-require_relative "../standardize/gemfile_rewriter"
-require_relative "../standardize/outdated_versions"
+require_relative "../gemfile/rewriter"
+require_relative "../gemfile/outdated_versions"
 
 module Aethorify
   module CLI
@@ -23,7 +23,7 @@ module Aethorify
       # Newer releases of the direct gems than the ones installed. Exit 1 when there are any.
       OUTDATED = %w[bundle outdated --parseable --only-explicit].freeze
       # The gems `init` adds, with the constraint it writes: the ones to freeze.
-      PINS = Standardize::GemfilePins.new(Standardize::GemCatalog.constraints(Standardize::Contract::DOCUMENT).freeze)
+      PINS = Gemfile::Pins.new(Gemfile::Catalog.constraints(Standardize::Contract::DOCUMENT).freeze)
 
       # Raised when the gems cannot be installed.
       class Error < StandardError
@@ -54,7 +54,7 @@ module Aethorify
       # major a catalog cap or Rails holds back on purpose (doc/standards.md, pins): say so.
       def report_held_back
         outdated = Support::ProcessRunner.capture(*OUTDATED, chdir: @target).stdout
-        Standardize::OutdatedVersions.parse(outdated).each do |name, newest|
+        Gemfile::OutdatedVersions.parse(outdated).each do |name, newest|
           @reporter.warn("Held back by its pin: #{name} #{newest}")
         end
       end
@@ -81,7 +81,7 @@ module Aethorify
       def pin_all(lock)
         gemfile = path(GEMFILE)
         before = File.read(gemfile)
-        after = Standardize::GemfileRewriter.apply(before, lock)
+        after = Gemfile::Rewriter.apply(before, lock)
         (after != before).tap { |changed| File.write(gemfile, after) if changed }
       end
 

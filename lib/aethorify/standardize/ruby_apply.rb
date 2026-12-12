@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "applicator"
-require_relative "body_apply"
+require_relative "../apply/applicator"
+require_relative "../apply/body_apply"
 require_relative "contract"
-require_relative "operation"
-require_relative "report"
+require_relative "../apply/file_entry"
+require_relative "../apply/report"
 require_relative "ruby_pin"
 
 module Aethorify
@@ -22,9 +22,9 @@ module Aethorify
         nil
       end
 
-      # @return [Report]
+      # @return [Apply::Report]
       def report
-        Report.new(outcomes: [mise_outcome, gemfile_outcome] + dockerfile_outcomes)
+        Apply::Report.new(outcomes: [mise_outcome, gemfile_outcome] + dockerfile_outcomes)
       end
 
       # @return [Array<String>]
@@ -50,9 +50,9 @@ module Aethorify
       end
 
       def write_mise_template
-        Applicator.apply(
+        Apply::Applicator.apply(
           @context,
-          [Operation.new(relative_path: Contract.mise, kind: :file, source: Contract.mise_source)]
+          [Apply::FileEntry.new(relative_path: Contract.mise, kind: :file, source: Contract.mise_source)]
         ).outcomes.first
       end
 
@@ -65,7 +65,7 @@ module Aethorify
       end
 
       def rewrite_file(relative, editor)
-        BodyApply.call(@context, relative, editor.apply(File.read(join(relative))))
+        Apply::BodyApply.call(@context, relative, editor.apply(File.read(join(relative))))
       end
     end
   end

@@ -33,7 +33,7 @@ module Aethorify
         say_verbose_line("skip", "Skipping #{domain} (already present)")
       end
 
-      # @param report [Standardize::Report]
+      # @param report [Apply::Report]
       def report(report)
         report.outcomes.each { |outcome| outcome_line(outcome) }
       end

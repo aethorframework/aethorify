@@ -2,9 +2,9 @@
 
 require_relative "../standardize/contract"
 require_relative "../standardize/domain_files"
-require_relative "../standardize/legacy_copies"
+require_relative "../apply/legacy_copies"
 require_relative "../standardize/ruby_pin"
-require_relative "../standardize/template_history"
+require_relative "../apply/file_history"
 
 module Aethorify
   module CLI
@@ -51,7 +51,7 @@ module Aethorify
       DomainCheck = Data.define(:root, :domain, :vars) do
         # @return [Boolean]
         def ready?
-          files_current? && gems_declared? && !Standardize::LegacyCopies.pending?(root, domain)
+          files_current? && gems_declared? && !Apply::LegacyCopies.pending?(root, domain, vars:)
         end
 
         private
@@ -61,15 +61,16 @@ module Aethorify
         end
 
         def current?(operation)
-          path = File.join(root, operation.relative_path)
-          File.file?(path) && !Standardize::TemplateHistory.earlier?(operation.source, File.read(path), vars:)
+          relative = operation.relative_path
+          path = File.join(root, relative)
+          File.file?(path) && !Apply::FileHistory.earlier?(relative, File.read(path), vars:)
         end
 
         def gems_declared?
           return true unless GEM_DOMAINS.include?(domain)
 
           body = gemfile_body
-          Standardize::Contract.context_gems(:default).all? do |name, _line|
+          Standardize::Contract.gems_for(:context).values.flatten(1).all? do |name, _line|
             body.match?(/^\s*gem\s+["']#{Regexp.escape(name)}["']/)
           end
         end

@@ -7,7 +7,7 @@ RSpec.describe Aethorify::Standardize::GemsApply do
 
   let(:mode) { :conservative }
   let(:output) { :silent }
-  let(:context) { Aethorify::Standardize::ApplyContext.new(root: root, mode: :apply) }
+  let(:context) { Aethorify::Apply::Context.new(root: root, mode: :apply) }
 
   def gemfile_path
     File.join(root, "Gemfile")
@@ -147,7 +147,7 @@ RSpec.describe Aethorify::Standardize::GemsApply do
 
     context "when dry-run" do
       let(:mode) { :upgrade }
-      let(:context) { Aethorify::Standardize::ApplyContext.new(root: root, mode: :dry_run) }
+      let(:context) { Aethorify::Apply::Context.new(root: root, mode: :dry_run) }
 
       before do
         result

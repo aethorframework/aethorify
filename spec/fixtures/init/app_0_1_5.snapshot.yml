@@ -119,8 +119,6 @@ report:
 - skip   Skipping ruby (already present)
 - skip   Skipping hooks (already present)
 - run    Standardizing context
-- ok     Removed app/operations/application_operation.rb
-- ok     Removed app/operations/application_organizer.rb
 - ok     Removed app/operations/operation_context.rb
 - ok     Removed spec/operations/application_operation_spec.rb
 - ok     Removed spec/operations/application_organizer_spec.rb
@@ -135,21 +133,19 @@ report:
 - skip   Unchanged README.md
 - run    Standardizing docs
 - ok     Removed app/controllers/concerns/json_api.rb
-- ok     Removed spec/controllers/concerns/json_api_spec.rb
-- ok     Removed app/blueprints/application_blueprint.rb
-- ok     Removed spec/blueprints/application_blueprint_spec.rb
-- ok     Removed app/contracts/application_contract.rb
 - ok     Removed config/initializers/json_api.rb
-- ok     Removed lib/generators/aethor/endpoint/endpoint_generator.rb
 - ok     Removed lib/generators/aethor/endpoint/USAGE
+- ok     Removed lib/generators/aethor/endpoint/endpoint_generator.rb
+- ok     Removed lib/generators/aethor/endpoint/request_spec_writer.rb
 - ok     Removed lib/generators/aethor/endpoint/templates/blueprint.rb.tt
 - ok     Removed lib/generators/aethor/endpoint/templates/contract.rb.tt
 - ok     Removed lib/generators/aethor/endpoint/templates/operation.rb.tt
 - ok     Removed lib/generators/aethor/endpoint/templates/operation_spec.rb.tt
-- ok     Removed lib/generators/aethor/endpoint/request_spec_writer.rb
-- ok     Removed lib/generators/aethor/page/page_generator.rb
 - ok     Removed lib/generators/aethor/page/USAGE
+- ok     Removed lib/generators/aethor/page/page_generator.rb
 - ok     Removed lib/generators/aethor/page/templates/page_spec.rb.tt
+- ok     Removed spec/blueprints/application_blueprint_spec.rb
+- ok     Removed spec/controllers/concerns/json_api_spec.rb
 - ok     Updated spec/swagger_helper.rb
 - ok     Updated spec/support/openapi_components.rb
 - skip   Unchanged config/initializers/rswag_api.rb

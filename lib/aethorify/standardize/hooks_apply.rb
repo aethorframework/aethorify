@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require_relative "applicator"
-require_relative "body_apply"
+require_relative "../apply/applicator"
+require_relative "../apply/body_apply"
 require_relative "contract"
+require_relative "../gemfile/additions"
 require_relative "hooks_reek_exclude_patch"
 require_relative "image_processing_patch"
 require_relative "module_comment_patch"
-require_relative "path_outcome"
-require_relative "quality_gems"
-require_relative "report"
+require_relative "../apply/path_outcome"
+require_relative "../apply/report"
 
 module Aethorify
   module Standardize
@@ -36,10 +36,10 @@ module Aethorify
         File.file?(gemfile_path)
       end
 
-      # @return [Report]
+      # @return [Apply::Report]
       def report
-        files = Applicator.apply(@context, Contract.operations_for(:hooks))
-        Report.new(outcomes: files.outcomes + [gemfile_outcome, reek_outcome, *described_outcomes])
+        files = Apply::Applicator.apply(@context, Contract.operations_for(:hooks))
+        Apply::Report.new(outcomes: files.outcomes + [gemfile_outcome, reek_outcome, *described_outcomes])
       end
 
       # @return [void]
@@ -54,8 +54,11 @@ module Aethorify
       end
 
       def gemfile_outcome
-        rewritten = QualityGems.apply(ImageProcessingPatch.apply(File.read(gemfile_path)))
-        BodyApply.call(@context, Contract.gemfile, rewritten)
+        rewritten = Gemfile::Additions.apply(
+          ImageProcessingPatch.apply(File.read(gemfile_path)),
+          Contract.gems_for(:hooks),
+        )
+        Apply::BodyApply.call(@context, Contract.gemfile, rewritten)
       end
 
       def reek_outcome
@@ -68,9 +71,9 @@ module Aethorify
 
       def patch_outcome(relative, patch)
         full = File.join(@context.root, relative)
-        return PathOutcome.skipped(relative) unless File.file?(full)
+        return Apply::PathOutcome.skipped(relative) unless File.file?(full)
 
-        BodyApply.call(@context, relative, patch.apply(File.read(full)))
+        Apply::BodyApply.call(@context, relative, patch.apply(File.read(full)))
       end
 
       def chmod_one(relative)

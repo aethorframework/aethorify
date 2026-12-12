@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require_relative "../support/process_runner"
-require_relative "body_apply"
+require_relative "../apply/body_apply"
 require_relative "contract"
-require_relative "gemfile_rewriter"
-require_relative "outdated_versions"
-require_relative "report"
+require_relative "../gemfile/rewriter"
+require_relative "../gemfile/outdated_versions"
+require_relative "../apply/report"
 
 module Aethorify
   module Standardize
@@ -39,11 +39,13 @@ module Aethorify
       def apply
         outcomes = []
         outcomes << rewrite_gemfile if upgrade?
-        return Result.new(report: Report.new(outcomes: outcomes), bundle_success: true, bundle_error: nil) if dry_run?
+        if dry_run?
+          return Result.new(report: Apply::Report.new(outcomes: outcomes), bundle_success: true, bundle_error: nil)
+        end
 
         bundle_success, bundle_error = run_bundle_update
         Result.new(
-          report: Report.new(outcomes: outcomes),
+          report: Apply::Report.new(outcomes: outcomes),
           bundle_success: bundle_success,
           bundle_error: bundle_error
         )
@@ -72,12 +74,12 @@ module Aethorify
       end
 
       def rewrite_gemfile
-        rewritten = GemfileRewriter.apply(
+        rewritten = Gemfile::Rewriter.apply(
           File.read(gemfile_path),
           File.read(lockfile_path),
           overrides: outdated_versions
         )
-        BodyApply.call(@context, Contract.gemfile, rewritten)
+        Apply::BodyApply.call(@context, Contract.gemfile, rewritten)
       end
 
       # Newest versions beyond Gemfile constraints (majors included). Exit 1 is normal.
@@ -89,7 +91,7 @@ module Aethorify
           "--only-explicit",
           chdir: root
         )
-        OutdatedVersions.parse(result.stdout)
+        Gemfile::OutdatedVersions.parse(result.stdout)
       end
 
       def run_bundle_update

@@ -3,7 +3,7 @@
 require_relative "../command_options"
 require_relative "../reporter"
 require_relative "../../standardize/actions_apply"
-require_relative "../../standardize/apply_context"
+require_relative "../../apply/context"
 
 module Aethorify
   module CLI
@@ -78,7 +78,7 @@ module Aethorify
         end
 
         def apply_context
-          Standardize::ApplyContext.new(
+          Apply::Context.new(
             root: @env.root,
             mode: @env.options.dry_run? ? :dry_run : :apply
           )

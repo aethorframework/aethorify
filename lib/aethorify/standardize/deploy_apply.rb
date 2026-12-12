@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "applicator"
-require_relative "body_apply"
+require_relative "../apply/applicator"
+require_relative "../apply/body_apply"
 require_relative "contract"
-require_relative "report"
+require_relative "../apply/report"
 require_relative "workflow_pins_patch"
 
 module Aethorify
@@ -30,11 +30,11 @@ module Aethorify
         nil
       end
 
-      # @return [Report]
+      # @return [Apply::Report]
       def report
         @foreign_workflows = extra_workflows?
-        files = Applicator.apply(security_context, Contract.operations_for(:deploy))
-        Report.new(outcomes: files.outcomes + foreign_pin_outcomes)
+        files = Apply::Applicator.apply(security_context, Contract.operations_for(:deploy))
+        Apply::Report.new(outcomes: files.outcomes + foreign_pin_outcomes)
       end
 
       private
@@ -47,7 +47,11 @@ module Aethorify
       def foreign_pin_outcomes
         foreign_workflow_names.map do |name|
           relative = File.join(WORKFLOWS_DIR, name)
-          BodyApply.call(@context, relative, WorkflowPinsPatch.apply(File.read(File.join(@context.root, relative))))
+          Apply::BodyApply.call(
+            @context,
+            relative,
+            WorkflowPinsPatch.apply(File.read(File.join(@context.root, relative))),
+          )
         end
       end
 

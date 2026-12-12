@@ -6,7 +6,7 @@ RSpec.describe Aethorify::Standardize::ScaffoldApply do
   subject(:apply) { described_class.new(context) }
 
   let(:context) do
-    Aethorify::Standardize::ApplyContext.new(
+    Aethorify::Apply::Context.new(
       root: root,
       mode: :apply,
       vars: { "app_alias" => "core", "workspace_name" => "acme" }

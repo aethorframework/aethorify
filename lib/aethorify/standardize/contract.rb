@@ -2,15 +2,16 @@
 
 require_relative "../support/yaml_loader"
 require_relative "domain_files"
-require_relative "gem_catalog"
-require_relative "operation"
-require_relative "templates"
+require_relative "../gemfile/additions"
+require_relative "../gemfile/catalog"
+require_relative "../apply/file_entry"
+require_relative "../apply/templates"
 
 module Aethorify
   module Standardize
     # Loads the YAML contract for `aethorify init` domain flags and `aethorify init` scaffold files.
     class Contract
-      PATH = File.join(Templates::ROOT, "contract.yml").freeze
+      PATH = File.join(Apply::Templates::ROOT, "contract.yml").freeze
       DOCUMENT = Aethorify::Support::YamlLoader.read(PATH).freeze
       FILE_DOMAINS = %i[hooks context docs deploy scaffold].freeze
 
@@ -37,28 +38,13 @@ module Aethorify
           hook_entries.select { |entry| entry[:force] == "convention" }.map { |entry| entry.fetch(:path) }
         end
 
-        # @param group [Symbol]
-        # @return [Array<Array(String, String)>] name + Gemfile line
-        def gems(group)
-          GemCatalog.lines(DOCUMENT.fetch(:hooks), group)
-        end
-
-        # @param group [Symbol] `:default` or `:development_test`
-        # @return [Array<Array(String, String)>] name + Gemfile line
-        def docs_gems(group)
-          GemCatalog.lines(DOCUMENT.fetch(:docs), group)
-        end
-
-        # @param group [Symbol] `:development_test`
-        # @return [Array<Array(String, String)>] name + Gemfile line
-        def scaffold_gems(group)
-          GemCatalog.lines(DOCUMENT.fetch(:scaffold), group)
-        end
-
-        # @param group [Symbol] `:default`
-        # @return [Array<Array(String, String)>] name + Gemfile line
-        def context_gems(group)
-          GemCatalog.lines(DOCUMENT.fetch(:context), group)
+        # @param domain [Symbol]
+        # @return [Hash{Symbol => Array<Array(String, String)>}] each Gemfile group the domain adds gems to, with
+        #   their names and Gemfile lines, in the order of contract.yml
+        def gems_for(domain)
+          facet = DOCUMENT.fetch(domain)
+          groups = facet.fetch(:gems, {}).keys & Gemfile::Additions::GROUPS.keys
+          groups.to_h { |group| [group, Gemfile::Catalog.lines(facet, group)] }
         end
 
         # @return [String]

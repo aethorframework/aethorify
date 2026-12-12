@@ -2,7 +2,7 @@
 
 require_relative "../command_options"
 require_relative "../reporter"
-require_relative "../../standardize/apply_context"
+require_relative "../../apply/context"
 require_relative "../../standardize/gems_apply"
 
 module Aethorify
@@ -60,10 +60,7 @@ module Aethorify
         private
 
         def apply_context
-          Standardize::ApplyContext.new(
-            root: @root,
-            mode: dry_run? ? :dry_run : :apply
-          )
+          Apply::Context.new(root: @root, mode: dry_run? ? :dry_run : :apply)
         end
       end
     end

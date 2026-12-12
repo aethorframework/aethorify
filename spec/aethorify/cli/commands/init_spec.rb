@@ -115,9 +115,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
     end
 
     context "when the app has copies from an older aethorify" do
-      let(:legacy) do
-        Aethorify::Standardize::LegacyCopies.copies.to_h { |copy| [copy.path, copy] }
-      end
+      let(:legacy) { Aethorify::Apply::LegacyCopies.copies.to_h { |copy| [copy.path, copy] } }
 
       before do
         FileUtils.mkdir_p(app_file("lib/generators/aethor/endpoint"))

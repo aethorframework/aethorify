@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "applicator"
+require_relative "../apply/applicator"
 require_relative "application_controller_patch"
 require_relative "autoload_lib_patch"
-require_relative "body_apply"
+require_relative "../apply/body_apply"
 require_relative "contract"
-require_relative "docs_gems"
+require_relative "../gemfile/additions"
 require_relative "docs_reek_patch"
 require_relative "docs_rubocop_patch"
 require_relative "docs_test_hosts_patch"
-require_relative "legacy_copies"
-require_relative "path_outcome"
-require_relative "report"
+require_relative "../apply/legacy_copies"
+require_relative "../apply/path_outcome"
+require_relative "../apply/report"
 require_relative "routes_patch"
 
 module Aethorify
@@ -44,12 +44,12 @@ module Aethorify
         nil
       end
 
-      # @return [Report]
+      # @return [Apply::Report]
       def report
         @root_occupied = RoutesPatch.root_occupied?(File.read(routes_path))
-        legacy = LegacyCopies.remove(@context, :docs)
-        files = Applicator.apply(@context, Contract.operations_for(:docs))
-        Report.new(outcomes: legacy + files.outcomes + surgical_outcomes)
+        legacy = Apply::LegacyCopies.remove(@context, :docs)
+        files = Apply::Applicator.apply(@context, Contract.operations_for(:docs))
+        Apply::Report.new(outcomes: legacy + files.outcomes + surgical_outcomes)
       end
 
       private
@@ -72,19 +72,23 @@ module Aethorify
       end
 
       def gemfile_outcome
-        BodyApply.call(@context, Contract.gemfile, DocsGems.apply(File.read(gemfile_path)))
+        Apply::BodyApply.call(
+          @context,
+          Contract.gemfile,
+          Gemfile::Additions.apply(File.read(gemfile_path), Contract.gems_for(:docs)),
+        )
       end
 
       def routes_outcome
-        BodyApply.call(@context, ROUTES, RoutesPatch.apply(File.read(routes_path)))
+        Apply::BodyApply.call(@context, ROUTES, RoutesPatch.apply(File.read(routes_path)))
       end
 
       # In a dry run the legacy concern is still on disk, so the include it would get is not shown.
       def application_controller_outcome
         full = File.join(@context.root, APPLICATION_CONTROLLER)
-        return PathOutcome.skipped(APPLICATION_CONTROLLER) unless File.file?(full)
+        return Apply::PathOutcome.skipped(APPLICATION_CONTROLLER) unless File.file?(full)
 
-        BodyApply.call(
+        Apply::BodyApply.call(
           @context,
           APPLICATION_CONTROLLER,
           ApplicationControllerPatch.public_send(json_api_patch, File.read(full)),
@@ -98,9 +102,9 @@ module Aethorify
 
       def optional_patch(relative, patcher)
         full = File.join(@context.root, relative)
-        return PathOutcome.skipped(relative) unless File.file?(full)
+        return Apply::PathOutcome.skipped(relative) unless File.file?(full)
 
-        BodyApply.call(@context, relative, patcher.apply(File.read(full)))
+        Apply::BodyApply.call(@context, relative, patcher.apply(File.read(full)))
       end
     end
   end
