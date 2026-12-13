@@ -6,6 +6,11 @@ adapter: rswag_rapidoc
 extends: rswag_scalar
 omit:
 - public/scalar/standalone.js
+- public/scalar/aethor.css
+- public/scalar/aethor-logo.svg
+- public/scalar/fonts/exo-2-latin-400.woff2
+- public/scalar/fonts/exo-2-latin-600.woff2
+- public/scalar/fonts/OFL-Exo2.txt
 files:
 - path: spec/controllers/docs_controller_spec.rb
   source: spec/controllers/docs_controller_spec.rb.tt

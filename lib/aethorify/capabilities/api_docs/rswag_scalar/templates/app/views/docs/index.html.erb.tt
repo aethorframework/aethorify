@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>API docs</title>
+  <link rel="icon" href="/scalar/aethor-logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/scalar/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/scalar/aethor.css">
 </head>
 <body>
-  <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"telemetry":false,"showDeveloperTools":"never","agent":{"disabled":true}}'></script>
+  <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","agent":{"disabled":true}}'></script>
   <script src="/scalar/standalone.js"></script>
 </body>
 </html>

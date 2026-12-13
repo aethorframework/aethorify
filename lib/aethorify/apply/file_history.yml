@@ -1150,6 +1150,22 @@ app/views/docs/index.html.erb:
       <script src="/scalar/standalone.js"></script>
     </body>
     </html>
+  - |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>API docs</title>
+      <link rel="icon" href="/scalar/aethor-logo.svg" type="image/svg+xml">
+      <link rel="preload" href="/scalar/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+      <link rel="stylesheet" href="/scalar/aethor.css">
+    </head>
+    <body>
+      <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","agent":{"disabled":true}}'></script>
+      <script src="/scalar/standalone.js"></script>
+    </body>
+    </html>
 config/initializers/json_api.rb:
   status: retired
   capability: api
@@ -5833,6 +5849,114 @@ spec/controllers/docs_controller_spec.rb:
         it "renders the Scalar page" do
           get(root_path)
           expect(response.body).to include("api-reference")
+        end
+
+        context "when the environment is production" do
+          before do
+            stub_rails_env("production")
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and credentials are missing" do
+          before do
+            stub_rails_env("staging")
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and only the user is set" do
+          before do
+            stub_rails_env("staging")
+            ENV["DOCS_BASIC_AUTH_USER"] = "docs"
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and only the password is set" do
+          before do
+            stub_rails_env("staging")
+            ENV["DOCS_BASIC_AUTH_PASSWORD"] = "secret"
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and credentials are present" do
+          before do
+            stub_rails_env("staging")
+            ENV["DOCS_BASIC_AUTH_USER"] = "docs"
+            ENV["DOCS_BASIC_AUTH_PASSWORD"] = "secret"
+          end
+
+          it "challenges unauthenticated requests" do
+            get(root_path)
+            expect(response).to have_http_status(:unauthorized)
+          end
+
+          it "rejects invalid basic auth" do
+            credentials = ActionController::HttpAuthentication::Basic.encode_credentials("docs", "wrong")
+            get(root_path, headers: { "HTTP_AUTHORIZATION" => credentials })
+            expect(response).to have_http_status(:unauthorized)
+          end
+
+          it "returns success with valid basic auth" do
+            credentials = ActionController::HttpAuthentication::Basic.encode_credentials("docs", "secret")
+            get(root_path, headers: { "HTTP_AUTHORIZATION" => credentials })
+            expect(response).to have_http_status(:ok)
+          end
+        end
+      end
+    end
+  - |
+    # frozen_string_literal: true
+
+    require "rails_helper"
+
+    RSpec.describe DocsController, type: :request do
+      def stub_rails_env(name)
+        allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new(name))
+      end
+
+      around do |example|
+        keys = %w[DOCS_BASIC_AUTH_USER DOCS_BASIC_AUTH_PASSWORD]
+        originals = keys.index_with { |key| ENV[key] }
+        keys.each { |key| ENV.delete(key) }
+        example.run
+      ensure
+        originals.each do |key, value|
+          if value.nil?
+            ENV.delete(key)
+          else
+            ENV[key] = value
+          end
+        end
+      end
+
+      describe "GET /" do
+        it "returns http success" do
+          get(root_path)
+          expect(response).to have_http_status(:ok)
+        end
+
+        it "renders the Scalar page with the Aethor theme" do
+          get(root_path)
+          expect(response.body).to include("api-reference", "/scalar/aethor.css")
         end
 
         context "when the environment is production" do

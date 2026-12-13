@@ -6,8 +6,10 @@ The OpenAPI document of the app's API, and the page that renders it.
 
 The request specs document the API with [rswag](https://github.com/rswag/rswag);
 `rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml`, and [Scalar](https://scalar.com/)
-renders it at the root of the app. The page turns off Scalar's telemetry, developer tools and AI
-agent, and loads nothing from a CDN.
+renders it at the root of the app with the Aethor look and feel: the palette, the Exo 2 typeface and
+the crystal mark of [aethorframework.org](https://aethorframework.org/), in light and dark mode (it
+follows the system until the reader picks one). The page turns off Scalar's telemetry, developer tools
+and AI agent, and loads nothing from a CDN.
 
 | App file | Policy |
 |---|---|
@@ -17,6 +19,8 @@ agent, and loads nothing from a CDN.
 | `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb` | written once |
 | `spec/controllers/docs_controller_spec.rb` | written once |
 | `public/scalar/standalone.js` (Scalar API Reference 1.88.0, licence next to it) | written once |
+| `public/scalar/aethor.css`, `public/scalar/aethor-logo.svg` (the theme and the mark) | written once |
+| `public/scalar/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
 
 An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar
 page and its controller spec when it never changed them, and loses `public/rapidoc/rapidoc-min.js` when
@@ -50,7 +54,7 @@ adapters:
 | `spec/controllers/docs_controller_spec.rb` | written once |
 | `public/rapidoc/rapidoc-min.js` (RapiDoc 9.3.8, licence next to it) | written once |
 
-It does not write `public/scalar/standalone.js` (`omit:`). Switching between the two adapters replaces the
+It does not write `public/scalar/` (`omit:`). Switching between the two adapters replaces the
 page and its spec, and removes the other viewer's script, when the app never changed them.
 
 ## Both adapters

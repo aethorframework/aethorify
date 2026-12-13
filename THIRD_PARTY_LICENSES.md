@@ -33,6 +33,13 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Exo 2
+
+Vendored at `lib/aethorify/capabilities/api_docs/rswag_scalar/templates/public/scalar/fonts/` (`exo-2-latin-400.woff2`, `exo-2-latin-600.woff2`) and copied into generated apps by `aethorify init` (the `api_docs/rswag_scalar` adapter), for the Aethor theme of the API reference.
+
+- Source: <https://github.com/googlefonts/Exo-2.0>, the Latin subset
+- License: SIL Open Font License 1.1, in `lib/aethorify/capabilities/api_docs/rswag_scalar/templates/public/scalar/fonts/OFL-Exo2.txt`, which ships next to the fonts.
+
 ## RapiDoc 9.3.8
 
 Vendored at `lib/aethorify/capabilities/api_docs/rswag_rapidoc/templates/public/rapidoc/rapidoc-min.js` and copied into generated apps by `aethorify init` (the `api_docs/rswag_rapidoc` adapter).

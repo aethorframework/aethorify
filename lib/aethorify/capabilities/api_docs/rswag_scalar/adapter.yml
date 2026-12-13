@@ -26,6 +26,21 @@ files:
 - path: public/scalar/standalone.js
   source: public/scalar/standalone.js
   force: skip_existing
+- path: public/scalar/aethor.css
+  source: public/scalar/aethor.css
+  force: skip_existing
+- path: public/scalar/aethor-logo.svg
+  source: public/scalar/aethor-logo.svg
+  force: skip_existing
+- path: public/scalar/fonts/exo-2-latin-400.woff2
+  source: public/scalar/fonts/exo-2-latin-400.woff2
+  force: skip_existing
+- path: public/scalar/fonts/exo-2-latin-600.woff2
+  source: public/scalar/fonts/exo-2-latin-600.woff2
+  force: skip_existing
+- path: public/scalar/fonts/OFL-Exo2.txt
+  source: public/scalar/fonts/OFL-Exo2.txt
+  force: skip_existing
 - path: swagger/v1/swagger.yaml
   source: swagger/v1/swagger.yaml.erb
   force: skip_existing

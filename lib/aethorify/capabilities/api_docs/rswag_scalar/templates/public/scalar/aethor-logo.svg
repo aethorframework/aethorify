@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20.00 8.00 216.00 302.00" width="216" height="302" role="img" aria-label="Aethor thunder crystal">
+  <defs>
+    <linearGradient id="a1L" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8C77FF"/>
+      <stop offset="1" stop-color="#805EF4"/>
+    </linearGradient>
+    <linearGradient id="a1R" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7F5CF8"/>
+      <stop offset="1" stop-color="#6F46DD"/>
+    </linearGradient>
+    <linearGradient id="a2L" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7D62EB"/>
+      <stop offset="1" stop-color="#8E77FF"/>
+    </linearGradient>
+    <linearGradient id="a2R" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8064F0"/>
+      <stop offset="1" stop-color="#6943E0"/>
+    </linearGradient>
+    <linearGradient id="tL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFC857"/>
+      <stop offset="1" stop-color="#C96A00"/>
+    </linearGradient>
+    <linearGradient id="tR" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D98512"/>
+      <stop offset="1" stop-color="#7A2F00"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.5" stop-color="#FFE98A"/>
+      <stop offset="1" stop-color="#FFB000"/>
+    </linearGradient>
+    <linearGradient id="boltMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE9A0"/>
+      <stop offset="1" stop-color="#FFC21F"/>
+    </linearGradient>
+    <linearGradient id="boltLow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD35A"/>
+      <stop offset="1" stop-color="#FF9A00"/>
+    </linearGradient>
+    <linearGradient id="pTL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#CC7705"/>
+      <stop offset="1" stop-color="#B16705"/>
+    </linearGradient>
+    <linearGradient id="pTR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#BE6305"/>
+      <stop offset="1" stop-color="#A25404"/>
+    </linearGradient>
+    <linearGradient id="pBL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#BD6905"/>
+      <stop offset="1" stop-color="#A05804"/>
+    </linearGradient>
+    <linearGradient id="pBR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B45305"/>
+      <stop offset="1" stop-color="#9E4904"/>
+    </linearGradient>
+    <filter id="shade" x="-20%" y="-20%" width="150%" height="150%">
+      <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#2A0F00" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- Aether: stacked shards that read as an A -->
+  <polygon points="128,8 20,176 128,98" fill="url(#a1L)"/>
+  <polygon points="128,8 236,176 128,98" fill="url(#a1R)"/>
+  <polygon points="128,114 36,186 128,152" fill="url(#a2L)"/>
+  <polygon points="128,114 220,186 128,152" fill="url(#a2R)"/>
+
+  <clipPath id="cut"><path clip-rule="evenodd" d="M0 0 H256 V316 H0 Z M168,181 L98,244 L134,236 L128,308 L182,222 L158,230 Z"/></clipPath>
+  <g clip-path="url(#cut)">
+  <!-- Thor: lower figure bounded by the V that starts at the A's feet. Top ridge parallels the A's lower edge. -->
+  <polygon points="38.6,199 128,166 128,232" fill="url(#pTL)"/>
+  <polygon points="217.4,199 128,166 128,232" fill="url(#pTR)"/>
+  <polygon points="38.6,199 128,232 128,310" fill="url(#pBL)"/>
+  <polygon points="217.4,199 128,232 128,310" fill="url(#pBR)"/>
+
+  </g>
+</svg>
