@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../apply/template_body"
-
 module Aethorify
   module Capabilities
     # A patch an adapter can undo: it extends this module and defines `.revert(body)`, which takes the
@@ -52,7 +50,8 @@ module Aethorify
         # @param other [Manifest] another adapter's
         # @param own [Manifest] the applying adapter's
         # @param context [Apply::Context]
-        # @return [Boolean] whether the app has a file only the other adapter writes, as its template is
+        # @return [Boolean] whether the app has a file only the other adapter writes, as that adapter (in
+        #   this or an earlier version) wrote it
         def used?(other, own, context)
           ours = own.files.map(&:template)
           other.files.reject { |file| ours.include?(file.template) }.any? { |file| written?(file, context) }
@@ -62,7 +61,7 @@ module Aethorify
 
         def written?(file, context)
           full = File.join(context.root, file.path)
-          File.file?(full) && File.read(full) == Apply::TemplateBody.read(file.template, vars: context.vars)
+          File.file?(full) && file.written?(File.read(full), context.vars)
         end
       end
 

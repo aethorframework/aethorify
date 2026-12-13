@@ -68,6 +68,12 @@ module Aethorify
         !entry.retired? && entry.stale?(body, vars)
       end
 
+      # @param path [String] app path
+      # @return [Array<String>] the versions an earlier aethorify wrote of the file, none when unknown
+      def versions(path)
+        ENTRIES.fetch(path) { return [] }.versions
+      end
+
       # @param capability [String] the capability whose adapter removes them, e.g. `api`
       # @return [Array<Entry>] the retired files of the capability
       def retired(capability)

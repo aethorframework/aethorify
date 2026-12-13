@@ -63,7 +63,7 @@ module Aethorify
 
       # @param capability [String] the capability of the adapter that removes it
       # @return [Apply::FileHistory::Entry] the file as a copy another adapter removes while the app has
-      #   it as this template wrote it
+      #   it as this template, or an earlier version of it (Apply::FileHistory), wrote it
       def as_retired(capability)
         Apply::FileHistory::Entry.new(
           path:,
@@ -71,8 +71,16 @@ module Aethorify
           capability:,
           force:,
           erb: source.end_with?(".erb"),
-          versions: [File.read(template)],
+          versions: [File.read(template), *Apply::FileHistory.versions(path)].uniq,
         )
+      end
+
+      # @param body [String] the app's file
+      # @param vars [Hash] the app's template vars
+      # @return [Boolean] whether the app has the file as this template, or an earlier version of it,
+      #   wrote it: the app never changed it
+      def written?(body, vars)
+        body == Apply::TemplateBody.read(template, vars:) || Apply::FileHistory.earlier?(path, body, vars:)
       end
 
       # @return [Apply::FileEntry]

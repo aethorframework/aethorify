@@ -118,6 +118,35 @@ RSpec.describe Aethorify::Capabilities::Switch do
     end
   end
 
+  describe "an app with an earlier version of the other adapter's file" do
+    let(:earlier) do
+      Aethorify::Apply::FileHistory::Entry.new(
+        path: "config/search_alpha.yml",
+        status: "current",
+        capability: "search",
+        force: nil,
+        erb: false,
+        versions: ["alpha: v0\n"],
+      )
+    end
+
+    before do
+      stub_const("Aethorify::Apply::FileHistory::ENTRIES", { earlier.path => earlier })
+      alpha.new(context).apply
+      File.write(File.join(app_root, earlier.path), "alpha: v0\n")
+    end
+
+    it "removes the file" do
+      switch
+      expect(File).not_to exist(File.join(app_root, earlier.path))
+    end
+
+    it "removes the gems only the other adapter added" do
+      switch
+      expect(app_file("Gemfile")).not_to include("alpha-client")
+    end
+  end
+
   describe "#gems" do
     it "keeps a gem an adapter of another capability declares" do
       expect(described_class.new(beta.new(context), [alpha.new(context)], ["alpha-client"]).gems).to be_empty
