@@ -175,6 +175,11 @@ module Aethorify
     # hooks below do nothing by default, so an adapter overrides only what it needs. An adapter class
     # sets `MANIFEST = Manifest.load(__dir__)`.
     class Adapter
+      # The parts `aethor:endpoint` writes for this adapter (`:blueprint`, `:request_spec`...): the
+      # generator runs the step of a part only when an active adapter lists it. See
+      # Capabilities.endpoint_parts.
+      ENDPOINT_PARTS = [].freeze
+
       # @param context [Apply::Context] the app, and whether the apply is a dry run
       def initialize(context)
         @context = context

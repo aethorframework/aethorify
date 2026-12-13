@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../../../lib/generators/aethor/endpoint/endpoint_route"
+require_relative "../../../../lib/aethorify/generators/endpoint/route"
 
-RSpec.describe Aethor::Generators::EndpointRoute do
+RSpec.describe Aethorify::Generators::Endpoint::Route do
   subject(:route) { described_class.new("orders", %w[show index]) }
 
   describe "#added" do

@@ -25,6 +25,13 @@ RSpec.describe Aethorify::Capabilities do
     end
   end
 
+  describe ".endpoint_parts" do
+    it "lists what aethor:endpoint writes, from the api, operations and api_docs adapters" do
+      expect(described_class.endpoint_parts)
+        .to eq(%i[operations blueprint contracts controller routes openapi_schemas request_spec])
+    end
+  end
+
   describe ".gem_constraints" do
     it "lists the gems of every adapter with their constraint" do
       expect(described_class.gem_constraints)

@@ -14,6 +14,8 @@ module Aethorify
         # generate (swagger/v1/swagger.yaml), and the page at the root of the app that renders it.
         class Adapter < Capabilities::Adapter
           MANIFEST = Manifest.load(__dir__)
+          # The named schemas (spec/openapi/) and the rswag request spec that documents the actions.
+          ENDPOINT_PARTS = %i[openapi_schemas request_spec].freeze
           ROUTES = "config/routes.rb"
           PATCHES = {
             ".reek.yml" => ReekPatch,

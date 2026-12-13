@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../../../lib/generators/aethor/endpoint/endpoint_fields"
+require_relative "../../../../lib/aethorify/generators/endpoint/fields"
 
-RSpec.describe Aethor::Generators::EndpointFields do
+RSpec.describe Aethorify::Generators::Endpoint::Fields do
   subject(:fields) { described_class.new([total, group]) }
 
   let(:attribute) { Struct.new(:column_name, :name, :type, :reference?, keyword_init: true) }

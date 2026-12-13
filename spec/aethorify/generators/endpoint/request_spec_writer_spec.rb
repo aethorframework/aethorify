@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
-require_relative "../../../lib/generators/aethor/endpoint/request_spec_writer"
+require_relative "../../../../lib/aethorify/generators/endpoint/request_spec_writer"
 
-RSpec.describe Aethor::Generators::RequestSpecWriter do
+RSpec.describe Aethorify::Generators::Endpoint::RequestSpecWriter do
   subject(:writer) do
     described_class.new(
       route: resource.fetch(:route),
-      schemas: Aethor::Generators::RequestSpecSchemas.new(
+      schemas: Aethorify::Generators::Endpoint::RequestSpecSchemas.new(
         resource.dig(:names, :type),
         resource.fetch(:properties),
         resource[:components],
       ),
-      operations: Aethor::Generators::RequestSpecOperations.new(
+      operations: Aethorify::Generators::Endpoint::RequestSpecOperations.new(
         resource.fetch(:names),
         resource.fetch(:factory),
         "attributes_for(#{resource.fetch(:factory)})",

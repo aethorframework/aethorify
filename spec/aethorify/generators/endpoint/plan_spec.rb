@@ -1,14 +1,18 @@
 # frozen_string_literal: true
 
-require_relative "../../../lib/generators/aethor/endpoint/endpoint_plan"
+require_relative "../../../../lib/aethorify/generators/endpoint/plan"
 
-RSpec.describe Aethor::Generators::EndpointPlan do
+RSpec.describe Aethorify::Generators::Endpoint::Plan do
   subject(:plan) do
     described_class.new(
       names: names,
-      fields: Aethor::Generators::EndpointFields.new([]),
-      layout: Aethor::Generators::EndpointLayout.new(class_path: [], file_name: "order", plural_file_name: "orders"),
-      app: Aethor::Generators::EndpointApp.new(root),
+      fields: Aethorify::Generators::Endpoint::Fields.new([]),
+      layout: Aethorify::Generators::Endpoint::Layout.new(
+        class_path: [],
+        file_name: "order",
+        plural_file_name: "orders",
+      ),
+      app: Aethorify::Generators::Endpoint::App.new(root),
       actions: actions,
       operations: operations,
       replace_controller: false,
@@ -21,7 +25,7 @@ RSpec.describe Aethor::Generators::EndpointPlan do
 
   let(:names) do
     instance_double(
-      Aethor::Generators::EndpointNames,
+      Aethorify::Generators::Endpoint::Names,
       class_name: "Order",
       controller_class: "OrdersController",
       blueprint_name: "OrderBlueprint",
@@ -89,8 +93,8 @@ RSpec.describe Aethor::Generators::EndpointPlan do
   end
 
   it "names the schemas when the app has the module" do
-    write(Aethor::Generators::EndpointApp::OPENAPI_COMPONENTS, "")
-    write(Aethor::Generators::EndpointApp::SWAGGER_HELPER, "OpenapiComponents")
+    write(Aethorify::Generators::Endpoint::App::OPENAPI_COMPONENTS, "")
+    write(Aethorify::Generators::Endpoint::App::SWAGGER_HELPER, "OpenapiComponents")
     expect(plan.openapi_schemas_path).to eq("spec/openapi/orders.rb")
   end
 
@@ -126,6 +130,6 @@ RSpec.describe Aethor::Generators::EndpointPlan do
   end
 
   it "builds the resources line of the route with the actions" do
-    expect(plan.route).to be_a(Aethor::Generators::EndpointRoute)
+    expect(plan.route).to be_a(Aethorify::Generators::Endpoint::Route)
   end
 end

@@ -26,6 +26,7 @@ Rails:
   Include: &rails_code
     - "lib/aethorify.rb"
     - "lib/aethorify/{blueprint,json_api,operation,operation_context,organizer,railtie}.rb"
+    - "lib/aethorify/generators/**/*.rb"
     - "lib/generators/**/*.rb"
     - "spec/runtime_helper.rb"
     - "spec/aethorify/{blueprint,json_api,operation,operation_context,organizer}_spec.rb"

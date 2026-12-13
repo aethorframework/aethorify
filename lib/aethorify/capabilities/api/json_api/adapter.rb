@@ -12,6 +12,8 @@ module Aethorify
         # ApplicationController that includes the gem's concern (Aethorify::JsonApi).
         class Adapter < Capabilities::Adapter
           MANIFEST = Manifest.load(__dir__)
+          # The blueprint, the contracts, the JSON:API controller and its routes.
+          ENDPOINT_PARTS = %i[blueprint contracts controller routes].freeze
           APPLICATION_CONTROLLER = "app/controllers/application_controller.rb"
           # The concern an older aethorify wrote into the app: when the app changed it, it stays and
           # ApplicationController keeps including it.

@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../../../lib/generators/aethor/endpoint/endpoint_app"
+require_relative "../../../../lib/aethorify/generators/endpoint/app"
 
-RSpec.describe Aethor::Generators::EndpointApp do
+RSpec.describe Aethorify::Generators::Endpoint::App do
   subject(:app) { described_class.new(root) }
 
   let(:root) { Dir.mktmpdir }

@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../../../lib/generators/aethor/endpoint/request_spec_text"
+require_relative "../../../../lib/aethorify/generators/endpoint/request_spec_text"
 
-RSpec.describe Aethor::Generators::RequestSpecText do
+RSpec.describe Aethorify::Generators::Endpoint::RequestSpecText do
   subject(:text) { described_class.new(source) }
 
   let(:source) do

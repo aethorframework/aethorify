@@ -11,6 +11,8 @@ module Aethorify
         # itself, which brings dry-operation, dry-validation and Blueprinter.
         class Adapter < Capabilities::Adapter
           MANIFEST = Manifest.load(__dir__)
+          # One operation per action, with its spec (`aethor:endpoint -o`).
+          ENDPOINT_PARTS = %i[operations].freeze
 
           # @return [Boolean] also false while the Gemfile lacks aethorify, as in an app an older
           #   aethorify set up

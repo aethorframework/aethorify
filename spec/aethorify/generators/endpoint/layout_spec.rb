@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../../../lib/generators/aethor/endpoint/endpoint_layout"
+require_relative "../../../../lib/aethorify/generators/endpoint/layout"
 
-RSpec.describe Aethor::Generators::EndpointLayout do
+RSpec.describe Aethorify::Generators::Endpoint::Layout do
   subject(:layout) { described_class.new(class_path: %w[admin], file_name: "order", plural_file_name: "orders") }
 
   it "puts the blueprint in its namespace" do

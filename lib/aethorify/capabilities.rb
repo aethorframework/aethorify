@@ -42,6 +42,12 @@ module Aethorify
       DEFAULTS.map { |adapter| adapter::MANIFEST.label }
     end
 
+    # @return [Array<Symbol>] what `aethor:endpoint` writes: the parts the default adapters list
+    #   (Adapter::ENDPOINT_PARTS), in their order
+    def endpoint_parts
+      DEFAULTS.flat_map { |adapter| adapter::ENDPOINT_PARTS }.uniq
+    end
+
     # @return [Hash{String => String, nil}] every gem the adapters add, with its constraint
     def gem_constraints
       Gemfile::Catalog.constraints(DEFAULTS.map { |adapter| adapter::MANIFEST.gems })
