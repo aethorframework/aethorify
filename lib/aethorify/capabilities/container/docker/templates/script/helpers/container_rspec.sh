@@ -22,6 +22,7 @@ cd "${ROOT_DIR}"
 
 run_in_container() {
   local cid="$1" test_url
+  shift
   test_url="$(compose_app_test_database_url "${cid}")"
 
   if [[ "${SKIP_DB_PREPARE:-0}" != "1" ]]; then

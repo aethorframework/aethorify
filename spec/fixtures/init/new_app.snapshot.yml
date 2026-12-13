@@ -73,7 +73,7 @@ files:
     sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
     executable: false
   lefthook.yml:
-    sha256: 4e819b6c44363a2b111aae1c0db9e9534a6a338a7ef4e0cccf663a6c2970e0fe
+    sha256: 2f21f6b37f721f7fc6945e4673c8b85a34ac1fbba914c45ffaa4fc280beb59dc
     executable: false
   mise.toml:
     sha256: 5a3fcdb211530f117337a541bd058c9dddefb1ba0b71eb2ef9480c5bddff89a8
@@ -106,7 +106,7 @@ files:
     sha256: 0e2328db7815b4beb368c54716dd0143f0aac60d943112bb247402b53900f0a6
     executable: true
   script/helpers/container_rspec.sh:
-    sha256: 895cd2951c6de04dc0a3036647253adf3e9e7817ae2ec92305bb1e96a9577f66
+    sha256: ba593f1bbd421bb594b1e635ae584cbdeae478284e49fbc37694d1a4bc3ac190
     executable: true
   script/helpers/unit_tests.sh:
     sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5

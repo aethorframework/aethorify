@@ -30,6 +30,12 @@ RSpec.describe Aethorify::Capabilities::Automation::LefthookGithubActions::Adapt
   end
 
   describe "#apply" do
+    it "runs Brakeman without a pager, since lefthook gives commands a PTY" do
+      adapter.apply
+      run = YAML.load_file(File.join(root, "lefthook.yml")).dig("pre-push", "commands", "brakeman", "run")
+      expect(run).to include("--no-pager")
+    end
+
     context "when no other workflow scans the code" do
       it "writes the full verify workflow" do
         adapter.apply

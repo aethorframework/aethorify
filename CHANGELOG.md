@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-13
+
+### Fixed
+
+- `script/helpers/container_rspec.sh` no longer passes the container id to RSpec when it runs the suite in the Compose service: `bundle exec rspec <id> --fail-fast` failed with `cannot load such file -- /rails/<id>`, so the `tests` command of the `pre-push` hook always failed.
+- The `brakeman` command of `lefthook.yml` runs with `--no-pager`. Lefthook gives commands a PTY, Brakeman opened `less` on its report and `git push` waited for a key until GitHub closed the connection. `init` updates both files in an app that never changed them.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed
