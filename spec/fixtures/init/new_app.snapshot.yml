@@ -46,7 +46,7 @@ files:
     sha256: b6c4a3f66252d95ad1f00b5c35854c9d349572aaff252039bf41424bbfe31205
     executable: false
   app/views/docs/index.html.erb:
-    sha256: a985c1b85906038d6cdb47c577d43c333fea0a99018f99751d04a9603fbea0a4
+    sha256: af6ee13be1627cfa6f4f47efb9cf883bbde2f1a5d8a7f33458cbe6e2d1a06c46
     executable: false
   bin/docker-entrypoint.dev:
     sha256: edb565ff5ce7d42c3bcf037f8374d2583dca2e6ded886c345e69557023264fe7

@@ -12,7 +12,8 @@ follows the system until the reader picks one). The top of the sidebar shows the
 to it ("Powered by Aethor" on hover), and the title of the OpenAPI document (`info.title` in `spec/swagger_helper.rb`, which `DocsController` reads from
 `swagger/v1/swagger.yaml`), the page opens with its `info.description`, and the foot of the sidebar
 reads "Powered by Aethor · Scalar", a link to each, next to the light/dark toggle. The page turns off Scalar's telemetry, developer tools,
-AI agent and "Open API Client" button, and loads nothing from a CDN.
+AI agent and "Open API Client" button, sends Try it requests through no proxy (`proxyUrl` is empty),
+and loads nothing from a CDN.
 
 | App file | Policy |
 |---|---|

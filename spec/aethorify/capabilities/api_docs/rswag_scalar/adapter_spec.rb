@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
   include TmpRoot
 
@@ -28,6 +30,33 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
     it "mounts the docs at the root" do
       adapter.apply
       expect(File.read(routes)).to include(%(mount Rswag::Api::Engine => "/api-docs"), %(root "docs#index"))
+    end
+  end
+
+  describe "#apply, the docs page" do
+    let(:expected_configuration) do
+      {
+        "telemetry" => false,
+        "showDeveloperTools" => "never",
+        "hideClientButton" => true,
+        "agent" => { "disabled" => true },
+      }
+    end
+
+    def configuration
+      adapter.apply
+      page = File.read(File.join(root, "app/views/docs/index.html.erb"))
+      JSON.parse(page[/data-configuration='([^']*)'/, 1])
+    end
+
+    # Scalar only proxies requests in its standalone client (layout `web`); an empty proxyUrl keeps
+    # Try it and auth requests going straight from the browser, whatever a later Scalar defaults to.
+    it "sends requests through no proxy" do
+      expect(configuration).to include("proxyUrl" => "")
+    end
+
+    it "turns off telemetry, the developer tools, the client button and the AI agent" do
+      expect(configuration).to include(expected_configuration)
     end
   end
 
