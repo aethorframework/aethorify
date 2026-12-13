@@ -12,6 +12,29 @@ RSpec.describe Aethorify::Capabilities::Container::Docker::Adapter do
   end
 
   describe "#apply" do
+    context "with the script that runs the suite in the Compose service" do
+      let(:helpers) { File.join(root, "script/helpers") }
+      let(:bin) { File.join(root, "bin") }
+
+      before do
+        adapter.apply
+        File.write(File.join(helpers, "compose_app.sh"), <<~SH)
+          compose_app_service() { echo core; }
+          compose_app_container_id() { echo abc123def456; }
+          compose_app_test_database_url() { echo "postgres://db/core_test"; }
+        SH
+        FileUtils.mkdir_p(bin)
+        File.write(File.join(bin, "docker"), %(#!/usr/bin/env bash\necho "$@" >> "#{root}/docker_calls"\n))
+        FileUtils.chmod(0o755, File.join(bin, "docker"))
+      end
+
+      it "forwards only its own arguments to rspec, not the container id" do
+        env = { "PATH" => "#{bin}:#{ENV.fetch('PATH')}", "SKIP_DB_PREPARE" => "1" }
+        system(env, "bash", File.join(helpers, "container_rspec.sh"), "--fail-fast", exception: true)
+        expect(File.read(File.join(root, "docker_calls"))).to end_with("abc123def456 bundle exec rspec --fail-fast\n")
+      end
+    end
+
     it "writes Dockerfile.dev with a plain bundle install" do
       adapter.apply
       expect(File.read(dockerfile_dev)).to include("RUN bundle install")

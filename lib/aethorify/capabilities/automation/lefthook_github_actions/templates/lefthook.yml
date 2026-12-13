@@ -36,7 +36,8 @@ pre-push:
       run: COVERAGE=true bash script/helpers/container_rspec.sh --fail-fast
 
     brakeman:
-      run: bundle exec brakeman -q -w2
+      # --no-pager: lefthook runs commands in a PTY, so Brakeman opens `less` and waits for a key.
+      run: bundle exec brakeman -q -w2 --no-pager
 
     rubocop-security:
       run: rubocop --only ThreadSafety,Security,Performance,Naming,Bundler,Gemspec,Rake
