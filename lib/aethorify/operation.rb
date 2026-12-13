@@ -69,6 +69,12 @@ module Aethorify
       )
     end
 
+    # @param model [Class] an Active Record model
+    # @return [Dry::Monads::Result] Success(every record of the model, as a relation)
+    def all_records(model)
+      Success(model.all)
+    end
+
     # @return [Dry::Monads::Result] Success(record) or Failure(:not_found)
     def find_record(model, id)
       record = model.find_by(id: id)

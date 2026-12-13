@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "endpoint_plan"
+require_relative "../../../aethorify/capabilities"
+require_relative "../../../aethorify/generators/endpoint/plan"
 
 module Aethor
   module Generators
@@ -10,6 +11,12 @@ module Aethor
     # Rails finds it from the aethorify gem. `aethorify g resource`, `entity` and `endpoint` run it after
     # Rails' own generator; it also runs on its own.
     class EndpointGenerator < Rails::Generators::NamedBase
+      # What the generator works out (names, fields, files, routes), in lib/aethorify/generators/endpoint/.
+      Endpoint = Aethorify::Generators::Endpoint
+      # What it writes: the parts the app's adapters list (`:blueprint` for api/json_api,
+      # `:request_spec` for api_docs/rswag_rapidoc...).
+      PARTS = Aethorify::Capabilities.endpoint_parts
+
       source_root File.expand_path("templates", __dir__)
 
       argument :attributes, type: :array, default: [], banner: "field:type field:type"
@@ -17,7 +24,7 @@ module Aethor
       class_option :actions,
         type: :array,
         default: [],
-        desc: "Actions to expose (#{EndpointActions::ALL.join(" ")})"
+        desc: "Actions to expose (#{Endpoint::Actions::ALL.join(" ")})"
       class_option :collection, type: :boolean, default: false, desc: "NAME is the plural resource name (orders)"
       class_option :operations,
         type: :boolean,
@@ -46,10 +53,14 @@ module Aethor
       end
 
       def create_blueprint
+        return unless part?(:blueprint)
+
         template("blueprint.rb", plan.layout.blueprint, skip: true)
       end
 
       def create_contracts
+        return unless part?(:contracts)
+
         plan.contract_files.each do |action, path|
           @contract_action = action
           template("contract.rb", path, skip: true)
@@ -57,6 +68,8 @@ module Aethor
       end
 
       def create_operations
+        return unless part?(:operations)
+
         plan.operation_files.each do |action, operation, spec|
           @operation_action = action
           template("operation.rb", operation, skip: true)
@@ -67,6 +80,8 @@ module Aethor
       # Names the schemas of the resource in the OpenAPI document (spec/openapi/<plural>.rb), so SDKs get
       # named types. An app whose swagger_helper.rb does not load OpenapiComponents keeps them inline.
       def create_openapi_schemas
+        return unless part?(:openapi_schemas)
+
         path = plan.openapi_schemas_path
         notice = plan.openapi_notice
         template("openapi_schemas.rb", path, skip: true) if path
@@ -75,7 +90,7 @@ module Aethor
 
       # Documents the actions in the request spec: a new spec, or the missing operations of the one there is.
       def write_request_spec
-        change = plan.request_spec_change
+        change = part?(:request_spec) && plan.request_spec_change
         return unless change
         return create_file(*change.file) if change.new_file?
 
@@ -91,35 +106,54 @@ module Aethor
       end
 
       def create_controller
+        return unless part?(:controller)
+
         source = plan.controller_source
         create_file(plan.layout.controller, source, force: true) if source
       end
 
       def add_controller_actions
+        return unless part?(:controller)
+
         addition = plan.controller_addition
         inject_into_file(plan.layout.controller, addition, before: /^end\s*\z/) if addition
       end
 
-      def expose_routes
-        line = plan.route.added(plan.routes_source)
+      # Routes the actions: a new `resources` line, or the actions an existing one lacks.
+      def route_resource
+        return unless part?(:routes)
+
+        line, edit = plan.route_changes
         route(line) if line
+        gsub_file(Endpoint::App::ROUTES, *edit) if edit
       end
 
-      def extend_routes
-        edit = plan.route.extension(plan.routes_source)
-        gsub_file(EndpointApp::ROUTES, *edit) if edit
+      # Comments the model and the controller when they have none (Rails writes both without one), last,
+      # once the controller is written.
+      def describe_classes
+        return unless part?(:class_comments)
+
+        plan.class_comments.each { |path, body| create_file(path, body, force: true) }
       end
 
       private
 
+      def part?(name)
+        self.class::PARTS.include?(name)
+      end
+
       def plan
         @plan ||= begin
-          names = EndpointNames.new(class_name: class_name, singular_name: singular_name, plural_name: plural_name)
-          EndpointPlan.new(
+          names = Endpoint::Names.new(class_name: class_name, singular_name: singular_name, plural_name: plural_name)
+          Endpoint::Plan.new(
             names: names,
-            fields: EndpointFields.build(attributes, names.class_name),
-            layout: EndpointLayout.new(class_path: class_path, file_name: file_name, plural_file_name: plural_file_name),
-            app: EndpointApp.new(destination_root),
+            fields: Endpoint::Fields.build(attributes, names.class_name),
+            layout: Endpoint::Layout.new(
+              class_path: class_path,
+              file_name: file_name,
+              plural_file_name: plural_file_name,
+            ),
+            app: Endpoint::App.new(destination_root),
             actions: options[:actions],
             operations: options[:operations],
             replace_controller: options[:replace_controller],

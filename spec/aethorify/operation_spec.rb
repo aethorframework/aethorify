@@ -56,6 +56,20 @@ RSpec.describe Aethorify::Operation do
     end
   end
 
+  describe "#all_records" do
+    let(:model) { class_double(ActiveRecord::Base) }
+    let(:lister) { operation { step(all_records(ListedModel)) } }
+
+    before do
+      stub_const("ListedModel", model)
+    end
+
+    it "returns every record as a Success" do
+      allow(model).to receive(:all).and_return(:relation)
+      expect(lister.new.call(nil)).to eq(Dry::Monads::Success(:relation))
+    end
+  end
+
   describe "#find_record" do
     let(:model) { class_double(ActiveRecord::Base) }
     let(:finder) { operation { |id| step(find_record(FinderModel, id)) } }

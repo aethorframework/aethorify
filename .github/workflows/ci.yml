@@ -28,3 +28,8 @@ jobs:
       - name: RuboCop
         timeout-minutes: 5
         run: bundle exec rubocop --no-server --format github
+
+      # Explicit paths: `bundler-cache` installs the gems in vendor/bundle/, which Reek must not walk.
+      - name: Reek
+        timeout-minutes: 5
+        run: bundle exec reek lib spec dev

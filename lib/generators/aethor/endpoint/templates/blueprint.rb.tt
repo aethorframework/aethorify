@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+# Renders <%= class_name %> as a JSON:API resource of type `<%= plan.names.resource_type %>`.
 class <%= plan.names.blueprint_name %> < ApplicationBlueprint
   identifier :id
 <% if plan.fields.columns.any? -%>

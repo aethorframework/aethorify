@@ -1,0 +1,7 @@
+# What the mise adapter of the ruby capability adds to an app. It writes no file of its own:
+# adapter.rb rewrites the Ruby line of mise.toml, the Gemfile and the Dockerfiles to read
+# `.ruby-version`, and writes templates/mise.toml only when the app has no mise.toml.
+---
+capability: ruby
+adapter: mise
+files: []

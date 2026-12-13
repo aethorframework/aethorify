@@ -2,11 +2,11 @@
 
 ## RapiDoc 9.3.8
 
-Vendored at `lib/aethorify/templates/docs/public/rapidoc/rapidoc-min.js` and copied into generated apps by `aethorify init` (docs domain).
+Vendored at `lib/aethorify/capabilities/api_docs/rswag_rapidoc/templates/public/rapidoc/rapidoc-min.js` and copied into generated apps by `aethorify init` (the `api_docs` capability).
 
 - Source: <https://github.com/rapi-doc/RapiDoc> (npm package `rapidoc@9.3.8`)
 - License: MIT. Notices for the libraries bundled inside the minified file are in
-  `lib/aethorify/templates/docs/public/rapidoc/rapidoc-min.js.LICENSE.txt`.
+  `lib/aethorify/capabilities/api_docs/rswag_rapidoc/templates/public/rapidoc/rapidoc-min.js.LICENSE.txt`.
 
 ```
 MIT License

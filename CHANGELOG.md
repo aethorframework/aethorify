@@ -1,5 +1,23 @@
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-12
+
+### Added
+
+- `Aethorify::Operation#all_records(model)` returns `Success(model.all)`, as `find_record` does for one record. The `index` operation `aethor:endpoint -o` writes uses it: `step(all_records(Order))`.
+
+### Changed
+
+- `aethorify -v` and `aethorify --version` print the version; the hidden `aethorify version` command is gone. After a command, `-v` is still `--verbose` (`aethorify init -v`).
+- `init` sets up an app one capability at a time, each through the adapter that provides it, in place of its six domains: `container/docker`, `ruby/mise`, `quality/rspec_rubocop`, `guides/agents`, `operations/dry_operation`, `api/json_api`, `api_docs/rswag_rapidoc` and `automation/lefthook_github_actions`. It writes the same files; `init -v` reports `Standardizing quality/rspec_rubocop` and `Skipping api_docs/rswag_rapidoc (already present)`. Each adapter lives in `lib/aethorify/capabilities/<capability>/<adapter>/`, and `aethor:endpoint` asks the adapters what to write. The hint to run `bundle exec lefthook install -f` shows only when `lefthook.yml` or the Gemfile changed. `doc/standards.md`, `DocsController` and the `verify` and `image` workflows name the capability and its `adapter.yml` instead of the old domains and `templates/contract.yml`; `init` updates them in an app that never changed them.
+
+### Fixed
+
+- `init` updates the files it writes only once (`skip_existing`) when the app never changed them. A file that is one of the versions an earlier aethorify wrote, rendered with the app's name, gets the current template; a file you changed stays. An app set up before 0.2.0 now gets `spec/swagger_helper.rb` with the named schemas (`OpenapiComponents`) and the OpenAPI 3.0.3 `swagger/v1/swagger.yaml`, which `init --force` used to keep. `init` without `--force` also runs a capability that has such a file. The versions come from the git history of the templates, in `lib/aethorify/apply/file_history.yml` (`rake file_history`), which also lists the copies `init` removes because they moved into the gem.
+- The code `aethorify g resource|entity|endpoint` writes passes Reek. The blueprint, the contracts and the operations come with a comment that describes them, and the model and the controller, which Rails writes without one, get one when they have none (IrresponsibleModule). The `index` operation no longer reads like a function that ignores its object (UtilityFunction). An app that customized the templates in `lib/templates/aethor/endpoint/` keeps its own.
+- `init` without `--force` runs a capability whose edits of the app's own files are missing, not only one whose files are. An app with its own `ApplicationBlueprint` and `ApplicationContract` but an `ApplicationController` without `include Aethorify::JsonApi` gets the include. An untouched `verify.yml` from an earlier aethorify is recognised and updated: its versions are now rendered with the vars the workflow templates get (`security`).
+- `init` without `--force` updates the files the gem owns (`convention`: `lefthook.yml`, the `script/helpers/` scripts, `bin/docker-entrypoint.dev`) when they differ from the current template. An app set up by 0.1.x kept its old `script/helpers/unit_tests.sh`, because `init` only checked that the file was there.
+
 ## [0.2.0] - 2026-12-11
 
 ### Changed

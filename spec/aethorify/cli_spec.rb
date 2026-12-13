@@ -6,15 +6,37 @@ RSpec.describe Aethorify::CLI do
   end
 
   describe ".run" do
-    it_behaves_like "a CLI command", argv: %w[gems update], command_class: Aethorify::UpdateGems
-    it_behaves_like "a CLI command", argv: %w[gems upgrade], command_class: Aethorify::UpgradeGems
-    it_behaves_like "a CLI command", argv: %w[actions update], command_class: Aethorify::UpdateActions
-    it_behaves_like "a CLI command", argv: %w[actions upgrade], command_class: Aethorify::UpgradeActions
-    it_behaves_like "a CLI command", argv: %w[init], command_class: Aethorify::Init
+    it_behaves_like "a CLI command", argv: %w[gems update], command_class: Aethorify::CLI::Commands::UpdateGems
+    it_behaves_like "a CLI command", argv: %w[gems upgrade], command_class: Aethorify::CLI::Commands::UpgradeGems
+    it_behaves_like "a CLI command", argv: %w[actions update], command_class: Aethorify::CLI::Commands::UpdateActions
+    it_behaves_like "a CLI command", argv: %w[actions upgrade], command_class: Aethorify::CLI::Commands::UpgradeActions
+    it_behaves_like "a CLI command", argv: %w[init], command_class: Aethorify::CLI::Commands::Init
 
-    context "with --version" do
-      it "prints the gem version" do
-        expect(run_cli("--version")).to have_attributes(status: 0, stdout: "#{Aethorify::VERSION}\n")
+    %w[--version -v].each do |flag|
+      context "with #{flag}" do
+        it "prints the gem version" do
+          expect(run_cli(flag)).to have_attributes(status: 0, stdout: "#{Aethorify::VERSION}\n")
+        end
+      end
+    end
+
+    context "with the old version command" do
+      it "is no longer a command" do
+        expect(run_cli("version")).to have_attributes(status: 1)
+      end
+    end
+
+    context "with -v after a command" do
+      let(:init) { instance_double(Aethorify::CLI::Commands::Init, call: nil) }
+
+      before do
+        allow(Aethorify::CLI::Commands::Init).to receive(:new).and_return(init)
+      end
+
+      it "means --verbose" do
+        run_cli("init", "-v")
+        expect(Aethorify::CLI::Commands::Init)
+          .to have_received(:new).with(hash_including(options: an_object_having_attributes(verbose?: true)))
       end
     end
 
@@ -25,7 +47,7 @@ RSpec.describe Aethorify::CLI do
             "Usage: aethorify COMMAND [OPTIONS]",
             "Commands:", "init", "new", "generate",
             "Domain Commands:", "actions", "gems", "update", "upgrade",
-            "Global Options:", "--dry-run", "-v, --verbose", "-h, --help", "--version",
+            "Global Options:", "--dry-run", "-v, --verbose", "-h, --help", "-v, --version",
           ]
         end
 
@@ -42,26 +64,26 @@ RSpec.describe Aethorify::CLI do
     end
 
     context "with init --force --alias" do
-      let(:init) { instance_double(Aethorify::Init, call: nil) }
+      let(:init) { instance_double(Aethorify::CLI::Commands::Init, call: nil) }
       let(:forced) { an_object_having_attributes(force?: true) }
 
       before do
-        allow(Aethorify::Init).to receive(:new).and_return(init)
+        allow(Aethorify::CLI::Commands::Init).to receive(:new).and_return(init)
         allow(Dir).to receive(:pwd).and_return("/work/app")
       end
 
       it "passes force and the alias to Init" do
         run_cli("init", "--force", "--alias", "billing")
-        expect(Aethorify::Init)
+        expect(Aethorify::CLI::Commands::Init)
           .to have_received(:new)
           .with(hash_including(app_alias: "billing", root: "/work/app", options: forced))
       end
 
       it "gives Init the tools to install the gems" do
         run_cli("init", "--force", "--alias", "billing")
-        expect(Aethorify::Init)
+        expect(Aethorify::CLI::Commands::Init)
           .to have_received(:new)
-          .with(hash_including(tools: an_instance_of(Aethorify::ToolRunner)))
+          .with(hash_including(tools: an_instance_of(Aethorify::CLI::ToolRunner)))
       end
 
       it "returns success" do
@@ -70,10 +92,10 @@ RSpec.describe Aethorify::CLI do
     end
 
     context "with new" do
-      let(:app) { instance_double(Aethorify::NewApp, call: nil) }
+      let(:app) { instance_double(Aethorify::CLI::Commands::NewApp, call: nil) }
 
       before do
-        allow(Aethorify::NewApp).to receive(:new).and_return(app)
+        allow(Aethorify::CLI::Commands::NewApp).to receive(:new).and_return(app)
       end
 
       it "returns success" do
@@ -82,7 +104,9 @@ RSpec.describe Aethorify::CLI do
 
       it "creates the app" do
         run_cli("new", "billing")
-        expect(Aethorify::NewApp).to have_received(:new).with(hash_including(name: "billing", rails_args: []))
+        expect(Aethorify::CLI::Commands::NewApp)
+          .to have_received(:new)
+          .with(hash_including(name: "billing", rails_args: []))
       end
 
       it "runs the app creation" do
@@ -92,11 +116,13 @@ RSpec.describe Aethorify::CLI do
 
       it "passes the options after -- to rails new" do
         run_cli("new", "billing", "--", "--skip-active-storage")
-        expect(Aethorify::NewApp).to have_received(:new).with(hash_including(rails_args: %w[--skip-active-storage]))
+        expect(Aethorify::CLI::Commands::NewApp)
+          .to have_received(:new)
+          .with(hash_including(rails_args: %w[--skip-active-storage]))
       end
 
       it "reports a failure" do
-        allow(app).to receive(:call).and_raise(Aethorify::NewApp::Error, "billing already exists")
+        allow(app).to receive(:call).and_raise(Aethorify::CLI::Commands::NewApp::Error, "billing already exists")
         expect(run_cli("new", "billing"))
           .to have_attributes(status: 1, stderr: match(/error\s+billing already exists/))
       end
@@ -107,11 +133,11 @@ RSpec.describe Aethorify::CLI do
     end
 
     context "with generate" do
-      let(:generate) { instance_double(Aethorify::Generate, call: nil) }
+      let(:generate) { instance_double(Aethorify::CLI::Commands::Generate, call: nil) }
       let(:scaffold_args) { %w[scaffold Group name:string --no-helper --skip-routes] }
 
       before do
-        allow(Aethorify::Generate).to receive(:new).and_return(generate)
+        allow(Aethorify::CLI::Commands::Generate).to receive(:new).and_return(generate)
       end
 
       %w[g generate].each do |name|
@@ -121,7 +147,7 @@ RSpec.describe Aethorify::CLI do
 
         it "keeps the options for Rails through `#{name}`" do
           run_cli(name, *scaffold_args)
-          expect(Aethorify::Generate).to have_received(:new).with(hash_including(args: scaffold_args))
+          expect(Aethorify::CLI::Commands::Generate).to have_received(:new).with(hash_including(args: scaffold_args))
         end
 
         it "runs the generator through `#{name}`" do
@@ -132,18 +158,22 @@ RSpec.describe Aethorify::CLI do
 
       it "takes its own options before the generator" do
         run_cli("g", "--dry-run", "scaffold", "Group")
-        expect(Aethorify::Generate)
+        expect(Aethorify::CLI::Commands::Generate)
           .to have_received(:new)
           .with(hash_including(args: %w[scaffold Group], options: an_object_having_attributes(dry_run?: true)))
       end
 
       it "leaves --help of a generator to Rails" do
         run_cli("g", "scaffold", "--help")
-        expect(Aethorify::Generate).to have_received(:new).with(hash_including(args: %w[scaffold --help]))
+        expect(Aethorify::CLI::Commands::Generate)
+          .to have_received(:new)
+          .with(hash_including(args: %w[scaffold --help]))
       end
 
       it "reports a failure" do
-        allow(generate).to receive(:call).and_raise(Aethorify::Generate::Error, "not a Rails app (missing bin/rails)")
+        allow(generate)
+          .to receive(:call)
+          .and_raise(Aethorify::CLI::Commands::Generate::Error, "not a Rails app (missing bin/rails)")
         expect(run_cli("g", "scaffold", "Group"))
           .to have_attributes(status: 1, stderr: match(/error\s+not a Rails app/))
       end
@@ -163,7 +193,9 @@ RSpec.describe Aethorify::CLI do
 
     context "when gems update raises" do
       before do
-        allow(Aethorify::UpdateGems).to receive(:new).and_raise(Aethorify::UpdateGems::Error, "missing_gemfile")
+        allow(Aethorify::CLI::Commands::UpdateGems)
+          .to receive(:new)
+          .and_raise(Aethorify::CLI::Commands::UpdateGems::Error, "missing_gemfile")
       end
 
       it "prints the error and returns failure" do
@@ -173,9 +205,9 @@ RSpec.describe Aethorify::CLI do
 
     context "when actions upgrade raises" do
       before do
-        allow(Aethorify::UpgradeActions)
+        allow(Aethorify::CLI::Commands::UpgradeActions)
           .to receive(:new)
-          .and_raise(Aethorify::UpgradeActions::Error, "missing_workflows")
+          .and_raise(Aethorify::CLI::Commands::UpgradeActions::Error, "missing_workflows")
       end
 
       it "prints the error and returns failure" do

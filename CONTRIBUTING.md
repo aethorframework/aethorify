@@ -17,7 +17,40 @@ bundle exec rspec
 bundle exec rubocop
 ```
 
-The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec and RuboCop.
+The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec, RuboCop and Reek (`bundle exec reek lib spec dev`), which CI runs. RuboCop and Reek keep their default configuration: fix an offense in the code, not in `.rubocop.yml` or `.reek.yml`.
+
+`dev/` holds the maintainer tools (`bin/bump`, `bin/sandbox`, `rake file_history`), under a `Dev` module; the gem ships only `lib/` and `exe/`, so none of it reaches users. Their specs live in `spec/dev/`.
+
+## Where things go
+
+| It is | It goes in |
+|---|---|
+| A class an app inherits from or includes (`Aethorify::Operation`, `Aethorify::JsonApi`) | `lib/aethorify/<name>.rb` |
+| A command of `aethorify`, or what only the command uses (reporter, prompts, identity) | `lib/aethorify/cli/`, commands in `lib/aethorify/cli/commands/` |
+| Something every capability uses to write files (dry runs, skip rules, file history) | `lib/aethorify/apply/` |
+| Gemfile or lockfile parsing and editing | `lib/aethorify/gemfile/` |
+| A file, gem or edit one tool adds to an app | `lib/aethorify/capabilities/<capability>/<adapter>/` (see [Adding an adapter](#adding-an-adapter)) |
+| A Rails generator | `lib/generators/aethor/<name>/` (what Rails looks up: the generator, `USAGE`, `templates/`), and its logic in `lib/aethorify/generators/<name>/` |
+| A maintainer tool | `dev/` |
+| A helper shared by plain-Ruby code (processes, YAML) | `lib/aethorify/support/` |
+
+Specs mirror these paths: the spec of `lib/aethorify/apply/applicator.rb` is `spec/aethorify/apply/applicator_spec.rb`, and the one of `dev/bump.rb` is `spec/dev/bump_spec.rb`. A class nested in another one of the same file gets a directory named after it, as RuboCop's `RSpec/SpecFilePathFormat` asks: `RubyPin::Dockerfile`, in `ruby_pin.rb`, is specified in `ruby_pin/dockerfile_spec.rb`. The command is plain Ruby and runs without Rails; the runtime classes and the generators run inside a Rails app, which is why only they are under RuboCop's Rails cops (see `.rubocop.yml`).
+
+## Adding an adapter
+
+`aethorify init` sets up an app one capability at a time (`quality`, `api_docs`...), each with the adapter, the tool, that provides it. `Aethorify::Capabilities::DEFAULTS` (`lib/aethorify/capabilities.rb`) lists the default adapter of each capability, in the order `init` applies them; `lib/aethorify/capabilities/README.md` lists them and each capability's README says what its adapter writes. An adapter is a directory, `lib/aethorify/capabilities/<capability>/<adapter>/`:
+
+- `adapter.yml`: the capability, the adapter's name, its `files` and its `gems`. Each file has the app `path`, its `source` under `templates/`, a `force` policy (`convention`: the gem owns it and `init` keeps it as the template is; `skip_existing`: written once, then the app's) and `executable: true` for scripts. Gems go under their Gemfile group (`default`, `development`, `test`, `development_test`), with a `constraint` when aethorify's templates or generated code depend on their major.
+- `templates/`: what it writes. `.erb` files are rendered with the app's vars (`app_alias`, `workspace_name`). Ruby sources end in `.tt` and dotfiles drop their leading dot (`rubocop.yml` for `.rubocop.yml`), so RuboCop, Reek and Zeitwerk do not take them for library code.
+- `adapter.rb`: `class Adapter < Capabilities::Adapter` with `MANIFEST = Manifest.load(__dir__)`. That is enough for an adapter that only writes files and adds gems. Override what needs code, and nothing else:
+  - `patches`: the app's own files the adapter edits, each with a class whose `.apply(body)` returns the edited body (put them next to `adapter.rb`);
+  - `extra_outcomes`: anything else it writes; `gemfile_patch`: an edit of the Gemfile before its gems go in;
+  - `ready_error`: why it cannot apply to an app (`:missing_routes`), and `ready_after` when another capability removes that error;
+  - `present?`: when the app already has it, if its files and patches do not tell (`ruby/mise`). By default an adapter is present when `init` would leave the app as it is: its files are as `init` leaves them, rendered with the vars its templates get (`file_context`), and its patches have nothing left to change. So an edit `init` must make goes in `patches`, not in `extra_outcomes`, or `init` skips it on an app that has the files;
+  - `warnings`: what to tell the operator after it ran;
+  - `ENDPOINT_PARTS`: what `aethor:endpoint` writes for it (`:blueprint`, `:request_spec`...).
+
+Then register it in `Capabilities::DEFAULTS`, add its spec under `spec/aethorify/capabilities/<capability>/<adapter>/` and its row in the capabilities README. If it replaces files an earlier aethorify wrote, run `bundle exec rake file_history`, so `init` recognises the versions apps never changed. Check it end to end with `bin/sandbox new`: the `init` snapshots in `spec/fixtures/init/` show what changes in a new app and in one set up by 0.1.5 (`UPDATE_SNAPSHOTS=1 bundle exec rspec spec/aethorify/cli/commands/init_spec.rb -e snapshot` rewrites them; review their diff).
 
 ### Trying the packaged gem
 
@@ -72,16 +105,16 @@ The trusted publisher of `aethorify` on RubyGems.org names the workflow `release
 
 `main` is protected: it requires a pull request, passing checks and signed commits, so nothing is committed or pushed to it directly.
 
-1. Add notes under `## [Unreleased]` in `CHANGELOG.md`.
+1. Add notes under `## [Unreleased]` in `CHANGELOG.md`. If a template or an `adapter.yml` changed since the last release, run `bundle exec rake file_history` (in a full clone, not a shallow one) and commit `lib/aethorify/apply/file_history.yml`: it holds every version of the app files earlier releases wrote, which is how `init` recognises the files apps never changed, to update them or, once they move into the gem, remove them.
 2. On a branch, run `bin/bump patch` (or `minor`, `major`, or an exact `X.Y.Z`). It rewrites `lib/aethorify/version.rb`, folds `## [Unreleased]` into a dated section, and updates the pins in `README.md` and `Gemfile.lock`. Commit those files.
 3. Open a pull request, wait for the checks and the CLA job, and merge it.
-4. The workflow sees the untagged version, runs RSpec and RuboCop, then `rake release`: it builds the gem, tags `vX.Y.Z`, pushes the tag and the gem, and creates the GitHub Release with the `.gem` attached.
+4. The workflow sees the untagged version, runs RSpec, RuboCop and Reek, then `rake release`: it builds the gem, tags `vX.Y.Z`, pushes the tag and the gem, and creates the GitHub Release with the `.gem` attached.
 
 If the workflow fails after the merge, fix the cause and run **Release** again from the Actions tab (`workflow_dispatch`): it releases as long as the tag is still missing.
 
 ### Raising a gem cap
 
-The gem catalog in `lib/aethorify/templates/contract.yml` caps each gem that aethorify's configuration, templates or generated code depend on at a major (`constraint: "~> 1.0"`). Rails has its own cap, `RailsCli::REQUIREMENT` in `lib/aethorify/rails_cli.rb` (`~> 8.0`): `new` installs and runs the newest Rails inside it, and `init` refuses an app whose `Gemfile.lock` resolves Rails outside it. When a new major comes out:
+The gem catalog, the `gems:` of each `lib/aethorify/capabilities/<capability>/<adapter>/adapter.yml`, caps each gem that aethorify's configuration, templates or generated code depend on at a major (`constraint: "~> 1.0"`). Rails has its own cap, `CLI::RailsCli::REQUIREMENT` in `lib/aethorify/cli/rails_cli.rb` (`~> 8.0`): `new` installs and runs the newest Rails inside it, and `init` refuses an app whose `Gemfile.lock` resolves Rails outside it. When a new major comes out:
 
 1. On a branch, raise the cap and adapt the templates (`.rubocop.yml`, `.reek.yml`, the base classes, the generators) to it.
 2. Run the **Canary** workflow on that branch (`workflow_dispatch`). It creates an app with `aethorify new`, generates a resource with operations, and runs RuboCop, Reek and RSpec on it.
