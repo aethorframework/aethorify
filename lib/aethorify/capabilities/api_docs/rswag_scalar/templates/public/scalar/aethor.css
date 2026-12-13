@@ -40,15 +40,30 @@ body {
   overscroll-behavior: none;
 }
 
+/* Exo 2 across the whole page (code keeps Scalar's monospace, --scalar-font-code): Scalar reads
+   --scalar-font everywhere, and its toasts set a font of their own. */
+html:root,
 body.light-mode,
 body.dark-mode {
   --scalar-font: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html:root body,
+body [data-sonner-toaster] {
+  font-family: var(--scalar-font);
+}
+
+body.light-mode,
+body.dark-mode {
   --scalar-radius: 6px;
   --scalar-radius-lg: 10px;
   --scalar-radius-xl: 14px;
 }
 
-body.dark-mode {
+/* The dark palette: the page in dark mode, and the cards Scalar always draws dark (the request
+   examples, `.request-card.dark-mode`), in light mode too. */
+body.dark-mode,
+body .dark-mode {
   --scalar-background-1: var(--aethor-void);
   --scalar-background-2: var(--aethor-night);
   --scalar-background-3: var(--aethor-slate);
@@ -114,28 +129,152 @@ body.light-mode {
   --scalar-sidebar-search-color: var(--aethor-slate);
 }
 
-/* The crystal and the wordmark at the top of the sidebar, as on aethorframework.org. */
-body .t-doc__sidebar::before {
-  content: "Aethor";
+/* The top of the sidebar (aethor.js): the floating crystal, a link to aethorframework.org, and the
+   app's name, the title of its OpenAPI document. The float, glow and shadow are the site's, at the
+   size of the mark. */
+body .aethor-brand {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
   flex: none;
-  min-height: 1.75rem;
-  padding: 1rem 1rem 0.5rem 3.1rem;
-  background: url("/scalar/aethor-logo.svg") no-repeat 1rem 50% / auto 1.75rem;
-  font-family: "Exo 2", system-ui, sans-serif;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.1rem 1rem 0.6rem;
+}
+
+body .aethor-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body .aethor-mark:focus-visible {
+  outline: 2px solid var(--scalar-color-accent);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+body .aethor-glow {
+  position: absolute;
+  inset: -45% -60%;
+  background:
+    radial-gradient(closest-side, var(--aethor-glow), transparent 70%),
+    radial-gradient(closest-side at 50% 75%, var(--aethor-glow-warm), transparent 70%);
+  pointer-events: none;
+  animation: aethor-breathe 6s ease-in-out infinite;
+}
+
+body .aethor-float {
+  position: relative;
+  display: block;
+  width: 100%;
+  animation: aethor-levitate 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+body .aethor-float img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 5px var(--aethor-glow));
+}
+
+body .aethor-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -0.45rem;
+  width: 70%;
+  height: 0.22rem;
+  margin-left: -35%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aethor-shadow), transparent);
+  pointer-events: none;
+  animation: aethor-ground 6s ease-in-out infinite;
+}
+
+body .aethor-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 1.15rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--scalar-sidebar-color-1);
 }
 
-/* Headings in the brand's typeface and weight. */
+body.dark-mode {
+  --aethor-glow: rgba(142, 119, 255, 0.28);
+  --aethor-glow-warm: rgba(204, 119, 5, 0.14);
+  --aethor-shadow: rgba(0, 0, 0, 0.7);
+}
+
+body.light-mode {
+  --aethor-glow: rgba(128, 100, 240, 0.22);
+  --aethor-glow-warm: rgba(180, 83, 5, 0.1);
+  --aethor-shadow: rgba(42, 45, 79, 0.35);
+}
+
+@keyframes aethor-levitate {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50% { transform: translateY(-3px) rotate(0.6deg); }
+}
+
+@keyframes aethor-ground {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.72); opacity: 0.45; }
+}
+
+@keyframes aethor-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .aethor-glow,
+  body .aethor-float,
+  body .aethor-shadow {
+    animation: none;
+  }
+}
+
+/* "Powered by Aethor · Scalar" at the foot of the sidebar, next to the light/dark toggle (aethor.js):
+   two links in one style, sober and dim like the footer of aethorframework.org. */
+body .aethor-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+}
+
+body .aethor-credits a {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--scalar-sidebar-color-2);
+  opacity: 0.75;
+  text-decoration: none;
+}
+
+body .aethor-credits a:hover,
+body .aethor-credits a:focus-visible {
+  color: var(--scalar-color-accent);
+  opacity: 1;
+  text-decoration: none;
+}
+
+body .aethor-credit::after {
+  content: "·";
+  display: inline-block;
+  margin: 0 0.45em;
+  color: var(--scalar-sidebar-color-2);
+}
+
+/* Headings in the brand's weight. */
 body .scalar-app h1,
 body .scalar-app h2,
 body .scalar-app h3 {
-  font-family: "Exo 2", system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: 0.01em;
 }

@@ -894,6 +894,62 @@ app/controllers/docs_controller.rb:
         ENV["DOCS_BASIC_AUTH_PASSWORD"].to_s
       end
     end
+  - |
+    # frozen_string_literal: true
+
+    # Serves the OpenAPI home (the `api_docs` capability of `aethorify init`).
+    # Uses ActionController::Base (not ApplicationController)
+    # so HTTP basic and HTML views work in an API-only app.
+    # Env-gated:
+    #   - Public in development
+    #   - HTTP basic in staging
+    #   - 404 in production
+    class DocsController < ActionController::Base
+      before_action :reject_hidden_docs
+      before_action :authenticate_staging_docs, if: :authenticate_staging_docs?
+
+      def index
+        render(:index, layout: false)
+      end
+
+      private
+
+      def reject_hidden_docs
+        head(:not_found) if hide_docs?
+      end
+
+      def authenticate_staging_docs
+        authenticate_or_request_with_http_basic do |user, password|
+          user_ok = ActiveSupport::SecurityUtils.secure_compare(user, docs_basic_auth_user)
+          password_ok = ActiveSupport::SecurityUtils.secure_compare(password, docs_basic_auth_password)
+          user_ok & password_ok
+        end
+      end
+
+      def hide_docs?
+        Rails.env.production? || (staging_docs? && missing_docs_credentials?)
+      end
+
+      def authenticate_staging_docs?
+        staging_docs? && !missing_docs_credentials?
+      end
+
+      def staging_docs?
+        Rails.env.staging?
+      end
+
+      def missing_docs_credentials?
+        docs_basic_auth_user.empty? || docs_basic_auth_password.empty?
+      end
+
+      def docs_basic_auth_user
+        ENV["DOCS_BASIC_AUTH_USER"].to_s
+      end
+
+      def docs_basic_auth_password
+        ENV["DOCS_BASIC_AUTH_PASSWORD"].to_s
+      end
+    end
 app/operations/application_operation.rb:
   status: current
   capability: operations
@@ -1164,6 +1220,40 @@ app/views/docs/index.html.erb:
     <body>
       <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","agent":{"disabled":true}}'></script>
       <script src="/scalar/standalone.js"></script>
+    </body>
+    </html>
+  - |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title><%= @api_title %></title>
+      <link rel="icon" href="/scalar/aethor-logo.svg" type="image/svg+xml">
+      <link rel="preload" href="/scalar/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+      <link rel="stylesheet" href="/scalar/aethor.css">
+    </head>
+    <body data-app-name="<%= @api_title %>">
+      <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","agent":{"disabled":true}}'></script>
+      <script src="/scalar/standalone.js"></script>
+      <script src="/scalar/aethor.js"></script>
+    </body>
+    </html>
+  - |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title><%= @api_title %></title>
+      <link rel="icon" href="/scalar/aethor-logo.svg" type="image/svg+xml">
+      <link rel="preload" href="/scalar/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+      <link rel="stylesheet" href="/scalar/aethor.css">
+    </head>
+    <body data-app-name="<%= @api_title %>">
+      <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","hideClientButton":true,"agent":{"disabled":true}}'></script>
+      <script src="/scalar/standalone.js"></script>
+      <script src="/scalar/aethor.js"></script>
     </body>
     </html>
 config/initializers/json_api.rb:
@@ -5472,6 +5562,350 @@ lib/generators/aethor/page/templates/page_spec.rb.tt:
       end
     <% end -%>
     end
+public/scalar/aethor.css:
+  status: current
+  capability: api_docs
+  erb: false
+  versions:
+  - |
+    /*
+     * Aethor look and feel for the Scalar API reference (the api_docs/rswag_scalar adapter of aethorify).
+     * The palette, the Exo 2 typeface and the crystal mark of https://aethorframework.org/. Scalar sets
+     * `light-mode` or `dark-mode` on <body>, following the system until the reader picks one; the
+     * `body.` selectors win over the ones Scalar injects after this file.
+     */
+
+    :root {
+      --aethor-aether-light: #8E77FF;
+      --aethor-aether: #8064F0;
+      --aethor-aether-deep: #6943E0;
+      --aethor-thor-light: #CC7705;
+      --aethor-thor: #B45305;
+      --aethor-thor-deep: #9E4904;
+      --aethor-void: #070818;
+      --aethor-night: #14162E;
+      --aethor-slate: #2A2D4F;
+      --aethor-fog: #A9ACCB;
+      --aethor-ice: #F4F5FF;
+    }
+
+    @font-face {
+      font-family: "Exo 2";
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      src: url("/scalar/fonts/exo-2-latin-400.woff2") format("woff2");
+    }
+
+    @font-face {
+      font-family: "Exo 2";
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+      src: url("/scalar/fonts/exo-2-latin-600.woff2") format("woff2");
+    }
+
+    html,
+    body {
+      overscroll-behavior: none;
+    }
+
+    body.light-mode,
+    body.dark-mode {
+      --scalar-font: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --scalar-radius: 6px;
+      --scalar-radius-lg: 10px;
+      --scalar-radius-xl: 14px;
+    }
+
+    body.dark-mode {
+      --scalar-background-1: var(--aethor-void);
+      --scalar-background-2: var(--aethor-night);
+      --scalar-background-3: var(--aethor-slate);
+      --scalar-background-accent: rgba(142, 119, 255, 0.14);
+      --scalar-color-1: var(--aethor-ice);
+      --scalar-color-2: var(--aethor-fog);
+      --scalar-color-3: color-mix(in srgb, var(--aethor-fog) 72%, var(--aethor-void));
+      --scalar-color-accent: var(--aethor-aether-light);
+      --scalar-border-color: var(--aethor-slate);
+      --scalar-link-color: var(--aethor-aether-light);
+      --scalar-link-color-hover: var(--aethor-ice);
+      --scalar-focus-color: var(--aethor-aether-light);
+      --scalar-button-1: var(--aethor-aether-light);
+      --scalar-button-1-hover: var(--aethor-aether);
+      --scalar-button-1-color: var(--aethor-void);
+      --scalar-color-purple: var(--aethor-aether-light);
+      --scalar-color-orange: var(--aethor-thor-light);
+      --scalar-scrollbar-color: rgba(169, 172, 203, 0.25);
+      --scalar-scrollbar-color-active: rgba(169, 172, 203, 0.5);
+
+      --scalar-sidebar-background-1: var(--aethor-void);
+      --scalar-sidebar-color-1: var(--aethor-ice);
+      --scalar-sidebar-color-2: var(--aethor-fog);
+      --scalar-sidebar-color-active: var(--aethor-aether-light);
+      --scalar-sidebar-border-color: var(--aethor-slate);
+      --scalar-sidebar-item-hover-background: var(--aethor-night);
+      --scalar-sidebar-item-hover-color: var(--aethor-ice);
+      --scalar-sidebar-item-active-background: rgba(142, 119, 255, 0.14);
+      --scalar-sidebar-search-background: var(--aethor-night);
+      --scalar-sidebar-search-border-color: var(--aethor-slate);
+      --scalar-sidebar-search-color: var(--aethor-fog);
+    }
+
+    body.light-mode {
+      --scalar-background-1: var(--aethor-ice);
+      --scalar-background-2: color-mix(in srgb, var(--aethor-ice) 86%, var(--aethor-fog));
+      --scalar-background-3: color-mix(in srgb, var(--aethor-ice) 70%, var(--aethor-fog));
+      --scalar-background-accent: rgba(105, 67, 224, 0.1);
+      --scalar-color-1: var(--aethor-void);
+      --scalar-color-2: var(--aethor-slate);
+      --scalar-color-3: color-mix(in srgb, var(--aethor-slate) 78%, var(--aethor-ice));
+      --scalar-color-accent: var(--aethor-aether-deep);
+      --scalar-border-color: color-mix(in srgb, var(--aethor-fog) 60%, var(--aethor-ice));
+      --scalar-link-color: var(--aethor-aether-deep);
+      --scalar-link-color-hover: var(--aethor-void);
+      --scalar-focus-color: var(--aethor-aether-deep);
+      --scalar-button-1: var(--aethor-aether-deep);
+      --scalar-button-1-hover: var(--aethor-aether);
+      --scalar-button-1-color: var(--aethor-ice);
+      --scalar-color-purple: var(--aethor-aether-deep);
+      --scalar-color-orange: var(--aethor-thor-deep);
+
+      --scalar-sidebar-background-1: var(--aethor-ice);
+      --scalar-sidebar-color-1: var(--aethor-void);
+      --scalar-sidebar-color-2: var(--aethor-slate);
+      --scalar-sidebar-color-active: var(--aethor-aether-deep);
+      --scalar-sidebar-border-color: color-mix(in srgb, var(--aethor-fog) 60%, var(--aethor-ice));
+      --scalar-sidebar-item-hover-background: color-mix(in srgb, var(--aethor-ice) 86%, var(--aethor-fog));
+      --scalar-sidebar-item-hover-color: var(--aethor-void);
+      --scalar-sidebar-item-active-background: rgba(105, 67, 224, 0.1);
+      --scalar-sidebar-search-background: color-mix(in srgb, var(--aethor-ice) 86%, var(--aethor-fog));
+      --scalar-sidebar-search-border-color: color-mix(in srgb, var(--aethor-fog) 60%, var(--aethor-ice));
+      --scalar-sidebar-search-color: var(--aethor-slate);
+    }
+
+    /* The crystal and the wordmark at the top of the sidebar, as on aethorframework.org. */
+    body .t-doc__sidebar::before {
+      content: "Aethor";
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex: none;
+      min-height: 1.75rem;
+      padding: 1rem 1rem 0.5rem 3.1rem;
+      background: url("/scalar/aethor-logo.svg") no-repeat 1rem 50% / auto 1.75rem;
+      font-family: "Exo 2", system-ui, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--scalar-sidebar-color-1);
+    }
+
+    /* Headings in the brand's typeface and weight. */
+    body .scalar-app h1,
+    body .scalar-app h2,
+    body .scalar-app h3 {
+      font-family: "Exo 2", system-ui, sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+  - |
+    /*
+     * Aethor look and feel for the Scalar API reference (the api_docs/rswag_scalar adapter of aethorify).
+     * The palette, the Exo 2 typeface and the crystal mark of https://aethorframework.org/. Scalar sets
+     * `light-mode` or `dark-mode` on <body>, following the system until the reader picks one; the
+     * `body.` selectors win over the ones Scalar injects after this file.
+     */
+
+    :root {
+      --aethor-aether-light: #8E77FF;
+      --aethor-aether: #8064F0;
+      --aethor-aether-deep: #6943E0;
+      --aethor-thor-light: #CC7705;
+      --aethor-thor: #B45305;
+      --aethor-thor-deep: #9E4904;
+      --aethor-void: #070818;
+      --aethor-night: #14162E;
+      --aethor-slate: #2A2D4F;
+      --aethor-fog: #A9ACCB;
+      --aethor-ice: #F4F5FF;
+    }
+
+    @font-face {
+      font-family: "Exo 2";
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      src: url("/scalar/fonts/exo-2-latin-400.woff2") format("woff2");
+    }
+
+    @font-face {
+      font-family: "Exo 2";
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+      src: url("/scalar/fonts/exo-2-latin-600.woff2") format("woff2");
+    }
+
+    html,
+    body {
+      overscroll-behavior: none;
+    }
+
+    body.light-mode,
+    body.dark-mode {
+      --scalar-font: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --scalar-radius: 6px;
+      --scalar-radius-lg: 10px;
+      --scalar-radius-xl: 14px;
+    }
+
+    body.dark-mode {
+      --scalar-background-1: var(--aethor-void);
+      --scalar-background-2: var(--aethor-night);
+      --scalar-background-3: var(--aethor-slate);
+      --scalar-background-accent: rgba(142, 119, 255, 0.14);
+      --scalar-color-1: var(--aethor-ice);
+      --scalar-color-2: var(--aethor-fog);
+      --scalar-color-3: color-mix(in srgb, var(--aethor-fog) 72%, var(--aethor-void));
+      --scalar-color-accent: var(--aethor-aether-light);
+      --scalar-border-color: var(--aethor-slate);
+      --scalar-link-color: var(--aethor-aether-light);
+      --scalar-link-color-hover: var(--aethor-ice);
+      --scalar-focus-color: var(--aethor-aether-light);
+      --scalar-button-1: var(--aethor-aether-light);
+      --scalar-button-1-hover: var(--aethor-aether);
+      --scalar-button-1-color: var(--aethor-void);
+      --scalar-color-purple: var(--aethor-aether-light);
+      --scalar-color-orange: var(--aethor-thor-light);
+      --scalar-scrollbar-color: rgba(169, 172, 203, 0.25);
+      --scalar-scrollbar-color-active: rgba(169, 172, 203, 0.5);
+
+      --scalar-sidebar-background-1: var(--aethor-void);
+      --scalar-sidebar-color-1: var(--aethor-ice);
+      --scalar-sidebar-color-2: var(--aethor-fog);
+      --scalar-sidebar-color-active: var(--aethor-aether-light);
+      --scalar-sidebar-border-color: var(--aethor-slate);
+      --scalar-sidebar-item-hover-background: var(--aethor-night);
+      --scalar-sidebar-item-hover-color: var(--aethor-ice);
+      --scalar-sidebar-item-active-background: rgba(142, 119, 255, 0.14);
+      --scalar-sidebar-search-background: var(--aethor-night);
+      --scalar-sidebar-search-border-color: var(--aethor-slate);
+      --scalar-sidebar-search-color: var(--aethor-fog);
+    }
+
+    body.light-mode {
+      --scalar-background-1: var(--aethor-ice);
+      --scalar-background-2: color-mix(in srgb, var(--aethor-ice) 86%, var(--aethor-fog));
+      --scalar-background-3: color-mix(in srgb, var(--aethor-ice) 70%, var(--aethor-fog));
+      --scalar-background-accent: rgba(105, 67, 224, 0.1);
+      --scalar-color-1: var(--aethor-void);
+      --scalar-color-2: var(--aethor-slate);
+      --scalar-color-3: color-mix(in srgb, var(--aethor-slate) 78%, var(--aethor-ice));
+      --scalar-color-accent: var(--aethor-aether-deep);
+      --scalar-border-color: color-mix(in srgb, var(--aethor-fog) 60%, var(--aethor-ice));
+      --scalar-link-color: var(--aethor-aether-deep);
+      --scalar-link-color-hover: var(--aethor-void);
+      --scalar-focus-color: var(--aethor-aether-deep);
+      --scalar-button-1: var(--aethor-aether-deep);
+      --scalar-button-1-hover: var(--aethor-aether);
+      --scalar-button-1-color: var(--aethor-ice);
+      --scalar-color-purple: var(--aethor-aether-deep);
+      --scalar-color-orange: var(--aethor-thor-deep);
+
+      --scalar-sidebar-background-1: var(--aethor-ice);
+      --scalar-sidebar-color-1: var(--aethor-void);
+      --scalar-sidebar-color-2: var(--aethor-slate);
+      --scalar-sidebar-color-active: var(--aethor-aether-deep);
+      --scalar-sidebar-border-color: color-mix(in srgb, var(--aethor-fog) 60%, var(--aethor-ice));
+      --scalar-sidebar-item-hover-background: color-mix(in srgb, var(--aethor-ice) 86%, var(--aethor-fog));
+      --scalar-sidebar-item-hover-color: var(--aethor-void);
+      --scalar-sidebar-item-active-background: rgba(105, 67, 224, 0.1);
+      --scalar-sidebar-search-background: color-mix(in srgb, var(--aethor-ice) 86%, var(--aethor-fog));
+      --scalar-sidebar-search-border-color: color-mix(in srgb, var(--aethor-fog) 60%, var(--aethor-ice));
+      --scalar-sidebar-search-color: var(--aethor-slate);
+    }
+
+    /* The crystal and the app's name (the title of its OpenAPI document, set by aethor.js) at the top of
+       the sidebar. */
+    body .t-doc__sidebar::before {
+      content: var(--aethor-app-name, "API docs");
+      display: block;
+      flex: none;
+      line-height: 1.75rem;
+      padding: 1rem 1rem 0.5rem 3.1rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background: url("/scalar/aethor-logo.svg") no-repeat 1rem 50% / auto 1.75rem;
+      font-family: "Exo 2", system-ui, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--scalar-sidebar-color-1);
+    }
+
+    /* "Powered by Aethor" at the foot of the sidebar (aethor.js), sober and dim like the footer of
+       aethorframework.org, with the crystal in small. */
+    body .aethor-credit {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-right: 0.75rem;
+      padding-left: 1rem;
+      background: url("/scalar/aethor-logo.svg") no-repeat 0 50% / auto 0.85rem;
+      font-family: "Exo 2", system-ui, sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      color: var(--scalar-sidebar-color-2);
+      opacity: 0.75;
+      text-decoration: none;
+    }
+
+    body .aethor-credit:hover,
+    body .aethor-credit:focus-visible {
+      color: var(--scalar-color-accent);
+      opacity: 1;
+    }
+
+    /* Headings in the brand's typeface and weight. */
+    body .scalar-app h1,
+    body .scalar-app h2,
+    body .scalar-app h3 {
+      font-family: "Exo 2", system-ui, sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+public/scalar/aethor.js:
+  status: current
+  capability: api_docs
+  erb: false
+  versions:
+  - |
+    // Aethor touches on the Scalar API reference (the api_docs/rswag_scalar adapter of aethorify): the
+    // app's name at the top of the sidebar, from the title of its OpenAPI document (data-app-name on
+    // <body>), and a "Powered by Aethor" link at its foot. Scalar renders the sidebar and may render it
+    // again, so the link is put back whenever it is gone.
+    (function () {
+      const name = (document.body.dataset.appName || "API docs").replace(/[\u0000-\u001f]/g, " ");
+      document.documentElement.style.setProperty("--aethor-app-name", JSON.stringify(name));
+
+      function credit() {
+        const foot = document.querySelector(".t-doc__sidebar .darklight-reference");
+        if (!foot || foot.querySelector(".aethor-credit")) return;
+
+        const link = document.createElement("a");
+        link.className = "aethor-credit";
+        link.href = "https://aethorframework.org/";
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "Powered by Aethor";
+        foot.prepend(link);
+      }
+
+      new MutationObserver(credit).observe(document.body, { childList: true, subtree: true });
+      credit();
+    })();
 spec/blueprints/application_blueprint_spec.rb:
   status: retired
   capability: api
@@ -6031,6 +6465,126 @@ spec/controllers/docs_controller_spec.rb:
         end
       end
     end
+  - |
+    # frozen_string_literal: true
+
+    require "rails_helper"
+
+    RSpec.describe DocsController, type: :request do
+      def stub_rails_env(name)
+        allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new(name))
+      end
+
+      around do |example|
+        keys = %w[DOCS_BASIC_AUTH_USER DOCS_BASIC_AUTH_PASSWORD]
+        originals = keys.index_with { |key| ENV[key] }
+        keys.each { |key| ENV.delete(key) }
+        example.run
+      ensure
+        originals.each do |key, value|
+          if value.nil?
+            ENV.delete(key)
+          else
+            ENV[key] = value
+          end
+        end
+      end
+
+      describe "GET /" do
+        it "returns http success" do
+          get(root_path)
+          expect(response).to have_http_status(:ok)
+        end
+
+        it "is titled after the OpenAPI document" do
+          title = YAML.safe_load_file(Rails.root.join(DocsController::DOCUMENT)).dig("info", "title")
+          get(root_path)
+          expect(response.body).to include("<title>#{ERB::Util.h(title)}</title>")
+        end
+
+        it "falls back to a plain title while the OpenAPI document has none" do
+          allow(YAML).to receive(:safe_load_file).and_return({})
+          get(root_path)
+          expect(response.body).to include("<title>API docs</title>")
+        end
+
+        it "renders the Scalar page with the Aethor theme" do
+          get(root_path)
+          expect(response.body).to include("api-reference", "/scalar/aethor.css", "/scalar/aethor.js")
+        end
+
+        context "when the environment is production" do
+          before do
+            stub_rails_env("production")
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and credentials are missing" do
+          before do
+            stub_rails_env("staging")
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and only the user is set" do
+          before do
+            stub_rails_env("staging")
+            ENV["DOCS_BASIC_AUTH_USER"] = "docs"
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and only the password is set" do
+          before do
+            stub_rails_env("staging")
+            ENV["DOCS_BASIC_AUTH_PASSWORD"] = "secret"
+          end
+
+          it "returns not found" do
+            get(root_path)
+            expect(response).to have_http_status(:not_found)
+          end
+        end
+
+        context "when staging and credentials are present" do
+          before do
+            stub_rails_env("staging")
+            ENV["DOCS_BASIC_AUTH_USER"] = "docs"
+            ENV["DOCS_BASIC_AUTH_PASSWORD"] = "secret"
+          end
+
+          it "challenges unauthenticated requests" do
+            get(root_path)
+            expect(response).to have_http_status(:unauthorized)
+          end
+
+          it "rejects invalid basic auth" do
+            credentials = ActionController::HttpAuthentication::Basic.encode_credentials("docs", "wrong")
+            get(root_path, headers: { "HTTP_AUTHORIZATION" => credentials })
+            expect(response).to have_http_status(:unauthorized)
+          end
+
+          it "returns success with valid basic auth" do
+            credentials = ActionController::HttpAuthentication::Basic.encode_credentials("docs", "secret")
+            get(root_path, headers: { "HTTP_AUTHORIZATION" => credentials })
+            expect(response).to have_http_status(:ok)
+          end
+        end
+      end
+    end
 spec/operations/application_operation_spec.rb:
   status: retired
   capability: operations
@@ -6495,6 +7049,56 @@ spec/swagger_helper.rb:
       }
       config.openapi_format = :yaml
     end
+  - |
+    # frozen_string_literal: true
+
+    require "rails_helper"
+    require_relative "support/openapi_components"
+
+    # The named schemas of each resource, in spec/openapi/.
+    OpenapiComponents.load(Rails.root.join("spec/openapi"))
+
+    RSpec.configure do |config|
+      config.openapi_root = Rails.root.join("swagger").to_s
+      config.openapi_specs = {
+        "v1/swagger.yaml" => {
+          openapi: "3.0.3",
+          info: {
+            title: "<%= app_alias %> API V1",
+            version: "v1",
+          },
+          # Relative, so the document works on any host: the service's own address, or the one an
+          # Aethor workspace sets when it gathers every service's document.
+          servers: [{ url: "/" }],
+          paths: {},
+          components: {
+            schemas: {
+              JsonApiErrors: {
+                type: :object,
+                properties: {
+                  errors: {
+                    type: :array,
+                    items: {
+                      type: :object,
+                      properties: {
+                        status: { type: :string },
+                        title: { type: :string },
+                        detail: { type: :string },
+                        source: { type: :object, properties: { pointer: { type: :string } } },
+                      },
+                      required: %w[status title],
+                    },
+                  },
+                },
+                required: %w[errors],
+              },
+              **OpenapiComponents.schemas,
+            },
+          },
+        },
+      }
+      config.openapi_format = :yaml
+    end
 swagger/v1/swagger.yaml:
   status: current
   capability: api_docs
@@ -6506,3 +7110,38 @@ swagger/v1/swagger.yaml:
       title: "<%= app_alias %> API V1"
       version: v1
     paths: {}
+  - |
+    ---
+    openapi: 3.0.3
+    info:
+      title: <%= app_alias %> API V1
+      version: v1
+    servers:
+    - url: "/"
+    paths: {}
+    components:
+      schemas:
+        JsonApiErrors:
+          type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  title:
+                    type: string
+                  detail:
+                    type: string
+                  source:
+                    type: object
+                    properties:
+                      pointer:
+                        type: string
+                required:
+                - status
+                - title
+          required:
+          - errors

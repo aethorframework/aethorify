@@ -29,6 +29,9 @@ files:
 - path: public/scalar/aethor.css
   source: public/scalar/aethor.css
   force: skip_existing
+- path: public/scalar/aethor.js
+  source: public/scalar/aethor.js
+  force: skip_existing
 - path: public/scalar/aethor-logo.svg
   source: public/scalar/aethor-logo.svg
   force: skip_existing

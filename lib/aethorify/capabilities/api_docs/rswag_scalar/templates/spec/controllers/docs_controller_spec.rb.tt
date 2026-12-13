@@ -28,9 +28,21 @@ RSpec.describe DocsController, type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "is titled after the OpenAPI document" do
+      title = YAML.safe_load_file(Rails.root.join(DocsController::DOCUMENT)).dig("info", "title")
+      get(root_path)
+      expect(response.body).to include("<title>#{ERB::Util.h(title)}</title>")
+    end
+
+    it "falls back to a plain title while the OpenAPI document has none" do
+      allow(YAML).to receive(:safe_load_file).and_return({})
+      get(root_path)
+      expect(response.body).to include("<title>API docs</title>")
+    end
+
     it "renders the Scalar page with the Aethor theme" do
       get(root_path)
-      expect(response.body).to include("api-reference", "/scalar/aethor.css")
+      expect(response.body).to include("api-reference", "/scalar/aethor.css", "/scalar/aethor.js")
     end
 
     context "when the environment is production" do

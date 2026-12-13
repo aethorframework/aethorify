@@ -7,6 +7,7 @@ extends: rswag_scalar
 omit:
 - public/scalar/standalone.js
 - public/scalar/aethor.css
+- public/scalar/aethor.js
 - public/scalar/aethor-logo.svg
 - public/scalar/fonts/exo-2-latin-400.woff2
 - public/scalar/fonts/exo-2-latin-600.woff2

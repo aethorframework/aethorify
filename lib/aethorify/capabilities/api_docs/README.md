@@ -8,8 +8,11 @@ The request specs document the API with [rswag](https://github.com/rswag/rswag);
 `rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml`, and [Scalar](https://scalar.com/)
 renders it at the root of the app with the Aethor look and feel: the palette, the Exo 2 typeface and
 the crystal mark of [aethorframework.org](https://aethorframework.org/), in light and dark mode (it
-follows the system until the reader picks one). The page turns off Scalar's telemetry, developer tools
-and AI agent, and loads nothing from a CDN.
+follows the system until the reader picks one). The top of the sidebar shows the floating crystal of the site, a link
+to it ("Powered by Aethor" on hover), and the title of the OpenAPI document (`info.title` in `spec/swagger_helper.rb`, which `DocsController` reads from
+`swagger/v1/swagger.yaml`), the page opens with its `info.description`, and the foot of the sidebar
+reads "Powered by Aethor · Scalar", a link to each, next to the light/dark toggle. The page turns off Scalar's telemetry, developer tools,
+AI agent and "Open API Client" button, and loads nothing from a CDN.
 
 | App file | Policy |
 |---|---|
@@ -19,7 +22,7 @@ and AI agent, and loads nothing from a CDN.
 | `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb` | written once |
 | `spec/controllers/docs_controller_spec.rb` | written once |
 | `public/scalar/standalone.js` (Scalar API Reference 1.88.0, licence next to it) | written once |
-| `public/scalar/aethor.css`, `public/scalar/aethor-logo.svg` (the theme and the mark) | written once |
+| `public/scalar/aethor.css`, `public/scalar/aethor.js`, `public/scalar/aethor-logo.svg` (the theme, the app's name and the credit, the mark) | written once |
 | `public/scalar/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
 
 An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar

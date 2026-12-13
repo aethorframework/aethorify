@@ -13,6 +13,8 @@ RSpec.configure do |config|
       openapi: "3.0.3",
       info: {
         title: "<%= app_alias %> API V1",
+        # Shown under the title on the docs page: say what the API offers and who it is for.
+        description: "The <%= app_alias %> API of the <%= workspace_name %> workspace.",
         version: "v1",
       },
       # Relative, so the document works on any host: the service's own address, or the one an
