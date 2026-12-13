@@ -12,12 +12,13 @@
 #   ruby dev/file_history.rb      # or: bundle exec rake file_history
 #
 # Run it in a full clone (not a shallow one) whenever a template or an adapter.yml changes, and commit
-# the result with the change.
+# the result with the change: it reads the working tree, so it can run before the commit.
 #
 # The history is the one apps get: the base branch (FILE_HISTORY_BASE, by default the main branch of the
-# remote that points to aethorframework/aethorify, `upstream/main` in a clone of a fork) up to
-# where HEAD left it, then HEAD itself. The commits of a branch in between are left out, since a squash
-# merge drops them, so the file is the same on the branch and, once squashed, on main.
+# remote that points to aethorframework/aethorify, `upstream/main` in a clone of a fork) up to where
+# HEAD left it, then the working tree. A branch's own commits are left out, its last one included: a
+# squash merge drops them, and the working tree is what the last one holds once committed. So the file is
+# the same before and after a commit, on the branch and, once squashed, on main.
 require "open3"
 require "yaml"
 
@@ -133,12 +134,12 @@ module Dev
       end
 
       # @return [Array<String>] the commits whose files can reach an app, oldest first: the base branch's
-      #   up to where HEAD left it, then HEAD. Without the base branch, every commit of HEAD.
+      #   up to where HEAD left it. That is HEAD itself only when HEAD is on the base branch; a branch's
+      #   own commits are left out (the working tree stands for the last one). Without the base branch,
+      #   every commit of HEAD.
       def commits
         left = run("merge-base", "HEAD", base)&.strip
-        return run("rev-list", "--reverse", "HEAD").split unless left
-
-        (run("rev-list", "--reverse", left).split + [run("rev-parse", "HEAD").strip]).uniq
+        run("rev-list", "--reverse", left || "HEAD").split
       end
 
       # @return [String, nil] the file at the commit, nil when it has none
@@ -216,6 +217,11 @@ module Dev
         entries.size > 1 ? entries.map { |entry| read(entry) } : []
       end
 
+      # @return [Array<Entry>] every file the adapters write now, in a fixed order
+      def entries
+        by_path.values.flatten
+      end
+
       # @param entry [Entry]
       # @return [String] its template
       def read(entry)
@@ -236,7 +242,7 @@ module Dev
       end
 
       def manifests
-        Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].to_h { |file| [file, YAML.safe_load_file(file)] }
+        Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].sort.to_h { |file| [file, YAML.safe_load_file(file)] }
       end
     end
 
@@ -285,6 +291,7 @@ module Dev
     def log
       Log.new.tap do |log|
         @git.commits.each { |commit| add_commit(log, commit) }
+        tree.entries.each { |entry| log.add(entry, tree.read(entry)) }
       end
     end
 

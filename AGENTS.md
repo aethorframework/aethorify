@@ -21,10 +21,11 @@ The gem ships only files git tracks: `bin/sandbox` needs new files under `lib/` 
 
 - `lib/aethorify/apply/file_history.yml` is written by `dev/file_history.rb` (`bundle exec rake
   file_history`) from the git history, and CI checks it (the `file-history` job). Never edit it; change
-  the generator and `spec/aethorify/apply/file_history_spec.rb`. It lists the versions of app files that
-  the commits of `main` wrote, up to where the branch left it, plus the branch's last commit: releases
-  come from `main`, and a squash merge drops the branch's other commits. A version that existed only in
-  a working tree or in such a commit never reached an app; its absence is not a bug.
+  the generator and its specs (`spec/aethorify/apply/file_history_spec.rb`, `spec/dev/file_history*`).
+  It lists the versions of app files that the commits of `main` wrote, up to where the branch left it,
+  plus the working tree: releases come from `main`, and a squash merge drops the branch's commits. Run it
+  before committing, and commit it with the templates. A version that existed only in an intermediate
+  commit, or in an earlier working tree, never reached an app; its absence is not a bug.
 - `spec/fixtures/init/*.snapshot.yml` are characterization snapshots of `init`, rewritten with
   `UPDATE_SNAPSHOTS=1 bundle exec rspec spec/aethorify/cli/commands/init_spec.rb -e snapshot`. They change
   whenever a template does; review the template.

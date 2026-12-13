@@ -41,21 +41,21 @@ RSpec.describe Dev::FileHistory::Git do
 
   describe "#commits" do
     context "when HEAD is a branch" do
-      let!(:tip) do
+      before do
         run("checkout", "-q", "-b", "feature")
         commit("work in progress")
         commit("done")
       end
 
-      it "takes main up to where the branch left it, then the branch's last commit" do
-        expect(git.commits).to eq([first, tip])
+      it "takes main up to where the branch left it, and none of the branch's commits" do
+        expect(git.commits).to eq([first])
       end
 
       it "leaves out what main got after the branch left it" do
         run("checkout", "-q", "main")
         commit("later on main")
         run("checkout", "-q", "feature")
-        expect(git.commits).to eq([first, tip])
+        expect(git.commits).to eq([first])
       end
     end
 
@@ -71,12 +71,9 @@ RSpec.describe Dev::FileHistory::Git do
 
       let!(:upstream) { commit("main of the base repository") }
 
-      let!(:tip) do
+      before do
         run("checkout", "-q", "-b", "feature")
         commit("done")
-      end
-
-      before do
         run("remote", "add", "origin", "git@github.com:someone/aethorify.git")
         run("remote", "add", "upstream", "https://github.com/aethorframework/aethorify.git")
         run("update-ref", "refs/remotes/origin/main", first)
@@ -84,7 +81,7 @@ RSpec.describe Dev::FileHistory::Git do
       end
 
       it "takes the history of the base repository's main" do
-        expect(git.commits).to eq([first, upstream, tip])
+        expect(git.commits).to eq([first, upstream])
       end
     end
 

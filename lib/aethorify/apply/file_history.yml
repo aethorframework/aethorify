@@ -1150,24 +1150,6 @@ app/views/docs/index.html.erb:
       <link rel="stylesheet" href="/scalar/aethor.css">
     </head>
     <body data-app-name="<%= @api_title %>">
-      <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","hideClientButton":true,"agent":{"disabled":true}}'></script>
-      <script src="/scalar/standalone.js"></script>
-      <script src="/scalar/aethor.js"></script>
-    </body>
-    </html>
-  - |
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title><%= @api_title %></title>
-      <link rel="icon" href="/aethor/aethor-logo.svg" type="image/svg+xml">
-      <link rel="preload" href="/aethor/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-      <link rel="stylesheet" href="/aethor/brand.css">
-      <link rel="stylesheet" href="/scalar/aethor.css">
-    </head>
-    <body data-app-name="<%= @api_title %>">
       <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","hideClientButton":true,"proxyUrl":"","agent":{"disabled":true}}'></script>
       <script src="/scalar/standalone.js"></script>
       <script src="/scalar/aethor.js"></script>
