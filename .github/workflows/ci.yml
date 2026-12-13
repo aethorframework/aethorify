@@ -33,3 +33,32 @@ jobs:
       - name: Reek
         timeout-minutes: 5
         run: bundle exec reek lib spec dev
+
+  # lib/aethorify/apply/file_history.yml must be what dev/file_history.rb writes from the git history:
+  # versions that only existed in a working tree never reach an app, so they must not be committed.
+  # Checks out the pushed commit, not the pull request's merge with main, with the whole history.
+  file-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Regenerate file_history.yml
+        run: bundle exec rake file_history
+
+      - name: Check it is committed as generated
+        run: |
+          git diff --exit-code -- lib/aethorify/apply/file_history.yml || {
+            echo "::error file=lib/aethorify/apply/file_history.yml::Out of date: run 'bundle exec rake file_history' on a clean checkout and commit the result."
+            exit 1
+          }
