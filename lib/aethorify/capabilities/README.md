@@ -2,29 +2,25 @@
 
 What `aethorify init` sets up in an app, one capability at a time, each with the adapter (the tool)
 that provides it. `Aethorify::Capabilities::DEFAULTS` lists the default adapter of each capability,
-in the order `init` applies them.
+in the order `init` applies them. Each capability's README says what its adapter writes, adds and
+patches.
 
 | Capability | Default adapter | What it adds |
 |---|---|---|
-| `container` | `docker` | `Dockerfile.dev`, its entrypoint, the helpers that run the app and its specs in a container |
-| `ruby` | `mise` | `mise.toml`; the Gemfile and Dockerfiles read `.ruby-version`, which is never written |
-| `quality` | `rspec_rubocop` | RSpec, RuboCop, Reek, SimpleCov, Brakeman, bundler-audit: config, spec helpers, gems |
-| `guides` | `agents` | `AGENTS.md`, `doc/{standards,architecture,context}.md`, the README |
-| `operations` | `dry_operation` | `ApplicationOperation`, `ApplicationOrganizer`, the aethorify gem |
-| `api` | `json_api` | `ApplicationBlueprint`, `ApplicationContract`, `include Aethorify::JsonApi` |
-| `api_docs` | `rswag_rapidoc` | rswag, `swagger/v1/swagger.yaml`, the RapiDoc page at the root |
-| `automation` | `lefthook_github_actions` | `lefthook.yml`, the `verify` (L0) and `image` (L1) workflows |
+| [`container`](container/README.md) | `docker` | `Dockerfile.dev`, its entrypoint, the helpers that run the app and its specs in a container |
+| [`ruby`](ruby/README.md) | `mise` | `mise.toml`; the Gemfile and Dockerfiles read `.ruby-version`, which is never written |
+| [`quality`](quality/README.md) | `rspec_rubocop` | RSpec, RuboCop, Reek, SimpleCov, Brakeman, bundler-audit: config, spec helpers, gems |
+| [`guides`](guides/README.md) | `agents` | `AGENTS.md`, `doc/{standards,architecture,context}.md`, the README |
+| [`operations`](operations/README.md) | `dry_operation` | `ApplicationOperation`, `ApplicationOrganizer`, the aethorify gem |
+| [`api`](api/README.md) | `json_api` | `ApplicationBlueprint`, `ApplicationContract`, `include Aethorify::JsonApi` |
+| [`api_docs`](api_docs/README.md) | `rswag_rapidoc` | rswag, `swagger/v1/swagger.yaml`, the RapiDoc page at the root |
+| [`automation`](automation/README.md) | `lefthook_github_actions` | `lefthook.yml`, the `verify` (L0) and `image` (L1) workflows |
 
-Each adapter lives in `<capability>/<adapter>/`:
+Each adapter is a directory, `<capability>/<adapter>/`, with its `adapter.yml` (files and gems),
+`templates/` (what it writes) and `adapter.rb` (what needs code). "Adding an adapter" in
+`CONTRIBUTING.md` explains each part.
 
-- `adapter.yml`: its files (app `path`, `source` under `templates/`, `force`: `convention` is always
-  written, `skip_existing` only once, `executable`) and its gems by Gemfile group, with the major
-  each is capped at (`constraint`).
-- `templates/`: what it writes. `.erb` files are rendered with the app's vars; Ruby sources end in
-  `.tt` and dotfiles have no leading dot (`rubocop.yml`), so tools that glob `lib/**/*.rb` do not
-  treat them as library code and the gemspec packages them.
-- `adapter.rb`: the adapter class (`MANIFEST = Manifest.load(__dir__)`), with what needs code:
-  patches of the app's own files, readiness checks, warnings. The patches live next to it.
-
-When a template or an `adapter.yml` changes, run `bundle exec rake file_history` so `init` still
-recognises the versions earlier releases wrote.
+A file "written once" (`skip_existing`) is the app's after `init` writes it; `init` replaces it only
+while it is a version an earlier aethorify wrote and the app never changed. A file that is "the gem's"
+(`convention`) is kept as its template is now. When a template or an `adapter.yml` changes, run
+`bundle exec rake file_history` so `init` still recognises the versions earlier releases wrote.

@@ -202,4 +202,28 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       end
     end
   end
+
+  # Characterization of `init`: the files it leaves in an app, and what it reports, pinned to the
+  # snapshots in spec/fixtures/init/. A restructure must leave them as they are. After a change meant
+  # to alter them, rewrite the snapshots and review their diff:
+  #
+  #   UPDATE_SNAPSHOTS=1 bundle exec rspec spec/aethorify/cli/commands/init_spec.rb -e snapshot
+  describe "#call, against the snapshots" do
+    # @return [Hash] the files `init` leaves and the lines it reports
+    def snapshot_of_init
+      run_init(CommandOptionsHelper.command_options(verbosity: :verbose))
+      { "files" => InitSnapshot.files_of(app_root), "report" => io.string.lines.map(&:rstrip) }
+    end
+
+    it "writes the files of the snapshot on a new app" do
+      actual = snapshot_of_init
+      expect(actual).to eq(InitSnapshot.expected("new_app", actual))
+    end
+
+    it "upgrades an app set up by 0.1.5 as the snapshot shows" do
+      InitSnapshot.write_app(app_root, "app_0_1_5")
+      actual = snapshot_of_init
+      expect(actual).to eq(InitSnapshot.expected("app_0_1_5", actual))
+    end
+  end
 end
