@@ -119,18 +119,21 @@ module Aethor
         inject_into_file(plan.layout.controller, addition, before: /^end\s*\z/) if addition
       end
 
-      def expose_routes
+      # Routes the actions: a new `resources` line, or the actions an existing one lacks.
+      def route_resource
         return unless part?(:routes)
 
-        line = plan.route.added(plan.routes_source)
+        line, edit = plan.route_changes
         route(line) if line
+        gsub_file(Endpoint::App::ROUTES, *edit) if edit
       end
 
-      def extend_routes
-        return unless part?(:routes)
+      # Comments the model and the controller when they have none (Rails writes both without one), last,
+      # once the controller is written.
+      def describe_classes
+        return unless part?(:class_comments)
 
-        edit = plan.route.extension(plan.routes_source)
-        gsub_file(Endpoint::App::ROUTES, *edit) if edit
+        plan.class_comments.each { |path, body| create_file(path, body, force: true) }
       end
 
       private

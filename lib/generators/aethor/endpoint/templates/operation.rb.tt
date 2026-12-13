@@ -1,10 +1,22 @@
 # frozen_string_literal: true
 
+<% case @operation_action -%>
+<% when "index" -%>
+# Lists the <%= class_name %> records.
+<% when "show" -%>
+# Finds one <%= class_name %> by id.
+<% when "create" -%>
+# Creates one <%= class_name %> from a valid JSON:API body.
+<% when "update" -%>
+# Updates one <%= class_name %> from a valid JSON:API body.
+<% when "destroy" -%>
+# Destroys one <%= class_name %> by id.
+<% end -%>
 class <%= plan.names.operation_name(@operation_action) %> < ApplicationOperation
 <% case @operation_action -%>
 <% when "index" -%>
   def call
-    <%= class_name %>.all
+    step(all_records(<%= class_name %>))
   end
 <% when "show" -%>
   def call(id)

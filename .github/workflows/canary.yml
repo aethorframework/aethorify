@@ -108,9 +108,10 @@ jobs:
           aethorify g resource Order name:string total:decimal -o
           bin/rails db:migrate
 
-      # Reek is not run here: generated classes have no comment on purpose (IrresponsibleModule).
-      - name: RuboCop and RSpec on the generated code
+      # The generated classes come with their comments, so Reek checks them as it checks the new app.
+      - name: RuboCop, Reek and RSpec on the generated code
         working-directory: ${{ runner.temp }}/canary
         run: |
           bundle exec rubocop --format github
+          bundle exec reek .
           bundle exec rspec

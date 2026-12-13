@@ -29,3 +29,6 @@ Patches of the app's files (`adapter.rb`):
   `lib/generators/`.
 
 It needs a Gemfile.
+
+`aethor:endpoint` comments, for it, the model and the controller of the resource when they have none,
+since Rails writes both without one (`ENDPOINT_PARTS`: `class_comments`).

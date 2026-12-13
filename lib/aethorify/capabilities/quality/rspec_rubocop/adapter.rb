@@ -33,6 +33,8 @@ module Aethorify
           }.freeze
           MANIFEST = Manifest.load(__dir__)
           PATCHES = { ".reek.yml" => ReekExcludePatch }.merge(DESCRIBED).freeze
+          # The comments Reek asks of the model and the controller `aethor:endpoint` works on.
+          ENDPOINT_PARTS = %i[class_comments].freeze
 
           private
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "actions"
+require_relative "class_comments"
 require_relative "model_actions"
 require_relative "operation_actions"
 
@@ -10,11 +11,11 @@ module Aethorify
       # The Ruby source of the controller of a resource: the actions asked for, calling the model or,
       # with operations, one operation per action.
       class Controller
-        # @param class_name [String] the name of the controller class
+        # @param names [Names] the names of the resource
         # @param actions [Array<String>] the actions to write
         # @param style [#index, #show, #create, #update, #destroy] the source of each action
-        def initialize(class_name, actions, style)
-          @class_name = class_name
+        def initialize(names, actions, style)
+          @names = names
           @actions = Actions::ALL & actions
           @style = style
         end
@@ -24,7 +25,8 @@ module Aethorify
           <<~RUBY
             # frozen_string_literal: true
 
-            class #{@class_name} < ApplicationController
+            # #{ClassComments.controller_comment(@names)}
+            class #{@names.controller_class} < ApplicationController
             #{actions_source(@actions).chomp}
             end
           RUBY

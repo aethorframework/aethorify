@@ -2,6 +2,7 @@
 
 require_relative "actions"
 require_relative "app"
+require_relative "class_comments"
 require_relative "controller"
 require_relative "fields"
 require_relative "model_actions"
@@ -71,6 +72,20 @@ module Aethorify
           Route.new(layout.plural_file_name, actions)
         end
 
+        # @return [Array(String, Array(String, String))] the `resources` line to add to config/routes.rb, and the
+        #   edit of the one it has (Route#added, Route#extension); each nil when there is nothing to do. Only
+        #   one of them is ever set: a line is added only when there is none to extend.
+        def route_changes
+          source = routes_source
+          [route.added(source), route.extension(source)]
+        end
+
+        # @return [Array<Array(String, String)>] the model and the controller, when they lack their comment,
+        #   with their body commented
+        def class_comments
+          ClassComments.new(names, layout, app).changes
+        end
+
         def routes_source
           app.read(App::ROUTES).to_s
         end
@@ -78,7 +93,7 @@ module Aethorify
         private
 
         def controller
-          Controller.new(names.controller_class, actions, actions_style)
+          Controller.new(names, actions, actions_style)
         end
 
         def actions_style

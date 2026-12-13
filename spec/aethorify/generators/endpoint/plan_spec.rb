@@ -132,4 +132,22 @@ RSpec.describe Aethorify::Generators::Endpoint::Plan do
   it "builds the resources line of the route with the actions" do
     expect(plan.route).to be_a(Aethorify::Generators::Endpoint::Route)
   end
+
+  describe "#route_changes" do
+    def write_routes(body)
+      FileUtils.mkdir_p(File.join(root, "config"))
+      File.write(File.join(root, "config/routes.rb"), body)
+    end
+
+    it "adds a resources line when routes.rb has none" do
+      write_routes("Rails.application.routes.draw do\nend\n")
+      expect(plan.route_changes).to eq(["resources :orders, only: %i[index create]", nil])
+    end
+
+    it "extends the resources line routes.rb has" do
+      write_routes("Rails.application.routes.draw do\n  resources :orders, only: %i[index]\nend\n")
+      expect(plan.route_changes)
+        .to eq([nil, ["  resources :orders, only: %i[index]", "  resources :orders, only: %i[index create]"]])
+    end
+  end
 end

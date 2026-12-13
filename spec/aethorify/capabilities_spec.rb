@@ -26,9 +26,9 @@ RSpec.describe Aethorify::Capabilities do
   end
 
   describe ".endpoint_parts" do
-    it "lists what aethor:endpoint writes, from the api, operations and api_docs adapters" do
+    it "lists what aethor:endpoint writes, from the quality, operations, api and api_docs adapters" do
       expect(described_class.endpoint_parts)
-        .to eq(%i[operations blueprint contracts controller routes openapi_schemas request_spec])
+        .to eq(%i[class_comments operations blueprint contracts controller routes openapi_schemas request_spec])
     end
   end
 

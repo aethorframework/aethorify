@@ -1,6 +1,10 @@
 ## [Unreleased]
 
-## [0.2.1] - 2026-12-11
+## [0.2.1] - 2026-12-12
+
+### Added
+
+- `Aethorify::Operation#all_records(model)` returns `Success(model.all)`, as `find_record` does for one record. The `index` operation `aethor:endpoint -o` writes uses it: `step(all_records(Order))`.
 
 ### Changed
 
@@ -10,6 +14,7 @@
 ### Fixed
 
 - `init` updates the files it writes only once (`skip_existing`) when the app never changed them. A file that is one of the versions an earlier aethorify wrote, rendered with the app's name, gets the current template; a file you changed stays. An app set up before 0.2.0 now gets `spec/swagger_helper.rb` with the named schemas (`OpenapiComponents`) and the OpenAPI 3.0.3 `swagger/v1/swagger.yaml`, which `init --force` used to keep. `init` without `--force` also runs a capability that has such a file. The versions come from the git history of the templates, in `lib/aethorify/apply/file_history.yml` (`rake file_history`), which also lists the copies `init` removes because they moved into the gem.
+- The code `aethorify g resource|entity|endpoint` writes passes Reek. The blueprint, the contracts and the operations come with a comment that describes them, and the model and the controller, which Rails writes without one, get one when they have none (IrresponsibleModule). The `index` operation no longer reads like a function that ignores its object (UtilityFunction). An app that customized the templates in `lib/templates/aethor/endpoint/` keeps its own.
 - `init` without `--force` updates the files the gem owns (`convention`: `lefthook.yml`, the `script/helpers/` scripts, `bin/docker-entrypoint.dev`) when they differ from the current template. An app set up by 0.1.x kept its old `script/helpers/unit_tests.sh`, because `init` only checked that the file was there.
 
 ## [0.2.0] - 2026-12-11
