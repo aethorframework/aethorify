@@ -66,6 +66,28 @@ RSpec.describe Dev::FileHistory::Git do
       end
     end
 
+    context "when origin is a fork and the base repository is another remote" do
+      subject(:git) { described_class.new(root) }
+
+      let!(:upstream) { commit("main of the base repository") }
+
+      let!(:tip) do
+        run("checkout", "-q", "-b", "feature")
+        commit("done")
+      end
+
+      before do
+        run("remote", "add", "origin", "git@github.com:someone/aethorify.git")
+        run("remote", "add", "upstream", "https://github.com/aethorframework/aethorify.git")
+        run("update-ref", "refs/remotes/origin/main", first)
+        run("update-ref", "refs/remotes/upstream/main", upstream)
+      end
+
+      it "takes the history of the base repository's main" do
+        expect(git.commits).to eq([first, upstream, tip])
+      end
+    end
+
     context "without the base branch" do
       subject(:git) { described_class.new(root, base: "missing") }
 

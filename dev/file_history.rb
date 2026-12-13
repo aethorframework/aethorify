@@ -14,7 +14,8 @@
 # Run it in a full clone (not a shallow one) whenever a template or an adapter.yml changes, and commit
 # the result with the change.
 #
-# The history is the one apps get: the base branch (FILE_HISTORY_BASE, `origin/main` by default) up to
+# The history is the one apps get: the base branch (FILE_HISTORY_BASE, by default the main branch of the
+# remote that points to aethorframework/aethorify, `upstream/main` in a clone of a fork) up to
 # where HEAD left it, then HEAD itself. The commits of a branch in between are left out, since a squash
 # merge drops them, so the file is the same on the branch and, once squashed, on main.
 require "open3"
@@ -119,9 +120,14 @@ module Dev
 
     # The git history of the checkout.
     class Git
+      # The repository releases come from, whatever the remote that points to it is called: `origin` in
+      # a clone of it, usually `upstream` in a clone of a fork.
+      REPOSITORY = %r{github\.com[:/]aethorframework/aethorify(?:\.git)?\z}
+
       # @param root [String]
-      # @param base [String] the branch releases come from
-      def initialize(root, base: ENV.fetch("FILE_HISTORY_BASE", "origin/main"))
+      # @param base [String, nil] the branch releases come from; by default FILE_HISTORY_BASE, else the
+      #   main branch of the remote that points to the repository, else `origin/main`
+      def initialize(root, base: ENV.fetch("FILE_HISTORY_BASE", nil))
         @root = root
         @base = base
       end
@@ -129,7 +135,7 @@ module Dev
       # @return [Array<String>] the commits whose files can reach an app, oldest first: the base branch's
       #   up to where HEAD left it, then HEAD. Without the base branch, every commit of HEAD.
       def commits
-        left = run("merge-base", "HEAD", @base)&.strip
+        left = run("merge-base", "HEAD", base)&.strip
         return run("rev-list", "--reverse", "HEAD").split unless left
 
         (run("rev-list", "--reverse", left).split + [run("rev-parse", "HEAD").strip]).uniq
@@ -148,6 +154,14 @@ module Dev
       end
 
       private
+
+      def base
+        @base ||= "#{repository_remote || "origin"}/main"
+      end
+
+      def repository_remote
+        run("remote").to_s.split.find { |remote| run("remote", "get-url", remote).to_s.strip.match?(REPOSITORY) }
+      end
 
       def run(*args)
         out, status = Open3.capture2("git", "-C", @root, *args, err: File::NULL)
