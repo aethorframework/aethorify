@@ -24,18 +24,18 @@ module Aethorify
 
       class << self
         # @param context [Context]
-        # @param capability [String] the capability whose copies go
+        # @param entries [Array<FileHistory::Entry>] the copies that may go
         # @return [Array<PathOutcome>] one per removed copy
-        def remove(context, capability)
-          new(context.root, context.vars).remove(context, FileHistory.retired(capability))
+        def remove(context, entries)
+          new(context.root, context.vars).remove(context, entries)
         end
 
         # @param root [String]
-        # @param capability [String]
+        # @param entries [Array<FileHistory::Entry>]
         # @param vars [Hash] the app's template vars
-        # @return [Boolean] whether the app still has copies this capability removes
-        def pending?(root, capability, vars: {})
-          new(root, vars).removable(FileHistory.retired(capability)).any?
+        # @return [Boolean] whether the app still has copies to remove
+        def pending?(root, entries, vars: {})
+          new(root, vars).removable(entries).any?
         end
       end
 

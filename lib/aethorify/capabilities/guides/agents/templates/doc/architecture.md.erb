@@ -12,7 +12,7 @@ Present from the start:
 app/
   controllers/
     application_controller.rb    # ActionController::API + Aethorify::JsonApi (JSON:API rendering, errors)
-    docs_controller.rb           # RapiDoc home on / (env-gated; see doc/standards.md §6.4)
+    docs_controller.rb           # API reference home on / (env-gated; see doc/standards.md §6.4)
   operations/
     application_operation.rb     # base of every operation (< Aethorify::Operation, dry-operation)
     application_organizer.rb     # multi-step flows of small operations, one transaction (Aethorify::Organizer)
@@ -20,7 +20,7 @@ app/
   blueprints/application_blueprint.rb  # base of the JSON:API serializers (< Aethorify::Blueprint)
   models/application_record.rb
   jobs/application_job.rb
-  views/docs/index.html.erb      # RapiDoc page
+  views/docs/index.html.erb      # API reference page
 config/
   routes.rb                      # /up, / (docs), /api-docs (OpenAPI); resources added by the generators
   initializers/rswag_api.rb      # serves swagger/ under /api-docs

@@ -18,7 +18,7 @@ module Aethorify
 
       # Per-adapter progress lines are only printed with `--verbose`.
       #
-      # @param label [String] e.g. `api_docs/rswag_rapidoc`
+      # @param label [String] e.g. `api_docs/rswag_scalar`
       def capability_running(label)
         say_verbose_line("run", "Standardizing #{label}")
       end

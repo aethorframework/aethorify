@@ -3,7 +3,7 @@
 module Aethorify
   module Capabilities
     module ApiDocs
-      module RswagRapidoc
+      module RswagScalar
         # Appends DocsController UnusedPrivateMethod excludes to an app .reek.yml.
         class ReekPatch
           DETECTOR = /^  UnusedPrivateMethod:\n(?:    .*\n)*/

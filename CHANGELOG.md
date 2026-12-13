@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Changed
+
+- The `api_docs` capability renders the API with [Scalar](https://scalar.com/) in place of RapiDoc. Its adapter is `api_docs/rswag_scalar` (was `api_docs/rswag_rapidoc`): rswag still generates `swagger/v1/swagger.yaml`, and the page at `/` loads `public/scalar/standalone.js` (Scalar API Reference 1.88.0, vendored, nothing from a CDN) with telemetry, developer tools and the AI agent turned off, and the Aethor look and feel: the palette, the Exo 2 typeface (SIL OFL 1.1) and the crystal mark of aethorframework.org, in light and dark mode (`public/aethor/`: `brand.css`, `aethor-logo.svg`, `fonts/`, which any viewer can use; `public/scalar/aethor.css` and `aethor.js` put them on Scalar). Exo 2 is the typeface of the whole page (code keeps its monospace), and the page hides Scalar's "Open API Client" button. Try it sends requests straight to the API, through no proxy (`proxyUrl` is empty). The sidebar shows the floating crystal of the site, which links to it ("Powered by Aethor" on hover), the app's name, the title of its OpenAPI document, which `DocsController` reads from `swagger/v1/swagger.yaml` (also the page's `<title>`), and "Powered by Aethor · Scalar" at its foot, a link to each. `spec/swagger_helper.rb` and `swagger/v1/swagger.yaml` get an `info.description`, shown under the title. An app set up by an earlier aethorify gets the Scalar page, its controller spec and the updated guides (`doc/context.md`, `doc/standards.md`...) when it never changed them, and `init` removes `public/rapidoc/rapidoc-min.js` when it is the copy `init` wrote. A changed copy stays. `init -v` reports `Standardizing api_docs/rswag_scalar`. The guides (`AGENTS.md`, `doc/*.md`, the README) name the API reference page without naming its viewer.
+
+### Added
+
+- An app chooses the adapter of a capability in `.aethorify.yml` (`adapters: { api_docs: rswag_rapidoc }`); without it, or without that capability, `init` applies the default. RapiDoc stays available as `api_docs/rswag_rapidoc`. When an app switches adapter, `init` writes the new adapter's files in place of the other's and removes the files the new one does not write, when the app never changed them. A capability or an adapter that does not exist stops `init` with the names it accepts. When the app still has one of the other adapter's files as `init` wrote it, `init` also removes the gems only that adapter added and undoes its edits of the app's files that can be undone (a patch that extends `Aethorify::Capabilities::Revertible`); it warns about the ones that stay. `aethor:endpoint` writes the parts of the adapters the app chose, not only the defaults'.
+- An `adapter.yml` says `default: true` for the adapter a capability uses by default, and an adapter can `extends:` another of its capability and list only the files that differ (`omit:` drops one). `Aethorify::Capabilities::ADAPTERS` lists every adapter; `DEFAULTS` is now derived from it.
+
 ## [0.2.1] - 2026-12-12
 
 ### Added

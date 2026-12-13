@@ -1,0 +1,109 @@
+# frozen_string_literal: true
+
+require "json"
+
+RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
+  include TmpRoot
+
+  subject(:adapter) { described_class.new(context) }
+
+  let(:routes) { File.join(root, "config/routes.rb") }
+
+  let(:context) do
+    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+  end
+
+  before do
+    File.write(File.join(root, "Gemfile"), %(source "https://rubygems.org"\ngem "rails"\n))
+    FileUtils.mkdir_p(File.dirname(routes))
+    File.write(routes, "Rails.application.routes.draw do\nend\n")
+  end
+
+  describe "#ready_error" do
+    it "needs the routes" do
+      FileUtils.rm_f(routes)
+      expect(adapter.ready_error).to eq(:missing_routes)
+    end
+  end
+
+  describe "#apply" do
+    it "mounts the docs at the root" do
+      adapter.apply
+      expect(File.read(routes)).to include(%(mount Rswag::Api::Engine => "/api-docs"), %(root "docs#index"))
+    end
+  end
+
+  describe "#apply, the docs page" do
+    let(:expected_configuration) do
+      {
+        "telemetry" => false,
+        "showDeveloperTools" => "never",
+        "hideClientButton" => true,
+        "agent" => { "disabled" => true },
+      }
+    end
+
+    def configuration
+      adapter.apply
+      page = File.read(File.join(root, "app/views/docs/index.html.erb"))
+      JSON.parse(page[/data-configuration='([^']*)'/, 1])
+    end
+
+    # Scalar only proxies requests in its standalone client (layout `web`); an empty proxyUrl keeps
+    # Try it and auth requests going straight from the browser, whatever a later Scalar defaults to.
+    it "sends requests through no proxy" do
+      expect(configuration).to include("proxyUrl" => "")
+    end
+
+    it "turns off telemetry, the developer tools, the client button and the AI agent" do
+      expect(configuration).to include(expected_configuration)
+    end
+  end
+
+  describe "#apply on an app that has the rswag_rapidoc adapter" do
+    let(:rapidoc) { File.join(root, "public/rapidoc/rapidoc-min.js") }
+    let(:view) { File.join(root, "app/views/docs/index.html.erb") }
+
+    before do
+      Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter.new(context).apply
+    end
+
+    it "removes the RapiDoc copy init wrote" do
+      adapter.apply
+      expect(File).not_to exist(rapidoc)
+    end
+
+    it "keeps a RapiDoc copy the app changed" do
+      File.write(rapidoc, "// mine\n")
+      adapter.apply
+      expect(File.read(rapidoc)).to eq("// mine\n")
+    end
+
+    it "replaces the RapiDoc page with the Scalar one" do
+      adapter.apply
+      expect(File.read(view)).to include("/scalar/standalone.js", '"telemetry":false')
+    end
+
+    it "keeps a page the app changed" do
+      File.write(view, "<!-- mine -->\n")
+      adapter.apply
+      expect(File.read(view)).to eq("<!-- mine -->\n")
+    end
+
+    it "writes Scalar next to the app's public files" do
+      adapter.apply
+      expect(File).to exist(File.join(root, "public/scalar/standalone.js"))
+    end
+  end
+
+  describe "#warnings" do
+    it "warns when the app has its own root" do
+      File.write(routes, %(Rails.application.routes.draw do\n  root "home#index"\nend\n))
+      expect(adapter.warnings(adapter.apply)).to eq(["Root route is occupied; docs mount may need manual routes edit"])
+    end
+
+    it "says nothing when the root is free" do
+      expect(adapter.warnings(adapter.apply)).to be_empty
+    end
+  end
+end

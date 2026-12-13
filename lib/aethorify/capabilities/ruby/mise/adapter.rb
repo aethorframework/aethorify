@@ -25,10 +25,10 @@ module Aethorify
             app.file?(GEMFILE) && app.file?(MISE) && app.read(GEMFILE).match?(RubyPin::Gemfile::EXISTING)
           end
 
-          # @param _report [Apply::Report]
+          # @param report [Apply::Report]
           # @return [Array<String>] the files that still name a Ruby version of their own
-          def warnings(_report)
-            RubyPin::Scanner.hits(context.root).map { |relative| "Hardcoded Ruby pin in #{relative}" }
+          def warnings(report)
+            super + RubyPin::Scanner.hits(context.root).map { |relative| "Hardcoded Ruby pin in #{relative}" }
           end
 
           private

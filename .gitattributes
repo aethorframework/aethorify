@@ -1,0 +1,4 @@
+# Written by dev/file_history.rb (`bundle exec rake file_history`) from the git history, and checked by
+# CI (the file-history job). Review the generator and its specs, not this file: GitHub collapses its
+# diff and Bugbot leaves it out.
+lib/aethorify/apply/file_history.yml linguist-generated=true

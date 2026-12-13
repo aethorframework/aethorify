@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe Aethorify::Capabilities::ApiDocs::RswagRapidoc::RubocopPatch do
+RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::RubocopPatch do
   describe ".apply" do
     let(:body) { "inherit_gem:\n  rubocop-shopify: rubocop.yml\n" }
 

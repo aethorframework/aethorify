@@ -33,7 +33,7 @@ module Aethorify
           # @return [Array<String>]
           def warnings(report)
             changed = report.changed.map(&:relative_path)
-            changed.intersect?(hooks) ? ["Run: bundle exec lefthook install -f"] : []
+            super + (changed.intersect?(hooks) ? ["Run: bundle exec lefthook install -f"] : [])
           end
 
           private

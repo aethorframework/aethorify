@@ -17,3 +17,8 @@
 
 # Code graph from `graphify update` (local, for audits)
 /graphify-out/
+
+# Bugbot reads its project rules from .cursor/BUGBOT.md; the rest of .cursor/ stays local.
+!/.cursor/
+/.cursor/*
+!/.cursor/BUGBOT.md

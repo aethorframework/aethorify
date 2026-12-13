@@ -13,10 +13,6 @@ module Aethor
     class EndpointGenerator < Rails::Generators::NamedBase
       # What the generator works out (names, fields, files, routes), in lib/aethorify/generators/endpoint/.
       Endpoint = Aethorify::Generators::Endpoint
-      # What it writes: the parts the app's adapters list (`:blueprint` for api/json_api,
-      # `:request_spec` for api_docs/rswag_rapidoc...).
-      PARTS = Aethorify::Capabilities.endpoint_parts
-
       source_root File.expand_path("templates", __dir__)
 
       argument :attributes, type: :array, default: [], banner: "field:type field:type"
@@ -138,8 +134,10 @@ module Aethor
 
       private
 
+      # What it writes: the parts the adapters the app chose list (`:blueprint` for api/json_api,
+      # `:request_spec` for api_docs/rswag_scalar...), from its `.aethorify.yml`.
       def part?(name)
-        self.class::PARTS.include?(name)
+        Aethorify::Capabilities.endpoint_parts(destination_root).include?(name)
       end
 
       def plan

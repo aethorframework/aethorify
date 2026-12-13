@@ -1,21 +1,19 @@
-# What the rswag_rapidoc adapter of the api_docs capability adds to an app: its files (templates in
-# templates/) and gems. Code the adapter needs (patches, checks) lives in adapter.rb.
+# The rswag_rapidoc adapter of the api_docs capability: rswag_scalar with RapiDoc as the page that
+# renders the OpenAPI document. It lists only what differs; everything else is rswag_scalar's.
 ---
 capability: api_docs
 adapter: rswag_rapidoc
+extends: rswag_scalar
+omit:
+- public/scalar/standalone.js
+- public/scalar/aethor.css
+- public/scalar/aethor.js
+- public/aethor/brand.css
+- public/aethor/aethor-logo.svg
+- public/aethor/fonts/exo-2-latin-400.woff2
+- public/aethor/fonts/exo-2-latin-600.woff2
+- public/aethor/fonts/OFL-Exo2.txt
 files:
-- path: spec/swagger_helper.rb
-  source: spec/swagger_helper.rb.erb
-  force: skip_existing
-- path: spec/support/openapi_components.rb
-  source: spec/support/openapi_components.rb.tt
-  force: skip_existing
-- path: config/initializers/rswag_api.rb
-  source: config/initializers/rswag_api.rb.tt
-  force: skip_existing
-- path: app/controllers/docs_controller.rb
-  source: app/controllers/docs_controller.rb.tt
-  force: skip_existing
 - path: spec/controllers/docs_controller_spec.rb
   source: spec/controllers/docs_controller_spec.rb.tt
   force: skip_existing
@@ -25,13 +23,3 @@ files:
 - path: public/rapidoc/rapidoc-min.js
   source: public/rapidoc/rapidoc-min.js
   force: skip_existing
-- path: swagger/v1/swagger.yaml
-  source: swagger/v1/swagger.yaml.erb
-  force: skip_existing
-gems:
-  default:
-  - name: rswag-api
-    constraint: "~> 2.0"
-  development_test:
-  - name: rswag-specs
-    constraint: "~> 2.0"

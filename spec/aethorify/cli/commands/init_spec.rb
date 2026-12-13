@@ -203,6 +203,37 @@ RSpec.describe Aethorify::CLI::Commands::Init do
     end
   end
 
+  describe "#call, with the adapters the app chooses" do
+    def choose(body)
+      File.write(app_file(".aethorify.yml"), body)
+    end
+
+    it "applies the adapter .aethorify.yml names" do
+      choose("adapters:\n  api_docs: rswag_rapidoc\n")
+      run_init
+      expect(File.read(app_file("app/views/docs/index.html.erb"))).to include("rapi-doc")
+    end
+
+    it "does not write the default adapter's files" do
+      choose("adapters:\n  api_docs: rswag_rapidoc\n")
+      run_init
+      expect(File).not_to exist(app_file("public/scalar/standalone.js"))
+    end
+
+    it "switches back to the default when the choice goes" do
+      choose("adapters:\n  api_docs: rswag_rapidoc\n")
+      run_init
+      FileUtils.rm_f(app_file(".aethorify.yml"))
+      run_init
+      expect(File).not_to exist(app_file("public/rapidoc/rapidoc-min.js"))
+    end
+
+    it "stops on an adapter the capability does not have" do
+      choose("adapters:\n  api_docs: redoc\n")
+      expect { run_init }.to raise_error(described_class::Error, /no adapter redoc for api_docs/)
+    end
+  end
+
   # Characterization of `init`: the files it leaves in an app, and what it reports, pinned to the
   # snapshots in spec/fixtures/init/. A restructure must leave them as they are. After a change meant
   # to alter them, rewrite the snapshots and review their diff:

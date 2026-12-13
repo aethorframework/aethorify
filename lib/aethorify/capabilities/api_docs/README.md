@@ -2,11 +2,18 @@
 
 The OpenAPI document of the app's API, and the page that renders it.
 
-## rswag_rapidoc (default)
+## rswag_scalar (default)
 
 The request specs document the API with [rswag](https://github.com/rswag/rswag);
-`rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml`, and [RapiDoc](https://rapidocweb.com/)
-renders it at the root of the app.
+`rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml`, and [Scalar](https://scalar.com/)
+renders it at the root of the app with the Aethor look and feel: the palette, the Exo 2 typeface and
+the crystal mark of [aethorframework.org](https://aethorframework.org/), in light and dark mode (it
+follows the system until the reader picks one). The top of the sidebar shows the floating crystal of the site, a link
+to it ("Powered by Aethor" on hover), and the title of the OpenAPI document (`info.title` in `spec/swagger_helper.rb`, which `DocsController` reads from
+`swagger/v1/swagger.yaml`), the page opens with its `info.description`, and the foot of the sidebar
+reads "Powered by Aethor · Scalar", a link to each, next to the light/dark toggle. The page turns off Scalar's telemetry, developer tools,
+AI agent and "Open API Client" button, sends Try it requests through no proxy (`proxyUrl` is empty),
+and loads nothing from a CDN.
 
 | App file | Policy |
 |---|---|
@@ -15,7 +22,14 @@ renders it at the root of the app.
 | `config/initializers/rswag_api.rb` | written once |
 | `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb` | written once |
 | `spec/controllers/docs_controller_spec.rb` | written once |
-| `public/rapidoc/rapidoc-min.js` (RapiDoc 9.3.8, licence next to it) | written once |
+| `public/scalar/standalone.js` (Scalar API Reference 1.88.0, licence next to it) | written once |
+| `public/aethor/brand.css`, `public/aethor/aethor-logo.svg` (the brand any viewer can use: palette, typeface, floating mark, credits) | written once |
+| `public/aethor/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
+| `public/scalar/aethor.css`, `public/scalar/aethor.js` (the brand on Scalar: its colors, the mark and the credits in its sidebar) | written once |
+
+An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar
+page and its controller spec when it never changed them, and loses `public/rapidoc/rapidoc-min.js` when
+it is the copy `init` wrote.
 
 Gems: `rswag-api`, and `rswag-specs` (development and test).
 
@@ -29,5 +43,26 @@ Patches of the app's files (`adapter.rb`):
 
 It needs a Gemfile and `config/routes.rb`.
 
-`aethor:endpoint` writes, for it, the named schemas of the resource (`spec/openapi/<plural>.rb`) and the
+## rswag_rapidoc
+
+The same as `rswag_scalar` (`extends: rswag_scalar`: its gems, patches and other files), with
+[RapiDoc](https://rapidocweb.com/) as the page at the root. Choose it in the app's `.aethorify.yml`:
+
+```yaml
+adapters:
+  api_docs: rswag_rapidoc
+```
+
+| App file | Policy |
+|---|---|
+| `app/views/docs/index.html.erb` (the RapiDoc page) | written once |
+| `spec/controllers/docs_controller_spec.rb` | written once |
+| `public/rapidoc/rapidoc-min.js` (RapiDoc 9.3.8, licence next to it) | written once |
+
+It does not write `public/scalar/` nor `public/aethor/` (`omit:`): the brand is Scalar's only, for now. Switching between the two adapters replaces the
+page and its spec, and removes the other viewer's script, when the app never changed them.
+
+## Both adapters
+
+`aethor:endpoint` writes, for either, the named schemas of the resource (`spec/openapi/<plural>.rb`) and the
 request spec (`ENDPOINT_PARTS`: `openapi_schemas`, `request_spec`).

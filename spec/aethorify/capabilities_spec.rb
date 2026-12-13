@@ -32,6 +32,47 @@ RSpec.describe Aethorify::Capabilities do
     end
   end
 
+  describe ".endpoint_parts, for an app" do
+    include TmpRoot
+
+    # An api_docs adapter that documents nothing in aethor:endpoint.
+    let(:bare) do
+      manifest = Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter::MANIFEST.with(name: "bare", default: false)
+      Class.new(Aethorify::Capabilities::Adapter) { const_set(:MANIFEST, manifest) }
+    end
+
+    before do
+      stub_const("Aethorify::Capabilities::ADAPTERS", described_class::ADAPTERS + [bare])
+    end
+
+    it "lists the parts of the adapters the app chose" do
+      File.write(File.join(root, ".aethorify.yml"), "adapters:\n  api_docs: bare\n")
+      expect(described_class.endpoint_parts(root)).not_to include(:openapi_schemas, :request_spec)
+    end
+
+    it "lists the parts of the defaults when the app chose none" do
+      expect(described_class.endpoint_parts(root)).to include(:openapi_schemas, :request_spec)
+    end
+  end
+
+  describe ".gems_besides" do
+    it "lists the gems of the adapters of the other capabilities" do
+      expect(described_class.gems_besides("api_docs", nil) & %w[rspec-rails rswag-api]).to eq(["rspec-rails"])
+    end
+  end
+
+  describe "ADAPTERS" do
+    let(:constraints) do
+      gems = described_class::ADAPTERS.flat_map { |adapter| adapter::MANIFEST.gems.values.flatten }
+      gems.group_by { |gem| gem.fetch(:name) }.transform_values { |list| list.map { |gem| gem[:constraint] }.uniq }
+    end
+
+    # Catalog.constraints keeps one constraint per gem: two adapters with different ones would lose one.
+    it "gives each gem the same constraint in every adapter that adds it" do
+      expect(constraints.select { |_name, list| list.size > 1 }).to be_empty
+    end
+  end
+
   describe ".gem_constraints" do
     it "lists the gems of every adapter with their constraint" do
       expect(described_class.gem_constraints)

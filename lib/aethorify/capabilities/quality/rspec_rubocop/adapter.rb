@@ -36,11 +36,12 @@ module Aethorify
           # The comments Reek asks of the model and the controller `aethor:endpoint` works on.
           ENDPOINT_PARTS = %i[class_comments].freeze
 
-          private
-
+          # @return [Hash{String => #apply}]
           def patches
             PATCHES
           end
+
+          private
 
           # Rails declares image_processing at a major the other gems do not resolve with.
           def gemfile_patch

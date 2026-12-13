@@ -12,7 +12,13 @@
 #   ruby dev/file_history.rb      # or: bundle exec rake file_history
 #
 # Run it in a full clone (not a shallow one) whenever a template or an adapter.yml changes, and commit
-# the result with the change.
+# the result with the change: it reads the working tree, so it can run before the commit.
+#
+# The history is the one apps get: the base branch (FILE_HISTORY_BASE, by default the main branch of the
+# remote that points to aethorframework/aethorify, `upstream/main` in a clone of a fork) up to where
+# HEAD left it, then the working tree. A branch's own commits are left out, its last one included: a
+# squash merge drops them, and the working tree is what the last one holds once committed. So the file is
+# the same before and after a commit, on the branch and, once squashed, on main.
 require "open3"
 require "yaml"
 
@@ -31,15 +37,17 @@ module Dev
     YAML
 
     # One file a manifest (or the old contract) lists: the capability that writes it, its app path, its
-    # template (a path in the checkout) and its policy.
-    Entry = Data.define(:capability, :path, :source, :force) do
+    # template (a path in the checkout), its policy and whether its adapter is the default one.
+    Entry = Data.define(:capability, :path, :source, :force, :default) do
       class << self
         # @param manifest [Hash] a parsed adapter.yml
         # @param dir [String] the adapter's directory in the checkout
         # @return [Array<Entry>]
         def of_manifest(manifest, dir)
           capability = manifest.fetch("capability")
-          Array(manifest["files"]).map { |file| build(capability, file, "#{dir}/templates") }
+          Array(manifest["files"]).map do |file|
+            build(capability, file, "#{dir}/templates").with(default: manifest["default"] == true)
+          end
         end
 
         # @param capability [String]
@@ -52,17 +60,20 @@ module Dev
             path: file.fetch("path"),
             source: "#{templates}/#{file.fetch("source")}",
             force: file.fetch("force"),
+            default: false,
           )
         end
       end
 
       # @param versions [Array<String>] every version written
       # @param template [String] the current template
+      # @param shared [Array<String>] the current templates of every adapter that writes the file, when
+      #   more than one does: an app may have any of them
       # @return [Hash, nil] the record of a file still written once, when it had earlier versions
-      def current_record(versions, template)
+      def current_record(versions, template, shared = [])
         return unless force == "skip_existing"
 
-        earlier = versions - [template]
+        earlier = (versions - [template]) | shared
         { "status" => "current", "capability" => capability, "erb" => erb?, "versions" => earlier } if earlier.any?
       end
 
@@ -110,14 +121,25 @@ module Dev
 
     # The git history of the checkout.
     class Git
+      # The repository releases come from, whatever the remote that points to it is called: `origin` in
+      # a clone of it, usually `upstream` in a clone of a fork.
+      REPOSITORY = %r{github\.com[:/]aethorframework/aethorify(?:\.git)?\z}
+
       # @param root [String]
-      def initialize(root)
+      # @param base [String, nil] the branch releases come from; by default FILE_HISTORY_BASE, else the
+      #   main branch of the remote that points to the repository, else `origin/main`
+      def initialize(root, base: ENV.fetch("FILE_HISTORY_BASE", nil))
         @root = root
+        @base = base
       end
 
-      # @return [Array<String>] every commit, oldest first
+      # @return [Array<String>] the commits whose files can reach an app, oldest first: the base branch's
+      #   up to where HEAD left it. That is HEAD itself only when HEAD is on the base branch; a branch's
+      #   own commits are left out (the working tree stands for the last one). Without the base branch,
+      #   every commit of HEAD.
       def commits
-        run("rev-list", "--reverse", "HEAD").split
+        left = run("merge-base", "HEAD", base)&.strip
+        run("rev-list", "--reverse", left || "HEAD").split
       end
 
       # @return [String, nil] the file at the commit, nil when it has none
@@ -134,9 +156,17 @@ module Dev
 
       private
 
+      def base
+        @base ||= "#{repository_remote || "origin"}/main"
+      end
+
+      def repository_remote
+        run("remote").to_s.split.find { |remote| run("remote", "get-url", remote).to_s.strip.match?(REPOSITORY) }
+      end
+
       def run(*args)
         out, status = Open3.capture2("git", "-C", @root, *args, err: File::NULL)
-        status.success? ? out : nil
+        status.success? ? Dev::FileHistory.text_or_binary(out) : nil
       end
     end
 
@@ -161,6 +191,67 @@ module Dev
       # @yieldparam versions [Array<String>]
       def each_path
         @last.keys.sort.each { |path| yield path, @last.fetch(path), @versions.fetch(path) }
+      end
+    end
+
+    # The adapter manifests in the working tree: which adapter writes each app path now.
+    class Tree
+      # @param root [String] the checkout
+      def initialize(root)
+        @root = root
+      end
+
+      # @return [Hash{String => Entry}] the entry of each app path: its default adapter's, or the only
+      #   adapter that writes it
+      def current
+        @current ||= by_path.transform_values { |entries| entries.find(&:default) || entries.first }
+      end
+
+      # The templates of a file that more than one adapter of a capability writes: an app that switches
+      # adapter has the other one's file, and `init` replaces it when the app never changed it.
+      #
+      # @param path [String]
+      # @return [Array<String>] the current template of each adapter that writes it, when more than one does
+      def shared_templates(path)
+        entries = by_path.fetch(path, [])
+        entries.size > 1 ? entries.map { |entry| read(entry) } : []
+      end
+
+      # @return [Array<Entry>] every file the adapters write now, in a fixed order
+      def entries
+        by_path.values.flatten
+      end
+
+      # @param entry [Entry]
+      # @return [String] its template
+      def read(entry)
+        FileHistory.text_or_binary(File.read(File.join(@root, entry.source)))
+      end
+
+      private
+
+      def by_path
+        @by_path ||=
+          manifests
+            .flat_map { |file, document| Entry.of_manifest(document, directory(file)) }
+            .group_by(&:path)
+      end
+
+      def directory(file)
+        File.dirname(file).delete_prefix("#{@root}/")
+      end
+
+      def manifests
+        Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].sort.to_h { |file| [file, YAML.safe_load_file(file)] }
+      end
+    end
+
+    class << self
+      # @param body [String]
+      # @return [String] the body, as binary when it is not UTF-8 text (a font), so the YAML keeps its
+      #   bytes (`!binary`)
+      def text_or_binary(body)
+        body.valid_encoding? ? body : body.b
       end
     end
 
@@ -189,21 +280,18 @@ module Dev
     end
 
     def record_for(path, last, versions)
-      now = current.fetch(path) { return last.retired_record(versions) }
-      now.current_record(versions, File.read(File.join(@root, now.source)))
+      now = tree.current.fetch(path) { return last.retired_record(versions) }
+      now.current_record(versions, tree.read(now), tree.shared_templates(path))
     end
 
-    # @return [Hash{String => Entry}] the entries of the manifests in the working tree, by app path
-    def current
-      @current ||=
-        Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].flat_map do |file|
-          Entry.of_manifest(YAML.safe_load_file(file), File.dirname(file).delete_prefix("#{@root}/"))
-        end.to_h { |entry| [entry.path, entry] }
+    def tree
+      @tree ||= Tree.new(@root)
     end
 
     def log
       Log.new.tap do |log|
         @git.commits.each { |commit| add_commit(log, commit) }
+        tree.entries.each { |entry| log.add(entry, tree.read(entry)) }
       end
     end
 
