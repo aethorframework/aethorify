@@ -51,10 +51,11 @@ module Aethorify
         # @param own [Manifest] the applying adapter's
         # @param context [Apply::Context]
         # @return [Boolean] whether the app has a file only the other adapter writes, as that adapter (in
-        #   this or an earlier version) wrote it
+        #   this or an earlier version) wrote it. A path both adapters write (the docs page) tells nothing:
+        #   file_history.yml lists every adapter's template for it.
         def used?(other, own, context)
-          ours = own.files.map(&:template)
-          other.files.reject { |file| ours.include?(file.template) }.any? { |file| written?(file, context) }
+          ours = own.files.map(&:path)
+          other.files.reject { |file| ours.include?(file.path) }.any? { |file| written?(file, context) }
         end
 
         private

@@ -147,6 +147,38 @@ RSpec.describe Aethorify::Capabilities::Switch do
     end
   end
 
+  # The api_docs adapters both write the docs page and its spec, each from its own template, and
+  # file_history.yml lists both templates for those paths: a shared page tells nothing of which adapter
+  # the app had.
+  describe ".used?, with the api_docs adapters" do
+    let(:context) do
+      Aethorify::Apply::Context.new(root: app_root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+    end
+
+    def scalar = Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter
+    def rapidoc = Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter
+
+    before do
+      stub_const("Aethorify::Capabilities::ADAPTERS", [scalar, rapidoc])
+      File.write(File.join(app_root, "config/routes.rb"), "Rails.application.routes.draw do\nend\n")
+    end
+
+    it "does not take a stock Scalar app for one that had RapiDoc" do
+      scalar.new(context).apply
+      expect(described_class.used?(rapidoc::MANIFEST, scalar::MANIFEST, context)).to be(false)
+    end
+
+    it "does not take a stock RapiDoc app for one that had Scalar" do
+      rapidoc.new(context).apply
+      expect(described_class.used?(scalar::MANIFEST, rapidoc::MANIFEST, context)).to be(false)
+    end
+
+    it "takes an app with the RapiDoc script for one that had RapiDoc" do
+      rapidoc.new(context).apply
+      expect(described_class.used?(rapidoc::MANIFEST, scalar::MANIFEST, context)).to be(true)
+    end
+  end
+
   describe "#gems" do
     it "keeps a gem an adapter of another capability declares" do
       expect(described_class.new(beta.new(context), [alpha.new(context)], ["alpha-client"]).gems).to be_empty
