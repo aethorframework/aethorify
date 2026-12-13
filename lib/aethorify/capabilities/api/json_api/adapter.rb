@@ -20,14 +20,16 @@ module Aethorify
           OWN_CONCERN = "app/controllers/concerns/json_api.rb"
           PATCHES = { "config/application.rb" => AutoloadLibPatch }.freeze
 
-          private
-
           # ApplicationController is patched too, so the adapter is not present while it lacks the concern.
           # The copy of the concern is removed before the patches run: in a dry run it is still on disk, so
           # the include it would get is not shown.
+          #
+          # @return [Hash{String => #apply}]
           def patches
             PATCHES.merge(APPLICATION_CONTROLLER => controller_patch)
           end
+
+          private
 
           def controller_patch
             app.file?(OWN_CONCERN) ? ApplicationControllerPatch::OwnConcern : ApplicationControllerPatch

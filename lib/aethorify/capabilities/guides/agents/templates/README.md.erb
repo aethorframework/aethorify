@@ -12,7 +12,7 @@ A Rails API microservice of the **<%= workspace_name %>** workspace. It speaks [
 | Database | PostgreSQL, reached through `DATABASE_URL` |
 | HTTP layer | JSON:API: `Aethorify::JsonApi` concern, Blueprinter blueprints, Dry::Validation contracts |
 | Business logic | [dry-operation](https://hanakai.org/learn/dry/dry-operation/): `ApplicationOperation`, `ApplicationOrganizer` for multi-step flows |
-| API docs | rswag (OpenAPI from request specs) and RapiDoc |
+| API docs | rswag (OpenAPI from request specs) and an API reference page |
 | Tests | RSpec, FactoryBot, WebMock, VCR, SimpleCov |
 | Quality | RuboCop, Reek, Brakeman, bundler-audit, run by Lefthook and CI |
 
@@ -38,7 +38,7 @@ bin/rails server             # http://localhost:3000
 
 | Where | What | Availability |
 |---|---|---|
-| [`/`](http://localhost:3000/) | RapiDoc, the human-readable API reference | development: public; staging: HTTP basic auth with `DOCS_BASIC_AUTH_USER` and `DOCS_BASIC_AUTH_PASSWORD` (404 without them); production: 404 |
+| [`/`](http://localhost:3000/) | The human-readable API reference | development: public; staging: HTTP basic auth with `DOCS_BASIC_AUTH_USER` and `DOCS_BASIC_AUTH_PASSWORD` (404 without them); production: 404 |
 | [`/api-docs/v1/swagger.yaml`](http://localhost:3000/api-docs/v1/swagger.yaml) | The OpenAPI document | every environment |
 
 The OpenAPI document is `swagger/v1/swagger.yaml`, built from the rswag request specs in `spec/requests/` and the named schemas in `spec/openapi/`. After adding or changing an endpoint, regenerate it and commit it with the change (CI fails when it is out of date):

@@ -3,7 +3,7 @@
 module Aethorify
   module Capabilities
     module ApiDocs
-      module RswagRapidoc
+      module RswagScalar
         # Appends DocsController RuboCop excludes and staging/review envs to .rubocop.yml.
         class RubocopPatch
           # What each block configures, found by its marker: the block is appended when the marker is
@@ -12,7 +12,7 @@ module Aethorify
           BLOCKS = {
             "app/controllers/docs_controller.rb" => <<~YAML,
 
-              # HTML + HTTP basic for RapiDoc; ApplicationController is ActionController::API.
+              # HTML + HTTP basic for the docs page; ApplicationController is ActionController::API.
               Rails/ApplicationController:
                 Exclude:
                   - app/controllers/docs_controller.rb

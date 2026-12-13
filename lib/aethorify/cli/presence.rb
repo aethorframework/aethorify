@@ -11,10 +11,10 @@ module Aethorify
 
       # @param root [String]
       # @param vars [Hash] the app's template vars, to recognise files an earlier aethorify wrote
-      # @return [Array<String>] the labels of the default adapters still to apply (`quality/rspec_rubocop`)
+      # @return [Array<String>] the labels of the adapters still to apply (`quality/rspec_rubocop`)
       def missing(root, vars: {})
         context = Apply::Context.new(root:, mode: :dry_run, vars:)
-        Capabilities.defaults(context).reject(&:present?).map(&:label)
+        Capabilities.active(context).reject(&:present?).map(&:label)
       end
     end
   end

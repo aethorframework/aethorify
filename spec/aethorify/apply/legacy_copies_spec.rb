@@ -79,11 +79,11 @@ RSpec.describe Aethorify::Apply::LegacyCopies do
   describe ".pending?" do
     it "is true while the app has a generator the api capability removes" do
       write("lib/generators/aethor/page/page_generator.rb", "# any\n")
-      expect(described_class.pending?(root, "api")).to be(true)
+      expect(described_class.pending?(root, Aethorify::Apply::FileHistory.retired("api"))).to be(true)
     end
 
     it "is false without copies" do
-      expect(described_class.pending?(root, "operations")).to be(false)
+      expect(described_class.pending?(root, Aethorify::Apply::FileHistory.retired("operations"))).to be(false)
     end
   end
 end

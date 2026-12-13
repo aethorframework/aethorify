@@ -12,23 +12,28 @@ require_relative "../apply/report"
 require_relative "../apply/template_body"
 require_relative "../gemfile/additions"
 require_relative "../gemfile/catalog"
+require_relative "../gemfile/removal"
+require_relative "switch"
 
 module Aethorify
   module Capabilities
     GEMFILE = "Gemfile"
 
-    # One file of a manifest: its app path, its template (relative to the adapter's templates/), when
-    # `init` may write it (`convention` always, `skip_existing` once) and whether it is executable.
-    ManifestFile = Data.define(:path, :source, :force, :executable) do
+    # One file of a manifest: its app path, its template (relative to `templates`, the templates/
+    # directory of the adapter that lists it), when `init` may write it (`convention` always,
+    # `skip_existing` once) and whether it is executable.
+    ManifestFile = Data.define(:path, :source, :force, :executable, :templates) do
       class << self
         # @param file [Hash] a `files:` entry of adapter.yml
+        # @param templates [String] the templates/ directory of the adapter that lists it
         # @return [ManifestFile]
-        def from(file)
+        def from(file, templates)
           new(
             path: file.fetch(:path),
             source: file.fetch(:source),
             force: file.fetch(:force),
             executable: file.fetch(:executable, false),
+            templates: templates,
           )
         end
       end
@@ -39,61 +44,122 @@ module Aethorify
       end
 
       # @param body [String] the app's file
-      # @param templates [String] the adapter's templates/ directory
       # @param vars [Hash] the app's template vars
       # @return [Boolean] whether `init` would leave the file as it is: a file the gem owns
-      #   (`convention`) when it is the template as it is now; a file written once in any version but
-      #   one an earlier aethorify wrote and the app never changed
-      def left_by_init?(body, templates, vars)
-        return body == Apply::TemplateBody.read(File.join(templates, source), vars:) if convention?
+      #   (`convention`) when it is the template as it is now; a file written once when it is the
+      #   template as it is now, or any version but one an earlier aethorify (or another adapter) wrote
+      #   and the app never changed
+      def left_by_init?(body, vars)
+        current = body == Apply::TemplateBody.read(template, vars:)
+        return current if convention?
 
-        !Apply::FileHistory.earlier?(path, body, vars:)
+        current || !Apply::FileHistory.earlier?(path, body, vars:)
       end
 
-      # @param templates [String] the adapter's templates/ directory
+      # @return [String] the template's absolute path
+      def template
+        File.join(templates, source)
+      end
+
+      # @param capability [String] the capability of the adapter that removes it
+      # @return [Apply::FileHistory::Entry] the file as a copy another adapter removes while the app has
+      #   it as this template wrote it
+      def as_retired(capability)
+        Apply::FileHistory::Entry.new(
+          path:,
+          status: "retired",
+          capability:,
+          force:,
+          erb: source.end_with?(".erb"),
+          versions: [File.read(template)],
+        )
+      end
+
       # @return [Apply::FileEntry]
-      def entry(templates)
+      def entry
         Apply::FileEntry.new(
           relative_path: path,
           kind: :file,
-          source: File.join(templates, source),
+          source: template,
           force_policy: force.to_sym,
         )
       end
     end
 
     # What an adapter adds to an app, from its adapter.yml: the capability it provides, its name,
-    # its files (templates in templates/) and its gems by group.
-    Manifest = Data.define(:capability, :name, :dir, :files, :gems) do
+    # its files (templates in templates/) and its gems by group. An adapter that `extends:` another of
+    # the same capability starts from its files and gems and lists only what differs: a file of the
+    # same app path replaces the parent's, `omit:` drops a file of the parent's, and its gems replace the
+    # parent's group by group.
+    Manifest = Data.define(:capability, :name, :default, :dir, :files, :gems) do
       class << self
         # @param dir [String] the adapter's directory, with adapter.yml and templates/
         # @return [Manifest]
         def load(dir)
           document = YAML.safe_load_file(File.join(dir, "adapter.yml"), symbolize_names: true)
+          own = of(document, dir)
+          parent = document[:extends]
+          parent ? own.extending(load(File.join(File.dirname(dir), parent)), Array(document[:omit])) : own
+        end
+
+        private
+
+        def of(document, dir)
+          templates = File.join(dir, "templates")
           new(
             capability: document.fetch(:capability),
             name: document.fetch(:adapter),
+            default: document.fetch(:default, false),
             dir: dir,
-            files: Array(document[:files]).map { |file| ManifestFile.from(file) },
+            files: Array(document[:files]).map { |file| ManifestFile.from(file, templates) },
             gems: document.fetch(:gems, {}),
           )
         end
       end
 
-      # @return [String] e.g. `api_docs/rswag_rapidoc`
+      # @param parent [Manifest]
+      # @param omit [Array<String>] the app paths of the parent's files this adapter does not write
+      # @return [Manifest] this manifest on top of the parent's files and gems
+      def extending(parent, omit = [])
+        inherited = parent.files.reject { |file| omit.include?(file.path) }
+        with(files: over(inherited), gems: parent.gems.merge(gems))
+      end
+
+      # @param inherited [Array<ManifestFile>]
+      # @return [Array<ManifestFile>] the inherited files, each replaced by this manifest's file of the same
+      #   app path, then this manifest's other files
+      def over(inherited)
+        by_path = files.to_h { |own_file| [own_file.path, own_file] }
+        replaced = inherited.map { |file| by_path.fetch(file.path, file) }
+        replaced + (files - replaced)
+      end
+
+      # @return [String] e.g. `api_docs/rswag_scalar`
       def label
         "#{capability}/#{name}"
       end
 
+      # @param kept [Array<String>] the app paths another adapter writes itself
+      # @return [Array<Apply::FileHistory::Entry>] this manifest's other files as copies the other adapter
+      #   removes while the app has them as this adapter's templates wrote them
+      def leftover_entries(kept)
+        files.reject { |file| kept.include?(file.path) }.map { |file| file.as_retired(capability) }
+      end
+
       # @return [Array<Apply::FileEntry>] the files to write, each with its template
       def operations
-        files.map { |file| file.entry(template("")) }
+        files.map(&:entry)
       end
 
       # @param source [String] relative to the adapter's templates/
       # @return [String] the template's absolute path
       def template(source)
         File.join(dir, "templates", source)
+      end
+
+      # @return [Array<String>] the names of the gems it adds
+      def gem_names
+        gems_by_group.values.flatten(1).map(&:first)
       end
 
       # @return [Array<String>] the app paths of the files that must be executable
@@ -154,11 +220,18 @@ module Aethorify
       end
 
       # @param file [ManifestFile]
-      # @param templates [String] the adapter's templates/ directory
       # @return [Boolean] whether the app has the file as `init` would leave it (ManifestFile#left_by_init?)
-      def current?(file, templates)
+      def current?(file)
         relative = file.path
-        file?(relative) && file.left_by_init?(read(relative), templates, context.vars)
+        file?(relative) && file.left_by_init?(read(relative), context.vars)
+      end
+
+      # @param edits [Hash{String => #apply}] app files, each with its patch
+      # @return [Array<Apply::PathOutcome>] one per file: rewritten, or skipped when the app has none
+      def rewrite_all(edits)
+        edits.map do |relative, patch|
+          file?(relative) ? rewrite(relative, patch) : Apply::PathOutcome.skipped(relative)
+        end
       end
 
       # @param relative [String]
@@ -179,7 +252,7 @@ module Aethorify
     end
 
     # Base of every adapter: one tool that provides a capability (`quality/rspec_rubocop`,
-    # `api_docs/rswag_rapidoc`...), applied to one app (its Apply::Context). Its adapter.yml lists the
+    # `api_docs/rswag_scalar`...), applied to one app (its Apply::Context). Its adapter.yml lists the
     # files and gems it adds; `apply` removes the copies an earlier aethorify wrote that are now in the
     # gem (Apply::LegacyCopies), writes the files, adds the gems and runs the adapter's patches. The
     # hooks below do nothing by default, so an adapter overrides only what it needs. An adapter class
@@ -194,6 +267,7 @@ module Aethorify
       def initialize(context)
         @context = context
         @app = AppFiles.new(context)
+        @notes = []
       end
 
       # @return [Manifest]
@@ -201,7 +275,7 @@ module Aethorify
         self.class::MANIFEST
       end
 
-      # @return [String] e.g. `api_docs/rswag_rapidoc`
+      # @return [String] e.g. `api_docs/rswag_scalar`
       def label
         manifest.label
       end
@@ -222,25 +296,40 @@ module Aethorify
       #   patches with nothing left to change; and no copy an older aethorify wrote left to remove
       def present?
         files = AppFiles.new(file_context)
-        templates = manifest.template("")
-        manifest.files.all? { |file| files.current?(file, templates) } &&
+        manifest.files.all? { |file| files.current?(file) } &&
           patches.all? { |relative, patch| files.patched?(relative, patch) } &&
-          !Apply::LegacyCopies.pending?(context.root, manifest.capability, vars: context.vars)
+          !Apply::LegacyCopies.pending?(context.root, Capabilities.leftovers(manifest), vars: context.vars)
       end
 
+      # Applies the adapter. When the app had another adapter of its capability (Switch), it also removes
+      # that adapter's files, the gems only it added, and undoes its edits.
+      #
       # @return [Apply::Report]
       def apply
-        legacy = Apply::LegacyCopies.remove(context, manifest.capability)
-        files = Apply::Applicator.apply(file_context, manifest.operations).outcomes
-        outcomes = legacy + files + Array(gemfile_outcome) + patch_outcomes + extra_outcomes
+        switch = Switch.for(self, context)
+        @notes = switch.warnings
+        outcomes = Apply::LegacyCopies.remove(context, Capabilities.leftovers(manifest)) +
+          Apply::Applicator.apply(file_context, manifest.operations).outcomes +
+          Array(gemfile_outcome(switch.gems)) +
+          app.rewrite_all(patches) +
+          app.rewrite_all(switch.reverts) +
+          extra_outcomes
         app.make_executable(manifest.executables)
         Apply::Report.new(outcomes:)
       end
 
       # @param _report [Apply::Report] what the adapter did
-      # @return [Array<String>] what `init` tells the operator after the adapter ran
+      # @return [Array<String>] what `init` tells the operator after the adapter ran: by default, the edits
+      #   of a replaced adapter that stay (Switch#warnings). An adapter that adds its own calls super.
       def warnings(_report)
-        []
+        @notes
+      end
+
+      # @return [Hash{String => #apply}] app files the adapter edits when the app has them, each with
+      #   the patch that takes and returns its body (and, to be undone when another adapter replaces it,
+      #   `revert(body)`)
+      def patches
+        {}
       end
 
       private
@@ -250,12 +339,6 @@ module Aethorify
       # The context the adapter's templates render with (e.g. extra vars).
       def file_context
         context
-      end
-
-      # @return [Hash{String => #apply}] app files the adapter edits when the app has them, each with
-      #   the patch that takes and returns its body
-      def patches
-        {}
       end
 
       # @return [#apply, nil] a patch of the Gemfile, run before the adapter's gems are added
@@ -268,24 +351,19 @@ module Aethorify
         []
       end
 
-      def gemfile_outcome
+      # @param removed [Array<String>] the gems of a replaced adapter to remove first
+      def gemfile_outcome(removed)
         by_group = manifest.gems_by_group
-        return if by_group.empty?
+        return if (by_group.empty? && removed.empty?) || !app.file?(GEMFILE)
 
-        app.write(GEMFILE, Gemfile::Additions.apply(gemfile_before_gems, by_group))
+        body = Gemfile::Removal.apply(gemfile_before_gems, removed)
+        app.write(GEMFILE, Gemfile::Additions.apply(body, by_group))
       end
 
       def gemfile_before_gems
         body = app.read(GEMFILE)
         patch = gemfile_patch
         patch ? patch.apply(body) : body
-      end
-
-      def patch_outcomes
-        files = app
-        patches.map do |relative, patch|
-          files.file?(relative) ? files.rewrite(relative, patch) : Apply::PathOutcome.skipped(relative)
-        end
       end
     end
   end

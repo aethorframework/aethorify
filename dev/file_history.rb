@@ -31,15 +31,17 @@ module Dev
     YAML
 
     # One file a manifest (or the old contract) lists: the capability that writes it, its app path, its
-    # template (a path in the checkout) and its policy.
-    Entry = Data.define(:capability, :path, :source, :force) do
+    # template (a path in the checkout), its policy and whether its adapter is the default one.
+    Entry = Data.define(:capability, :path, :source, :force, :default) do
       class << self
         # @param manifest [Hash] a parsed adapter.yml
         # @param dir [String] the adapter's directory in the checkout
         # @return [Array<Entry>]
         def of_manifest(manifest, dir)
           capability = manifest.fetch("capability")
-          Array(manifest["files"]).map { |file| build(capability, file, "#{dir}/templates") }
+          Array(manifest["files"]).map do |file|
+            build(capability, file, "#{dir}/templates").with(default: manifest["default"] == true)
+          end
         end
 
         # @param capability [String]
@@ -52,17 +54,20 @@ module Dev
             path: file.fetch("path"),
             source: "#{templates}/#{file.fetch("source")}",
             force: file.fetch("force"),
+            default: false,
           )
         end
       end
 
       # @param versions [Array<String>] every version written
       # @param template [String] the current template
+      # @param shared [Array<String>] the current templates of every adapter that writes the file, when
+      #   more than one does: an app may have any of them
       # @return [Hash, nil] the record of a file still written once, when it had earlier versions
-      def current_record(versions, template)
+      def current_record(versions, template, shared = [])
         return unless force == "skip_existing"
 
-        earlier = versions - [template]
+        earlier = (versions - [template]) | shared
         { "status" => "current", "capability" => capability, "erb" => erb?, "versions" => earlier } if earlier.any?
       end
 
@@ -164,6 +169,53 @@ module Dev
       end
     end
 
+    # The adapter manifests in the working tree: which adapter writes each app path now.
+    class Tree
+      # @param root [String] the checkout
+      def initialize(root)
+        @root = root
+      end
+
+      # @return [Hash{String => Entry}] the entry of each app path: its default adapter's, or the only
+      #   adapter that writes it
+      def current
+        @current ||= by_path.transform_values { |entries| entries.find(&:default) || entries.first }
+      end
+
+      # The templates of a file that more than one adapter of a capability writes: an app that switches
+      # adapter has the other one's file, and `init` replaces it when the app never changed it.
+      #
+      # @param path [String]
+      # @return [Array<String>] the current template of each adapter that writes it, when more than one does
+      def shared_templates(path)
+        entries = by_path.fetch(path, [])
+        entries.size > 1 ? entries.map { |entry| read(entry) } : []
+      end
+
+      # @param entry [Entry]
+      # @return [String] its template
+      def read(entry)
+        File.read(File.join(@root, entry.source))
+      end
+
+      private
+
+      def by_path
+        @by_path ||=
+          manifests
+            .flat_map { |file, document| Entry.of_manifest(document, directory(file)) }
+            .group_by(&:path)
+      end
+
+      def directory(file)
+        File.dirname(file).delete_prefix("#{@root}/")
+      end
+
+      def manifests
+        Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].to_h { |file| [file, YAML.safe_load_file(file)] }
+      end
+    end
+
     # @param root [String] the checkout
     def initialize(root)
       @root = root
@@ -189,16 +241,12 @@ module Dev
     end
 
     def record_for(path, last, versions)
-      now = current.fetch(path) { return last.retired_record(versions) }
-      now.current_record(versions, File.read(File.join(@root, now.source)))
+      now = tree.current.fetch(path) { return last.retired_record(versions) }
+      now.current_record(versions, tree.read(now), tree.shared_templates(path))
     end
 
-    # @return [Hash{String => Entry}] the entries of the manifests in the working tree, by app path
-    def current
-      @current ||=
-        Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].flat_map do |file|
-          Entry.of_manifest(YAML.safe_load_file(file), File.dirname(file).delete_prefix("#{@root}/"))
-        end.to_h { |entry| [entry.path, entry] }
+    def tree
+      @tree ||= Tree.new(@root)
     end
 
     def log

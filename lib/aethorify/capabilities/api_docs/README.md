@@ -2,11 +2,12 @@
 
 The OpenAPI document of the app's API, and the page that renders it.
 
-## rswag_rapidoc (default)
+## rswag_scalar (default)
 
 The request specs document the API with [rswag](https://github.com/rswag/rswag);
-`rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml`, and [RapiDoc](https://rapidocweb.com/)
-renders it at the root of the app.
+`rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml`, and [Scalar](https://scalar.com/)
+renders it at the root of the app. The page turns off Scalar's telemetry, developer tools and AI
+agent, and loads nothing from a CDN.
 
 | App file | Policy |
 |---|---|
@@ -15,7 +16,11 @@ renders it at the root of the app.
 | `config/initializers/rswag_api.rb` | written once |
 | `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb` | written once |
 | `spec/controllers/docs_controller_spec.rb` | written once |
-| `public/rapidoc/rapidoc-min.js` (RapiDoc 9.3.8, licence next to it) | written once |
+| `public/scalar/standalone.js` (Scalar API Reference 1.88.0, licence next to it) | written once |
+
+An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar
+page and its controller spec when it never changed them, and loses `public/rapidoc/rapidoc-min.js` when
+it is the copy `init` wrote.
 
 Gems: `rswag-api`, and `rswag-specs` (development and test).
 
@@ -29,5 +34,26 @@ Patches of the app's files (`adapter.rb`):
 
 It needs a Gemfile and `config/routes.rb`.
 
-`aethor:endpoint` writes, for it, the named schemas of the resource (`spec/openapi/<plural>.rb`) and the
+## rswag_rapidoc
+
+The same as `rswag_scalar` (`extends: rswag_scalar`: its gems, patches and other files), with
+[RapiDoc](https://rapidocweb.com/) as the page at the root. Choose it in the app's `.aethorify.yml`:
+
+```yaml
+adapters:
+  api_docs: rswag_rapidoc
+```
+
+| App file | Policy |
+|---|---|
+| `app/views/docs/index.html.erb` (the RapiDoc page) | written once |
+| `spec/controllers/docs_controller_spec.rb` | written once |
+| `public/rapidoc/rapidoc-min.js` (RapiDoc 9.3.8, licence next to it) | written once |
+
+It does not write `public/scalar/standalone.js` (`omit:`). Switching between the two adapters replaces the
+page and its spec, and removes the other viewer's script, when the app never changed them.
+
+## Both adapters
+
+`aethor:endpoint` writes, for either, the named schemas of the resource (`spec/openapi/<plural>.rb`) and the
 request spec (`ENDPOINT_PARTS`: `openapi_schemas`, `request_spec`).

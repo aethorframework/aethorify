@@ -3,7 +3,7 @@
 module Aethorify
   module Capabilities
     module ApiDocs
-      module RswagRapidoc
+      module RswagScalar
         # Adds www.example.com to config.hosts in config/environments/test.rb.
         class TestHostsPatch
           MARKER = "www.example.com"

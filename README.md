@@ -6,7 +6,7 @@ Aethorify turns a Rails app into an API microservice. It applies the conventions
 
 - **Containers:** a development image and entrypoint, and the production `Dockerfile` that Rails generates, tied to `.ruby-version`. The database runs in its own container and is reached through `DATABASE_URL`.
 - **Quality:** RuboCop, Reek, Brakeman, bundler-audit, SimpleCov and Lefthook hooks.
-- **API documentation:** OpenAPI with `rswag` and a RapiDoc home page.
+- **API documentation:** OpenAPI with `rswag` and a Scalar home page.
 - **Context:** `AGENTS.md` and `doc/` files for contributors and coding agents.
 - **CI:** GitHub Actions to verify the code and publish the production image to GHCR.
 
@@ -79,7 +79,7 @@ Active Storage stays. The options are checked against the installed Rails, and `
 
 ## What `init` adds
 
-`init` applies eight capabilities, each with the adapter (the tool) that provides it. By default it only runs the ones whose files are missing or out of date, and it never overwrites a file marked `skip_existing` that you changed. A `skip_existing` file you never changed, one an earlier aethorify wrote, gets the current template (`spec/swagger_helper.rb` with its named schemas, for example), and a file the gem owns (`convention`, such as `lefthook.yml`) is kept as its template is now. It keeps what Rails generates and only adds what is missing, so a Rails 8 app is expected: the production `Dockerfile`, `bin/docker-entrypoint`, `.dockerignore`, `config/database.yml` and `.github/workflows/ci.yml` stay as Rails wrote them. `init -v` reports each one (`Standardizing quality/rspec_rubocop`, `Skipping api_docs/rswag_rapidoc (already present)`), and [lib/aethorify/capabilities/](lib/aethorify/capabilities/README.md) has a README for each.
+`init` applies eight capabilities, each with the adapter (the tool) that provides it. By default it only runs the ones whose files are missing or out of date, and it never overwrites a file marked `skip_existing` that you changed. A `skip_existing` file you never changed, one an earlier aethorify wrote, gets the current template (`spec/swagger_helper.rb` with its named schemas, for example), and a file the gem owns (`convention`, such as `lefthook.yml`) is kept as its template is now. It keeps what Rails generates and only adds what is missing, so a Rails 8 app is expected: the production `Dockerfile`, `bin/docker-entrypoint`, `.dockerignore`, `config/database.yml` and `.github/workflows/ci.yml` stay as Rails wrote them. `init -v` reports each one (`Standardizing quality/rspec_rubocop`, `Skipping api_docs/rswag_scalar (already present)`), and [lib/aethorify/capabilities/](lib/aethorify/capabilities/README.md) has a README for each.
 
 | Capability | Adapter | What it adds |
 |---|---|---|
@@ -89,8 +89,17 @@ Active Storage stays. The options are checked against the installed Rails, and `
 | `guides` | `agents` | `README.md` (in place of the stub Rails writes; a README you wrote is kept), `AGENTS.md`, `doc/standards.md`, `doc/architecture.md`, `doc/context.md` |
 | `operations` | `dry_operation` | The `aethorify` gem in the Gemfile, and `app/operations/`: `ApplicationOperation < Aethorify::Operation`, the base class of operations built on [dry-operation](https://hanakai.org/learn/dry/dry-operation/), and `ApplicationOrganizer`, which includes `Aethorify::Organizer` to compose small operations with `expects` and `promises` when one grows too large |
 | `api` | `json_api` | The JSON:API conventions: `Aethorify::JsonApi` included in `ApplicationController`, `ApplicationBlueprint < Aethorify::Blueprint` and `ApplicationContract` |
-| `api_docs` | `rswag_rapidoc` | OpenAPI with `rswag-api` and `rswag-specs`, a RapiDoc home page served at `/` and the API spec at `/api-docs` |
+| `api_docs` | `rswag_scalar` (or `rswag_rapidoc`) | OpenAPI with `rswag-api` and `rswag-specs`, a Scalar home page served at `/` (RapiDoc with `rswag_rapidoc`) and the API spec at `/api-docs` |
 | `automation` | `lefthook_github_actions` | `lefthook.yml`, GitHub Actions `verify.yml` (RuboCop, Reek and RSpec, plus Brakeman and bundler-audit when no other workflow runs Brakeman) and `image.yml` (production image to GHCR). The actions of the workflows Rails generates (`ci.yml`) move to the majors these templates use |
+
+The adapters in the table are the defaults. An app that wants another adapter of a capability names it in `.aethorify.yml`, at its root, and runs `aethorify init` again:
+
+```yaml
+adapters:
+  api_docs: rswag_rapidoc
+```
+
+`init` then writes that adapter's files, replaces the ones the other adapter wrote and removes those the new one does not use, as long as you never changed them. It also takes out of the Gemfile the gems only the other adapter added, and undoes the edits it made to your files when it can; an edit it cannot undo stays, and `init` names the file. `aethorify g` writes what the adapters you chose need. A capability or an adapter that does not exist stops `init` with the names it accepts. Without `.aethorify.yml`, or without a capability in it, the default applies.
 
 Like Rails, the gem stays in the app: `gem "aethorify"` gives the base classes the app's own classes inherit from (`Aethorify::Operation`, `Aethorify::Organizer`, `Aethorify::OperationContext`, `Aethorify::JsonApi`, `Aethorify::Blueprint`), registers the JSON:API media type, and brings its generators and the gems they rely on (dry-operation, dry-validation, Blueprinter). A new aethorify fixes them with `bundle update aethorify`. An app that an older aethorify set up has copies of those files: `init` removes the copies the app never changed and the generators, and keeps a copy you changed, which goes on working.
 

@@ -43,7 +43,9 @@ RSpec.describe Aethorify::Apply::FileHistory do
   end
 
   describe "ENTRIES" do
-    let(:operations) { Aethorify::Capabilities::DEFAULTS.flat_map { |adapter| adapter::MANIFEST.operations } }
+    let(:operations) { Aethorify::Capabilities::ADAPTERS.flat_map { |adapter| adapter::MANIFEST.operations }.uniq }
+    # The files adapters of one capability write from different templates: each template is a version.
+    let(:shared) { operations.map(&:relative_path).tally.select { |_path, count| count > 1 }.keys }
 
     it "only lists as current the files init writes once" do
       current = described_class::ENTRIES.values.reject(&:retired?).map(&:path)
@@ -56,8 +58,8 @@ RSpec.describe Aethorify::Apply::FileHistory do
       expect(retired & operations.map(&:relative_path)).to be_empty
     end
 
-    it "never lists the current template of a file as an earlier version" do
-      stale = operations.select do |operation|
+    it "never lists the current template of a file as an earlier version, unless another adapter writes it too" do
+      stale = operations.reject { |operation| shared.include?(operation.relative_path) }.select do |operation|
         entry = described_class::ENTRIES[operation.relative_path]
         entry && entry.versions.include?(File.read(operation.source))
       end
@@ -72,7 +74,7 @@ RSpec.describe Aethorify::Apply::FileHistory do
       Aethorify::Apply::FileEntry.new(
         relative_path: path,
         kind: :file,
-        source: Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter::MANIFEST.template(
+        source: Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter::MANIFEST.template(
           "swagger/v1/swagger.yaml.erb",
         ),
         force_policy: :skip_existing,

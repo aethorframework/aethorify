@@ -55,11 +55,19 @@ module Aethorify
 
           unsupported = CLI::SupportedRails.new(@env.root).problem
           raise Error, unsupported if unsupported
+
+          check_adapters
+        end
+
+        def check_adapters
+          Capabilities.labels(@env.root)
+        rescue Capabilities::Error => error
+          raise Error, error.message
         end
 
         def run_adapters
           runs = AdapterRuns.new(@env, planned)
-          Capabilities.defaults(runs.context).each { |adapter| runs.maybe_apply(adapter) }
+          Capabilities.active(runs.context).each { |adapter| runs.maybe_apply(adapter) }
           @gemfile_changed = runs.gemfile_changed
         end
 
@@ -71,9 +79,10 @@ module Aethorify
 
         # @return [Array<String>] the labels of the adapters to apply
         def planned
-          return Capabilities.labels if @env.options.force?
+          root = @env.root
+          return Capabilities.labels(root) if @env.options.force?
 
-          CLI::Presence.missing(@env.root, vars: @env.identity.vars)
+          CLI::Presence.missing(root, vars: @env.identity.vars)
         end
 
         def finish_message

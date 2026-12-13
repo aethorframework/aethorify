@@ -3,8 +3,8 @@
 module Aethorify
   module Capabilities
     module ApiDocs
-      module RswagRapidoc
-        # Inserts RSwag API mount and RapiDoc root into config/routes.rb without overwrite.
+      module RswagScalar
+        # Inserts RSwag API mount and the docs root into config/routes.rb without overwrite.
         # Prefers the Rails scaffold root-comment section for readable placement.
         class RoutesPatch
           API_MOUNT = '  mount Rswag::Api::Engine => "/api-docs"'

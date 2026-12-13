@@ -1,8 +1,9 @@
 # Capabilities
 
 What `aethorify init` sets up in an app, one capability at a time, each with the adapter (the tool)
-that provides it. `Aethorify::Capabilities::DEFAULTS` lists the default adapter of each capability,
-in the order `init` applies them. Each capability's README says what its adapter writes, adds and
+that provides it. `Aethorify::Capabilities::ADAPTERS` lists every adapter, grouped by capability
+in the order `init` applies them, and `DEFAULTS` the default of each. An app chooses another adapter
+than the default in `.aethorify.yml`. Each capability's README says what its adapter writes, adds and
 patches.
 
 | Capability | Default adapter | What it adds |
@@ -13,7 +14,7 @@ patches.
 | [`guides`](guides/README.md) | `agents` | `AGENTS.md`, `doc/{standards,architecture,context}.md`, the README |
 | [`operations`](operations/README.md) | `dry_operation` | `ApplicationOperation`, `ApplicationOrganizer`, the aethorify gem |
 | [`api`](api/README.md) | `json_api` | `ApplicationBlueprint`, `ApplicationContract`, `include Aethorify::JsonApi` |
-| [`api_docs`](api_docs/README.md) | `rswag_rapidoc` | rswag, `swagger/v1/swagger.yaml`, the RapiDoc page at the root |
+| [`api_docs`](api_docs/README.md) | `rswag_scalar` (or `rswag_rapidoc`) | rswag, `swagger/v1/swagger.yaml`, the Scalar (or RapiDoc) page at the root |
 | [`automation`](automation/README.md) | `lefthook_github_actions` | `lefthook.yml`, the `verify` (L0) and `image` (L1) workflows |
 
 Each adapter is a directory, `<capability>/<adapter>/`, with its `adapter.yml` (files and gems),

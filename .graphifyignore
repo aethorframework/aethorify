@@ -1,2 +1,3 @@
 # Vendored, minified JavaScript: thousands of nodes that hide the Ruby structure.
+lib/aethorify/capabilities/api_docs/rswag_scalar/templates/public/
 lib/aethorify/capabilities/api_docs/rswag_rapidoc/templates/public/
