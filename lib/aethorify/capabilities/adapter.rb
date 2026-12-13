@@ -161,6 +161,16 @@ module Aethorify
         file?(relative) && file.left_by_init?(read(relative), templates, context.vars)
       end
 
+      # @param relative [String]
+      # @param patch [#apply]
+      # @return [Boolean] whether the patch has nothing left to change in the file, or the app has none
+      def patched?(relative, patch)
+        return true unless file?(relative)
+
+        body = read(relative)
+        patch.apply(body) == body
+      end
+
       # @param paths [Array<String>]
       # @return [void]
       def make_executable(paths)
@@ -207,12 +217,14 @@ module Aethorify
         {}
       end
 
-      # @return [Boolean] whether the app already has what the adapter adds: its files as `init` would
-      #   leave them (AppFiles#current?), and no copy an older aethorify wrote left to remove
+      # @return [Boolean] whether `init` would leave the app as it is: its files as `init` would leave them
+      #   (AppFiles#current?), rendered with the vars the adapter's templates get (`file_context`); its
+      #   patches with nothing left to change; and no copy an older aethorify wrote left to remove
       def present?
-        manifest = self.manifest
+        files = AppFiles.new(file_context)
         templates = manifest.template("")
-        manifest.files.all? { |file| app.current?(file, templates) } &&
+        manifest.files.all? { |file| files.current?(file, templates) } &&
+          patches.all? { |relative, patch| files.patched?(relative, patch) } &&
           !Apply::LegacyCopies.pending?(context.root, manifest.capability, vars: context.vars)
       end
 

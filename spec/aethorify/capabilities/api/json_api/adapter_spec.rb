@@ -26,6 +26,20 @@ RSpec.describe Aethorify::Capabilities::Api::JsonApi::Adapter do
     expect(File.read(controller)).to eq("class ApplicationController < ActionController::API\n  include JsonApi\nend\n")
   end
 
+  describe "#present?" do
+    it "is true once ApplicationController includes the concern" do
+      adapter.apply
+      expect(adapter.present?).to be(true)
+    end
+
+    # An app with its own bases, but a controller that never included the concern.
+    it "is false while ApplicationController lacks the concern" do
+      adapter.apply
+      File.write(controller, "class ApplicationController < ActionController::API\nend\n")
+      expect(adapter.present?).to be(false)
+    end
+  end
+
   it "writes the blueprint and contract bases" do
     adapter.apply
     written = Dir.glob("app/{blueprints,contracts}/*.rb", base: root)

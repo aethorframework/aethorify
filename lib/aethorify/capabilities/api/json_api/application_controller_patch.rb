@@ -38,6 +38,17 @@ module Aethorify
               body.sub(CLASS_LINE) { |line| "#{line}#{INCLUDE}" }
             end
           end
+
+          # The patch for an app that has its own JsonApi concern: ApplicationControllerPatch.keep_own_concern.
+          module OwnConcern
+            class << self
+              # @param body [String]
+              # @return [String]
+              def apply(body)
+                ApplicationControllerPatch.keep_own_concern(body)
+              end
+            end
+          end
         end
       end
     end

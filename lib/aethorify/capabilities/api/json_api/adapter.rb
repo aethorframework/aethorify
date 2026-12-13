@@ -22,28 +22,15 @@ module Aethorify
 
           private
 
+          # ApplicationController is patched too, so the adapter is not present while it lacks the concern.
+          # The copy of the concern is removed before the patches run: in a dry run it is still on disk, so
+          # the include it would get is not shown.
           def patches
-            PATCHES
+            PATCHES.merge(APPLICATION_CONTROLLER => controller_patch)
           end
 
-          def extra_outcomes
-            [application_controller_outcome]
-          end
-
-          # In a dry run the legacy concern is still on disk, so the include it would get is not shown.
-          def application_controller_outcome
-            return Apply::PathOutcome.skipped(APPLICATION_CONTROLLER) unless app.file?(APPLICATION_CONTROLLER)
-
-            app.write(APPLICATION_CONTROLLER, patched)
-          end
-
-          def patched
-            body = app.read(APPLICATION_CONTROLLER)
-            if app.file?(OWN_CONCERN)
-              ApplicationControllerPatch.keep_own_concern(body)
-            else
-              ApplicationControllerPatch.apply(body)
-            end
+          def controller_patch
+            app.file?(OWN_CONCERN) ? ApplicationControllerPatch::OwnConcern : ApplicationControllerPatch
           end
         end
       end

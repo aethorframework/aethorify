@@ -46,7 +46,7 @@ Specs mirror these paths: the spec of `lib/aethorify/apply/applicator.rb` is `sp
   - `patches`: the app's own files the adapter edits, each with a class whose `.apply(body)` returns the edited body (put them next to `adapter.rb`);
   - `extra_outcomes`: anything else it writes; `gemfile_patch`: an edit of the Gemfile before its gems go in;
   - `ready_error`: why it cannot apply to an app (`:missing_routes`), and `ready_after` when another capability removes that error;
-  - `present?`: when the app already has it, if files alone do not tell (`ruby/mise`);
+  - `present?`: when the app already has it, if its files and patches do not tell (`ruby/mise`). By default an adapter is present when `init` would leave the app as it is: its files are as `init` leaves them, rendered with the vars its templates get (`file_context`), and its patches have nothing left to change. So an edit `init` must make goes in `patches`, not in `extra_outcomes`, or `init` skips it on an app that has the files;
   - `warnings`: what to tell the operator after it ran;
   - `ENDPOINT_PARTS`: what `aethor:endpoint` writes for it (`:blueprint`, `:request_spec`...).
 

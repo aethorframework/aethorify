@@ -7,7 +7,10 @@ RSpec.describe Aethorify::Capabilities::Automation::LefthookGithubActions::Adapt
 
   let(:verify) { File.read(File.join(root, ".github/workflows/verify.yml")) }
   let(:workflows) { File.join(root, ".github/workflows") }
-  let(:context) { Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" }) }
+
+  let(:context) do
+    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+  end
 
   before do
     FileUtils.mkdir_p(workflows)
@@ -35,7 +38,9 @@ RSpec.describe Aethorify::Capabilities::Automation::LefthookGithubActions::Adapt
     end
 
     context "with a new service" do
-      before { adapter.apply }
+      before do
+        adapter.apply
+      end
 
       it "prepares the database, which also works before db/schema.rb exists" do
         expect(verify).to include("run: bin/rails db:prepare")
@@ -67,7 +72,10 @@ RSpec.describe Aethorify::Capabilities::Automation::LefthookGithubActions::Adapt
 
     context "when Rails wrote its ci.yml with older actions" do
       before do
-        File.write(File.join(workflows, "ci.yml"), "jobs:\n  scan_ruby:\n    steps:\n      - uses: actions/checkout@v6\n")
+        File.write(
+          File.join(workflows, "ci.yml"),
+          "jobs:\n  scan_ruby:\n    steps:\n      - uses: actions/checkout@v6\n",
+        )
         adapter.apply
       end
 
@@ -77,12 +85,32 @@ RSpec.describe Aethorify::Capabilities::Automation::LefthookGithubActions::Adapt
     end
 
     context "when another workflow does not scan the code" do
-      before { File.write(File.join(workflows, "docs.yml"), "jobs: {}\n") }
+      before do
+        File.write(File.join(workflows, "docs.yml"), "jobs: {}\n")
+      end
 
       it "writes the full verify workflow" do
         adapter.apply
         expect(verify).to include("brakeman")
       end
+    end
+  end
+
+  describe "#present?" do
+    before do
+      adapter.apply
+    end
+
+    it "is true after it applies" do
+      expect(adapter.present?).to be(true)
+    end
+
+    # The versions of verify.yml read `security`, a var only this adapter passes.
+    it "is false while verify.yml is a version an earlier aethorify wrote" do
+      earlier = Aethorify::Apply::FileHistory::ENTRIES.fetch(".github/workflows/verify.yml").versions.last
+      vars = context.vars.merge(security: true)
+      File.write(File.join(workflows, "verify.yml"), Aethorify::Apply::TemplateBody.render_erb(earlier, vars))
+      expect(adapter.present?).to be(false)
     end
   end
 
