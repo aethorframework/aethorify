@@ -22,8 +22,9 @@ AI agent and "Open API Client" button, and loads nothing from a CDN.
 | `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb` | written once |
 | `spec/controllers/docs_controller_spec.rb` | written once |
 | `public/scalar/standalone.js` (Scalar API Reference 1.88.0, licence next to it) | written once |
-| `public/scalar/aethor.css`, `public/scalar/aethor.js`, `public/scalar/aethor-logo.svg` (the theme, the app's name and the credit, the mark) | written once |
-| `public/scalar/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
+| `public/aethor/brand.css`, `public/aethor/aethor-logo.svg` (the brand any viewer can use: palette, typeface, floating mark, credits) | written once |
+| `public/aethor/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
+| `public/scalar/aethor.css`, `public/scalar/aethor.js` (the brand on Scalar: its colors, the mark and the credits in its sidebar) | written once |
 
 An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar
 page and its controller spec when it never changed them, and loses `public/rapidoc/rapidoc-min.js` when
@@ -57,7 +58,7 @@ adapters:
 | `spec/controllers/docs_controller_spec.rb` | written once |
 | `public/rapidoc/rapidoc-min.js` (RapiDoc 9.3.8, licence next to it) | written once |
 
-It does not write `public/scalar/` (`omit:`). Switching between the two adapters replaces the
+It does not write `public/scalar/` nor `public/aethor/` (`omit:`): the brand is Scalar's only, for now. Switching between the two adapters replaces the
 page and its spec, and removes the other viewer's script, when the app never changed them.
 
 ## Both adapters

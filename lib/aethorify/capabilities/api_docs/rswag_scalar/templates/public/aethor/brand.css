@@ -1,0 +1,182 @@
+/*
+ * The Aethor brand for the pages aethorify adds to an app, whatever renders them: the palette, the
+ * Exo 2 typeface and the crystal mark of https://aethorframework.org/, the floating mark and the
+ * "Powered by Aethor" credit. A viewer's own stylesheet (e.g. public/scalar/aethor.css) maps the palette
+ * onto the viewer and sets the --aethor-ui-* colors and the --aethor-glow* tones of its current mode.
+ */
+
+:root {
+  --aethor-aether-light: #8E77FF;
+  --aethor-aether: #8064F0;
+  --aethor-aether-deep: #6943E0;
+  --aethor-thor-light: #CC7705;
+  --aethor-thor: #B45305;
+  --aethor-thor-deep: #9E4904;
+  --aethor-void: #070818;
+  --aethor-night: #14162E;
+  --aethor-slate: #2A2D4F;
+  --aethor-fog: #A9ACCB;
+  --aethor-ice: #F4F5FF;
+
+  --aethor-font: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Dark by default, as the site; a viewer sets the light ones in its light mode. */
+  --aethor-ui-text: var(--aethor-ice);
+  --aethor-ui-muted: var(--aethor-fog);
+  --aethor-ui-accent: var(--aethor-aether-light);
+  --aethor-glow: rgba(142, 119, 255, 0.28);
+  --aethor-glow-warm: rgba(204, 119, 5, 0.14);
+  --aethor-shadow: rgba(0, 0, 0, 0.7);
+}
+
+@font-face {
+  font-family: "Exo 2";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/aethor/fonts/exo-2-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Exo 2";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("/aethor/fonts/exo-2-latin-600.woff2") format("woff2");
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+/* The mark: the floating crystal, a link to aethorframework.org, and the app's name next to it. The
+   float, glow and shadow are the site's, at the size of the mark. */
+body .aethor-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.1rem 1rem 0.6rem;
+}
+
+body .aethor-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body .aethor-mark:focus-visible {
+  outline: 2px solid var(--aethor-ui-accent);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+body .aethor-glow {
+  position: absolute;
+  inset: -45% -60%;
+  background:
+    radial-gradient(closest-side, var(--aethor-glow), transparent 70%),
+    radial-gradient(closest-side at 50% 75%, var(--aethor-glow-warm), transparent 70%);
+  pointer-events: none;
+  animation: aethor-breathe 6s ease-in-out infinite;
+}
+
+body .aethor-float {
+  position: relative;
+  display: block;
+  width: 100%;
+  animation: aethor-levitate 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+body .aethor-float img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 5px var(--aethor-glow));
+}
+
+body .aethor-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -0.45rem;
+  width: 70%;
+  height: 0.22rem;
+  margin-left: -35%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aethor-shadow), transparent);
+  pointer-events: none;
+  animation: aethor-ground 6s ease-in-out infinite;
+}
+
+body .aethor-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--aethor-font);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--aethor-ui-text);
+}
+
+@keyframes aethor-levitate {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50% { transform: translateY(-3px) rotate(0.6deg); }
+}
+
+@keyframes aethor-ground {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.72); opacity: 0.45; }
+}
+
+@keyframes aethor-breathe {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .aethor-glow,
+  body .aethor-float,
+  body .aethor-shadow {
+    animation: none;
+  }
+}
+
+/* The credits, "Powered by Aethor · <viewer>": links in one style, sober and dim like the footer of
+   aethorframework.org. */
+body .aethor-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+}
+
+body .aethor-credits a {
+  font-family: var(--aethor-font);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--aethor-ui-muted);
+  opacity: 0.75;
+  text-decoration: none;
+}
+
+body .aethor-credits a:hover,
+body .aethor-credits a:focus-visible {
+  color: var(--aethor-ui-accent);
+  opacity: 1;
+  text-decoration: none;
+}
+
+body .aethor-credit::after {
+  content: "·";
+  display: inline-block;
+  margin: 0 0.45em;
+  color: var(--aethor-ui-muted);
+}

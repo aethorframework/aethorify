@@ -42,7 +42,7 @@ RSpec.describe DocsController, type: :request do
 
     it "renders the Scalar page with the Aethor theme" do
       get(root_path)
-      expect(response.body).to include("api-reference", "/scalar/aethor.css", "/scalar/aethor.js")
+      expect(response.body).to include("api-reference", "/aethor/brand.css", "/scalar/aethor.css", "/scalar/aethor.js")
     end
 
     context "when the environment is production" do

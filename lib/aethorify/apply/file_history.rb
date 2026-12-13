@@ -30,12 +30,15 @@ module Aethorify
           force == "convention"
         end
 
+        # Compared byte by byte: a binary version (a font) is kept as binary in file_history.yml.
+        #
         # @param body [String] the app's file
         # @param vars [Hash] the app's template vars
         # @return [Boolean] whether `init` may replace or remove the file: the gem owned it, or it is one
         #   of the versions an earlier aethorify wrote, so the app never changed it
         def stale?(body, vars)
-          convention? || versions.any? { |template| rendered(template, vars) == body }
+          bytes = body.b
+          convention? || versions.any? { |template| rendered(template, vars)&.b == bytes }
         end
 
         private

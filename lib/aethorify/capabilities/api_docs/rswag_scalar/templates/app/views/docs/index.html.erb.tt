@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= @api_title %></title>
-  <link rel="icon" href="/scalar/aethor-logo.svg" type="image/svg+xml">
-  <link rel="preload" href="/scalar/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/aethor/aethor-logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/aethor/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/aethor/brand.css">
   <link rel="stylesheet" href="/scalar/aethor.css">
 </head>
 <body data-app-name="<%= @api_title %>">

@@ -28,7 +28,7 @@ files:
     sha256: fcd8f5f3bc81082321e0371c817d198c6d4dd32eead25d97c186aa287e68b64c
     executable: false
   README.md:
-    sha256: aac0a1a06c4b977e9aa85954921597a4928fee7e3cc2cea3d60296398f7dccec
+    sha256: d70ef9499ec9d805e040bd6bbc1e813316713d38bc743827773f0b70bafa5c66
     executable: false
   app/blueprints/application_blueprint.rb:
     sha256: 7c509f6406f97cf174e14304daa82e1e7079ced0d12e7dfd52b1789dd53c9cc4
@@ -46,7 +46,7 @@ files:
     sha256: b6c4a3f66252d95ad1f00b5c35854c9d349572aaff252039bf41424bbfe31205
     executable: false
   app/views/docs/index.html.erb:
-    sha256: 207dfae03a541f1aae550ef492b64917ff3eea32ff0bc0ed7c7f0f5dc4bd5686
+    sha256: a985c1b85906038d6cdb47c577d43c333fea0a99018f99751d04a9603fbea0a4
     executable: false
   bin/docker-entrypoint.dev:
     sha256: edb565ff5ce7d42c3bcf037f8374d2583dca2e6ded886c345e69557023264fe7
@@ -78,23 +78,26 @@ files:
   mise.toml:
     sha256: 5a3fcdb211530f117337a541bd058c9dddefb1ba0b71eb2ef9480c5bddff89a8
     executable: false
-  public/scalar/aethor-logo.svg:
+  public/aethor/aethor-logo.svg:
     sha256: 4a0b109eb9f8410259871fc03523aadfe5ae014f54cf0b357772294d6c71b4f9
     executable: false
-  public/scalar/aethor.css:
-    sha256: 0a4c6c3fa674f4af526f02d0e41d6ccbc720a4e683bd33f42768b644eae81cb5
+  public/aethor/brand.css:
+    sha256: 2557436fccf5c620005ad6fcd6470a118a35f1e4be181912919c8a5beab2a28f
     executable: false
-  public/scalar/aethor.js:
-    sha256: 18a409adbc30f4ac1fdae73b4903b502eadf57be086d0c96924f56e2471a9212
-    executable: false
-  public/scalar/fonts/OFL-Exo2.txt:
+  public/aethor/fonts/OFL-Exo2.txt:
     sha256: 7644b74e07215f62af4ebbfcf2b0f06a428d70d32c41e751fba93763a683c3f5
     executable: false
-  public/scalar/fonts/exo-2-latin-400.woff2:
+  public/aethor/fonts/exo-2-latin-400.woff2:
     sha256: 49c9cd329161f5c5feed3ae80a788199f2dce127c00828e027a61261cf602491
     executable: false
-  public/scalar/fonts/exo-2-latin-600.woff2:
+  public/aethor/fonts/exo-2-latin-600.woff2:
     sha256: fd2112e53440975a4885179f3d09058787b97b711e7e141c55fcaecaf48fbcb6
+    executable: false
+  public/scalar/aethor.css:
+    sha256: 2dcd365ecbaab91a10747423a6f005bade2efbbe9469c612c8f8b04296f9c789
+    executable: false
+  public/scalar/aethor.js:
+    sha256: 20e50e90bc6c16e378d1609665dba5c28b77c773ce731373487981d422ea27a9
     executable: false
   public/scalar/standalone.js:
     sha256: c2e44d4b56b810015c03e5e51c9207f3c6ccab2655c8d2fa953ba8dfa5cdf899
@@ -109,7 +112,7 @@ files:
     sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
     executable: true
   spec/controllers/docs_controller_spec.rb:
-    sha256: cd1718712fc092443936dec0122457513c4734e27b530c36a491648899117aea
+    sha256: d8e1477f5d164922524efd5cde946b11c730e1c96462275b15a95085b3f1b306
     executable: false
   spec/factory_bot_spec.rb:
     sha256: dfa50bf4c47bef9005c149a5b013ad1c9a2d164aa48d170f713a88fd07ffea38
@@ -183,10 +186,11 @@ report:
 - ok     Updated public/scalar/standalone.js
 - ok     Updated public/scalar/aethor.css
 - ok     Updated public/scalar/aethor.js
-- ok     Updated public/scalar/aethor-logo.svg
-- ok     Updated public/scalar/fonts/exo-2-latin-400.woff2
-- ok     Updated public/scalar/fonts/exo-2-latin-600.woff2
-- ok     Updated public/scalar/fonts/OFL-Exo2.txt
+- ok     Updated public/aethor/brand.css
+- ok     Updated public/aethor/aethor-logo.svg
+- ok     Updated public/aethor/fonts/exo-2-latin-400.woff2
+- ok     Updated public/aethor/fonts/exo-2-latin-600.woff2
+- ok     Updated public/aethor/fonts/OFL-Exo2.txt
 - ok     Updated swagger/v1/swagger.yaml
 - ok     Updated Gemfile
 - ok     Updated .reek.yml

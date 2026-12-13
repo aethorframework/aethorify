@@ -31,6 +31,29 @@ RSpec.describe Aethorify::Apply::FileHistory do
     end
   end
 
+  describe "Entry#stale?, for a binary file" do
+    let(:font) { "wOF2\x00\x01\xFF\xFE".b }
+
+    let(:entry) do
+      described_class::Entry.new(
+        path: "public/aethor/fonts/x.woff2",
+        status: "retired",
+        capability: "api_docs",
+        force: "skip_existing",
+        erb: false,
+        versions: [font],
+      )
+    end
+
+    it "recognises the bytes an earlier aethorify wrote, read as text" do
+      expect(entry.stale?(font.dup.force_encoding(Encoding::UTF_8), {})).to be(true)
+    end
+
+    it "does not take other bytes for them" do
+      expect(entry.stale?("wOF2\x00\x01".b, {})).to be(false)
+    end
+  end
+
   describe ".retired" do
     it "lists the files a capability removes" do
       expect(described_class.retired("operations").map(&:path))

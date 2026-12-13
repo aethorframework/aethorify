@@ -141,7 +141,7 @@ module Dev
 
       def run(*args)
         out, status = Open3.capture2("git", "-C", @root, *args, err: File::NULL)
-        status.success? ? out : nil
+        status.success? ? Dev::FileHistory.text_or_binary(out) : nil
       end
     end
 
@@ -195,7 +195,7 @@ module Dev
       # @param entry [Entry]
       # @return [String] its template
       def read(entry)
-        File.read(File.join(@root, entry.source))
+        FileHistory.text_or_binary(File.read(File.join(@root, entry.source)))
       end
 
       private
@@ -213,6 +213,15 @@ module Dev
 
       def manifests
         Dir[File.join(@root, CAPABILITIES, "*", "*", MANIFEST)].to_h { |file| [file, YAML.safe_load_file(file)] }
+      end
+    end
+
+    class << self
+      # @param body [String]
+      # @return [String] the body, as binary when it is not UTF-8 text (a font), so the YAML keeps its
+      #   bytes (`!binary`)
+      def text_or_binary(body)
+        body.valid_encoding? ? body : body.b
       end
     end
 
