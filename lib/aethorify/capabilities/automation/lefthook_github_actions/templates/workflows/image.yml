@@ -1,4 +1,4 @@
-# L1 production image (the `deploy` domain of `aethorify init`). skip_existing once created.
+# L1 production image (the `automation` capability of `aethorify init`). skip_existing once created.
 # Builds Dockerfile with RUBY_VERSION from .ruby-version. Pushes to GHCR on main.
 # Does not deploy (deploying to a runtime platform is deferred).
 

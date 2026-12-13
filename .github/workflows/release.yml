@@ -79,6 +79,10 @@ jobs:
         timeout-minutes: 5
         run: bundle exec rubocop --no-server --format github
 
+      - name: Reek
+        timeout-minutes: 5
+        run: bundle exec reek lib spec dev
+
       # Builds pkg/aethorify-X.Y.Z.gem, tags vX.Y.Z, pushes the tag and the gem.
       - name: Publish to RubyGems.org
         uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0

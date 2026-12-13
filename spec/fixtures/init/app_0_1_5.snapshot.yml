@@ -1,10 +1,10 @@
 ---
 files:
   ".github/workflows/image.yml":
-    sha256: 8208e29215ebc2e15f4f6297a5c79762e5937abe52937443cce498cad66b5cfe
+    sha256: 6ea179330eb8ee4aa3884cf7caca3aa0fe40c7bf8864674f16c600ecfdc75941
     executable: false
   ".github/workflows/verify.yml":
-    sha256: c246bc43f9faadf9fa59b28c8457ea2ed27ea7beb4d85347900ef11b6fcff126
+    sha256: e1c55a8f415bc6ba12cb0fb468b54510774471a3b93cd373135433368701ea31
     executable: false
   ".reek.yml":
     sha256: e07b6031a0ad96e011918442f9deb8926cb19b0ce1fe8225589bc8597e26b2b7
@@ -37,7 +37,7 @@ files:
     sha256: 465dde3515ff3210da74ca65e6f6b2a0dfdcd7d07b1c6a473f821c06c31a9cab
     executable: false
   app/controllers/docs_controller.rb:
-    sha256: 1365ca80aec759cb3fd30b18ae4a7613acbaa29a97078ed99d91366f8caa66a1
+    sha256: d390c77696c73ed7a39f18becebc0330eaf27cf413d140a9322dbe995e98540b
     executable: false
   app/operations/application_operation.rb:
     sha256: 3fc962d2726c5b4d4dc26080a44dbb642dfad1d5d4e58a6b78f1099b6c745bbb
@@ -67,7 +67,7 @@ files:
     sha256: 2f791e08f444517f38771cc7eeeda4753a7a72e55d61a8644d7c4e0c01120b9e
     executable: false
   doc/standards.md:
-    sha256: 70d3d47f911bf94304067308b60fd4792952c0a67ab0970949c03358924b7b31
+    sha256: 82250c934b8e9c8d73badf5ea1c9e2e075230a95e6a4105f845db7c685d3e30d
     executable: false
   docs/containers.md:
     sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
@@ -168,7 +168,7 @@ report:
 - ok     Updated spec/swagger_helper.rb
 - ok     Updated spec/support/openapi_components.rb
 - skip   Unchanged config/initializers/rswag_api.rb
-- skip   Unchanged app/controllers/docs_controller.rb
+- ok     Updated app/controllers/docs_controller.rb
 - skip   Unchanged spec/controllers/docs_controller_spec.rb
 - skip   Unchanged app/views/docs/index.html.erb
 - ok     Updated public/rapidoc/rapidoc-min.js
@@ -178,5 +178,9 @@ report:
 - skip   Unchanged .rubocop.yml
 - skip   Unchanged config/environments/test.rb
 - skip   Unchanged config/routes.rb
-- skip   Skipping automation/lefthook_github_actions (already present)
+- run    Standardizing automation/lefthook_github_actions
+- skip   Unchanged lefthook.yml
+- ok     Updated .github/workflows/verify.yml
+- ok     Updated .github/workflows/image.yml
+- skip   Unchanged Gemfile
 - ok     Init complete for demo (workspace acme)

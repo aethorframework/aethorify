@@ -17,7 +17,7 @@ bundle exec rspec
 bundle exec rubocop
 ```
 
-The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec and RuboCop, which CI runs. Keep Reek at zero warnings too (`bundle exec reek lib spec dev`). Both keep their default configuration: fix an offense in the code, not in `.rubocop.yml` or `.reek.yml`.
+The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec, RuboCop and Reek (`bundle exec reek lib spec dev`), which CI runs. RuboCop and Reek keep their default configuration: fix an offense in the code, not in `.rubocop.yml` or `.reek.yml`.
 
 `dev/` holds the maintainer tools (`bin/bump`, `bin/sandbox`, `rake file_history`), under a `Dev` module; the gem ships only `lib/` and `exe/`, so none of it reaches users. Their specs live in `spec/dev/`.
 
@@ -108,7 +108,7 @@ The trusted publisher of `aethorify` on RubyGems.org names the workflow `release
 1. Add notes under `## [Unreleased]` in `CHANGELOG.md`. If a template or an `adapter.yml` changed since the last release, run `bundle exec rake file_history` (in a full clone, not a shallow one) and commit `lib/aethorify/apply/file_history.yml`: it holds every version of the app files earlier releases wrote, which is how `init` recognises the files apps never changed, to update them or, once they move into the gem, remove them.
 2. On a branch, run `bin/bump patch` (or `minor`, `major`, or an exact `X.Y.Z`). It rewrites `lib/aethorify/version.rb`, folds `## [Unreleased]` into a dated section, and updates the pins in `README.md` and `Gemfile.lock`. Commit those files.
 3. Open a pull request, wait for the checks and the CLA job, and merge it.
-4. The workflow sees the untagged version, runs RSpec and RuboCop, then `rake release`: it builds the gem, tags `vX.Y.Z`, pushes the tag and the gem, and creates the GitHub Release with the `.gem` attached.
+4. The workflow sees the untagged version, runs RSpec, RuboCop and Reek, then `rake release`: it builds the gem, tags `vX.Y.Z`, pushes the tag and the gem, and creates the GitHub Release with the `.gem` attached.
 
 If the workflow fails after the merge, fix the cause and run **Release** again from the Actions tab (`workflow_dispatch`): it releases as long as the tag is still missing.
 

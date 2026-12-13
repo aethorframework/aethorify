@@ -33,7 +33,7 @@ Enforced via `aethorify init` and shared templates:
 | Containers | `docs/containers.md` → `Dockerfile.dev`, `DATABASE_URL` on network `<%= workspace_name %>` |
 | Agent bootstrap | `aethorify init` → `AGENTS.md`, `doc/*`, and `README.md` when Rails left its stub |
 | CI / image | `aethorify init` → `.github/workflows/verify.yml` + `image.yml` |
-| Contract SoT | `templates/contract.yml` in the `aethorify` gem |
+| Adapters SoT | `lib/aethorify/capabilities/<capability>/<adapter>/adapter.yml` in the `aethorify` gem (`aethorify init -v` lists them) |
 
 ### 1.1 Platform defaults
 
