@@ -13,6 +13,10 @@
 #
 # Run it in a full clone (not a shallow one) whenever a template or an adapter.yml changes, and commit
 # the result with the change.
+#
+# The history is the one apps get: the base branch (FILE_HISTORY_BASE, `origin/main` by default) up to
+# where HEAD left it, then HEAD itself. The commits of a branch in between are left out, since a squash
+# merge drops them, so the file is the same on the branch and, once squashed, on main.
 require "open3"
 require "yaml"
 
@@ -116,13 +120,19 @@ module Dev
     # The git history of the checkout.
     class Git
       # @param root [String]
-      def initialize(root)
+      # @param base [String] the branch releases come from
+      def initialize(root, base: ENV.fetch("FILE_HISTORY_BASE", "origin/main"))
         @root = root
+        @base = base
       end
 
-      # @return [Array<String>] every commit, oldest first
+      # @return [Array<String>] the commits whose files can reach an app, oldest first: the base branch's
+      #   up to where HEAD left it, then HEAD. Without the base branch, every commit of HEAD.
       def commits
-        run("rev-list", "--reverse", "HEAD").split
+        left = run("merge-base", "HEAD", @base)&.strip
+        return run("rev-list", "--reverse", "HEAD").split unless left
+
+        (run("rev-list", "--reverse", left).split + [run("rev-parse", "HEAD").strip]).uniq
       end
 
       # @return [String, nil] the file at the commit, nil when it has none

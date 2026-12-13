@@ -34,9 +34,11 @@ jobs:
         timeout-minutes: 5
         run: bundle exec reek lib spec dev
 
-  # lib/aethorify/apply/file_history.yml must be what dev/file_history.rb writes from the git history:
-  # versions that only existed in a working tree never reach an app, so they must not be committed.
-  # Checks out the pushed commit, not the pull request's merge with main, with the whole history.
+  # lib/aethorify/apply/file_history.yml must be what dev/file_history.rb writes from the history apps
+  # get: main up to where the branch left it, then the pushed commit. A version that only existed in a
+  # working tree, or in a branch commit a squash merge drops, never reaches an app. Checks out the pushed
+  # commit, not the pull request's merge with main, with the whole history (origin/main included), so
+  # the same file passes on the branch and, once squashed, on main.
   file-history:
     runs-on: ubuntu-latest
     timeout-minutes: 10
