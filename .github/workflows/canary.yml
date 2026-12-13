@@ -95,12 +95,28 @@ jobs:
       # What the app's image.yml does on its first push, and what the workspace does with
       # Dockerfile.dev: build both with the Ruby version read from .ruby-version, as Rails writes it
       # (`ruby-X.Y.Z`). Both Dockerfiles have `# check=error=true`, so a build check fails the step.
+      #
+      # The app declares `gem "aethorify"`, and this run installed the gem it built, which RubyGems may
+      # not have yet: Bundler then leaves its CHECKSUMS entry empty, which a frozen `bundle install`
+      # refuses, and the build could not download it anyway. So the images get the gem this run built,
+      # in vendor/cache, with its checksum in Gemfile.lock; the app's own Dockerfiles are not changed,
+      # only copies that also copy vendor/cache before `bundle install`.
       - name: Production and development images
         working-directory: ${{ runner.temp }}/canary
         run: |
+          gem_file="$(ls "${GITHUB_WORKSPACE}"/aethorify-*.gem)"
+          checksum="$(sha256sum "${gem_file}" | cut -d' ' -f1)"
+          sed -i -E "s/^(  aethorify \([0-9][^)]*\))( sha256=.*)?$/\1 sha256=${checksum}/" Gemfile.lock
+          grep -q "^  aethorify (.*) sha256=${checksum}$" Gemfile.lock
+          mkdir -p vendor/cache
+          cp "${gem_file}" vendor/cache/
+          for dockerfile in Dockerfile Dockerfile.dev; do
+            sed 's|^COPY Gemfile Gemfile.lock .ruby-version ./$|&\nCOPY vendor/cache ./vendor/cache|' "${dockerfile}" > "${dockerfile}.canary"
+            grep -q "^COPY vendor/cache ./vendor/cache$" "${dockerfile}.canary"
+          done
           ruby_version="$(sed 's/^ruby-//' .ruby-version | tr -d '[:space:]')"
-          docker build --build-arg RUBY_VERSION="${ruby_version}" -t canary-production .
-          docker build -f Dockerfile.dev --build-arg RUBY_VERSION="${ruby_version}" -t canary-development .
+          docker build -f Dockerfile.canary --build-arg RUBY_VERSION="${ruby_version}" -t canary-production .
+          docker build -f Dockerfile.dev.canary --build-arg RUBY_VERSION="${ruby_version}" -t canary-development .
 
       - name: aethorify g resource with operations
         working-directory: ${{ runner.temp }}/canary
