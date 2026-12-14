@@ -18,8 +18,8 @@ patches.
 | [`automation`](automation/README.md) | `lefthook_github_actions` | `lefthook.yml`, the `verify` (L0) and `image` (L1) workflows |
 
 Each adapter is a directory, `<capability>/<adapter>/`, with its `adapter.yml` (files and gems),
-`templates/` (what it writes) and `adapter.rb` (what needs code). "Adding an adapter" in
-`CONTRIBUTING.md` explains each part.
+`templates/` (what it writes) and `adapter.rb` (what needs code).
+[`docs/workflows/adding-an-adapter.md`](../../../docs/workflows/adding-an-adapter.md) explains each part.
 
 A file "written once" (`skip_existing`) is the app's after `init` writes it; `init` replaces it only
 while it is a version an earlier aethorify wrote and the app never changed. A file that is "the gem's"

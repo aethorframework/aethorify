@@ -14,7 +14,7 @@ module Aethorify
 
       GEM_NAME = "railties"
       # The Rails versions the templates of `init` are written for. Raise it in an aethorify release,
-      # after the Canary workflow passes with the new major (see CONTRIBUTING.md).
+      # after the Canary workflow passes with the new major (see docs/workflows/raising-a-gem-cap.md).
       REQUIREMENT = "~> 8.0"
 
       # Both scripts run in a fresh Ruby outside the current bundle, so the answer does not depend
