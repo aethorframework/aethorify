@@ -97,7 +97,7 @@ files:
     sha256: 4a0b109eb9f8410259871fc03523aadfe5ae014f54cf0b357772294d6c71b4f9
     executable: false
   public/aethor/brand.css:
-    sha256: 2557436fccf5c620005ad6fcd6470a118a35f1e4be181912919c8a5beab2a28f
+    sha256: acf355a1d0a2714dbc4ae2d5191de4f540a1136f532338073e0b038b14ae2f4f
     executable: false
   public/aethor/fonts/OFL-Exo2.txt:
     sha256: 7644b74e07215f62af4ebbfcf2b0f06a428d70d32c41e751fba93763a683c3f5
@@ -112,7 +112,7 @@ files:
     sha256: 2dcd365ecbaab91a10747423a6f005bade2efbbe9469c612c8f8b04296f9c789
     executable: false
   public/scalar/aethor.js:
-    sha256: 20e50e90bc6c16e378d1609665dba5c28b77c773ce731373487981d422ea27a9
+    sha256: 7a952aa338c6e55b7f86696a941aa11b51e3762a605e8a7055d010504d725662
     executable: false
   public/scalar/standalone.js:
     sha256: c2e44d4b56b810015c03e5e51c9207f3c6ccab2655c8d2fa953ba8dfa5cdf899
