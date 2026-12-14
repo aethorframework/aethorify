@@ -35,9 +35,10 @@ What changes between versions and what does not:
    full suite before anything else.
 5. **Regenerate both documents:** `bundle exec rake rswag:specs:swaggerize`. It writes
    `swagger/v1/swagger.yaml` and `swagger/v2/swagger.yaml`; commit both with the change.
-6. **Point the reference page.** The page on `/` loads one document: `app/views/docs/index.html.erb` names
-   `/api-docs/v1/swagger.yaml` and `DocsController::DOCUMENT` the file behind it. Move them to the
-   newest version once it is public, or leave `v1` until then.
+6. **Check the reference page.** The page on `/` finds `swagger/v*/swagger.yaml` (`ApiReference`) and opens the
+   newest version, with a selector at the top of the sidebar to read the others. Nothing to change. A
+   version listed in the selector is a version that has a document: do not commit `swagger/v2/` until `v2` is
+   ready to be seen.
 7. **Record it.** Add `v2` to `docs/architecture.md` (the directory map and what it changes), and the date
    a version stops being served, if it will, to `docs/agents/standards.md` §9.
 8. **Finish** as [finishing-a-task.md](finishing-a-task.md) says.

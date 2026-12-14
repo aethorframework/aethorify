@@ -347,7 +347,8 @@ Every microservice with versioned HTTP endpoints **MUST** maintain machine-reada
 - **Every operation has a unique `operationId`** (`listOrders`, `showOrder`): SDKs name methods after it.
 - CI regenerates the document and fails when **`swagger/`** differs from what is committed.
 - **JSON** is served at **`/api-docs/v1/swagger.yaml`** (`Rswag::Api`), one document per API version (§6.0).
-- **Human UI** is the API reference page on **`/`** (the viewer of the `api_docs` adapter), env-gated:
+- **Human UI** is the API reference page on **`/`** (the viewer of the `api_docs` adapter). It opens the newest
+  API version and, with several, shows a selector (`app/lib/api_reference.rb`). It is env-gated:
   - **development:** public UI + JSON
   - **staging:** UI HTTP basic auth (`DOCS_BASIC_AUTH_USER` / `DOCS_BASIC_AUTH_PASSWORD`);
     missing creds → **404** the UI (fail closed). JSON stays unauthenticated.

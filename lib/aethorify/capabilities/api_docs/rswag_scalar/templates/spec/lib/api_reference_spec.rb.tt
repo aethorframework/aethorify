@@ -1,0 +1,70 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ApiReference do
+  subject(:reference) { described_class.new(root: root) }
+
+  let(:root) { Pathname.new(Dir.mktmpdir) }
+
+  after do
+    FileUtils.remove_entry(root)
+  end
+
+  def write_document(version)
+    path = root.join("swagger/#{version}/swagger.yaml")
+    FileUtils.mkdir_p(path.dirname)
+    File.write(path, "openapi: 3.0.3\n")
+  end
+
+  describe "#versions" do
+    it "starts at v1 while no document has been generated" do
+      expect(reference.versions).to eq(%w[v1])
+    end
+
+    it "lists the versions that have a document, newest first" do
+      %w[v1 v3 v2].each { |version| write_document(version) }
+      expect(reference.versions).to eq(%w[v3 v2 v1])
+    end
+
+    it "orders versions as numbers, not as text" do
+      %w[v9 v10 v2].each { |version| write_document(version) }
+      expect(reference.versions).to eq(%w[v10 v9 v2])
+    end
+  end
+
+  describe "#latest_document" do
+    it "is the document of the newest version" do
+      %w[v1 v2].each { |version| write_document(version) }
+      expect(reference.latest_document).to eq("swagger/v2/swagger.yaml")
+    end
+  end
+
+  describe "#configuration" do
+    let(:sources) do
+      [
+        { title: "v2", slug: "v2", url: "/api-docs/v2/swagger.yaml", default: true },
+        { title: "v1", slug: "v1", url: "/api-docs/v1/swagger.yaml", default: false },
+      ]
+    end
+
+    it "opens the only document" do
+      write_document("v1")
+      expect(reference.configuration).to include(url: "/api-docs/v1/swagger.yaml")
+    end
+
+    it "shows no selector for a single version" do
+      write_document("v1")
+      expect(reference.configuration).not_to have_key(:sources)
+    end
+
+    it "keeps Scalar's settings for the page" do
+      expect(reference.configuration).to include(theme: "none", telemetry: false, agent: { disabled: true })
+    end
+
+    it "gives each version a source for the selector, the newest as the default" do
+      %w[v1 v2].each { |version| write_document(version) }
+      expect(reference.configuration.fetch(:sources)).to eq(sources)
+    end
+  end
+end

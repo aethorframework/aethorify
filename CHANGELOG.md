@@ -9,6 +9,7 @@
 
 ### Added
 
+- The API reference page of `rswag_scalar` lists the API versions: it finds `swagger/v*/swagger.yaml`, opens the newest one and, with more than one version, shows Scalar's selector at the top of the sidebar (`/#v1`, `/#v2`). A service with one version looks as before. The versions come from the new `app/lib/api_reference.rb`; `DocsController::DOCUMENT` is gone, the title comes from the newest version's document. The `rswag_rapidoc` page still opens `v1` only.
 - `docs/workflows/adding-an-api-version.md` in new apps: how to publish `v2` (its OpenAPI document, what is shared, how to retire a version), and §6.0 of `docs/agents/standards.md`, which sets the versioning rule.
 - Inside an Aethor workspace, the API docs show the name and description the workspace declares for the service. When `AETHOR_SERVICE_DISPLAY_NAME` or `AETHOR_SERVICE_DESCRIPTION` is set (Aethor injects them from `.aethor/workspace.yml`), `DocsController` uses the name for the page `<title>` and a `swagger_filter` in `config/initializers/rswag_api.rb` replaces `info.title` and `info.description` of the served OpenAPI document. Without the variables the document is served as written.
 

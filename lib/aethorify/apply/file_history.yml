@@ -1304,6 +1304,24 @@ app/views/docs/index.html.erb:
       <script src="/scalar/aethor.js"></script>
     </body>
     </html>
+  - |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title><%= @api_title %></title>
+      <link rel="icon" href="/aethor/aethor-logo.svg" type="image/svg+xml">
+      <link rel="preload" href="/aethor/fonts/exo-2-latin-600.woff2" as="font" type="font/woff2" crossorigin>
+      <link rel="stylesheet" href="/aethor/brand.css">
+      <link rel="stylesheet" href="/scalar/aethor.css">
+    </head>
+    <body data-app-name="<%= @api_title %>">
+      <script id="api-reference" data-configuration="<%= ApiReference.new.configuration.to_json %>"></script>
+      <script src="/scalar/standalone.js"></script>
+      <script src="/scalar/aethor.js"></script>
+    </body>
+    </html>
 config/initializers/json_api.rb:
   status: retired
   capability: api
@@ -6622,7 +6640,7 @@ spec/controllers/docs_controller_spec.rb:
         end
 
         it "is titled after the OpenAPI document" do
-          title = YAML.safe_load_file(Rails.root.join(DocsController::DOCUMENT)).dig("info", "title")
+          title = YAML.safe_load_file(Rails.root.join(ApiReference.new.latest_document)).dig("info", "title")
           get(root_path)
           expect(response.body).to include("<title>#{ERB::Util.h(title)}</title>")
         end
@@ -6655,8 +6673,39 @@ spec/controllers/docs_controller_spec.rb:
 
         it "serves the OpenAPI document as written while the workspace says nothing" do
           get("/api-docs/v1/swagger.yaml")
-          written = YAML.safe_load_file(Rails.root.join(DocsController::DOCUMENT)).fetch("info")
+          written = YAML.safe_load_file(Rails.root.join(ApiReference.new.latest_document)).fetch("info")
           expect(YAML.safe_load(response.body).fetch("info")).to eq(written)
+        end
+
+        it "opens the OpenAPI document of the only version" do
+          get(root_path)
+          expect(response.body).to include("&quot;url&quot;:&quot;/api-docs/v1/swagger.yaml&quot;")
+        end
+
+        it "gives Scalar no sources, so no selector, while the service has one version" do
+          get(root_path)
+          expect(response.body).not_to include("sources")
+        end
+
+        context "when the service has several API versions" do
+          let(:root) { Pathname.new(Dir.mktmpdir) }
+
+          before do
+            %w[v1 v2].each do |version|
+              FileUtils.mkdir_p(root.join("swagger", version))
+              File.write(root.join("swagger/#{version}/swagger.yaml"), "openapi: 3.0.3\n")
+            end
+            allow(ApiReference).to receive(:new).and_return(ApiReference.new(root: root))
+          end
+
+          after do
+            FileUtils.remove_entry(root)
+          end
+
+          it "gives Scalar a source per version, so its selector lists them" do
+            get(root_path)
+            expect(response.body).to include("&quot;sources&quot;", "/api-docs/v2/swagger.yaml", "/api-docs/v1/swagger.yaml")
+          end
         end
 
         it "renders the Scalar page with the Aethor theme" do

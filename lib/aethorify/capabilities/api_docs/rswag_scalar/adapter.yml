@@ -17,6 +17,12 @@ files:
 - path: app/controllers/docs_controller.rb
   source: app/controllers/docs_controller.rb.tt
   force: skip_existing
+- path: app/lib/api_reference.rb
+  source: app/lib/api_reference.rb.tt
+  force: skip_existing
+- path: spec/lib/api_reference_spec.rb
+  source: spec/lib/api_reference_spec.rb.tt
+  force: skip_existing
 - path: spec/controllers/docs_controller_spec.rb
   source: spec/controllers/docs_controller_spec.rb.tt
   force: skip_existing
