@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "actions"
+require_relative "api_version"
 require_relative "app"
 require_relative "class_comments"
 require_relative "controller"
@@ -23,7 +24,10 @@ module Aethorify
       Plan = Data.define(:names, :fields, :layout, :app, :actions, :operations, :replace_controller) do
         # @return [String, nil] why the generator cannot run, or nil when it can
         def problem
-          Actions.unknown_message(actions) || missing_model || missing_base_operation
+          Actions.unknown_message(actions) ||
+            ApiVersion.problem(layout.api_version) ||
+            missing_model ||
+            missing_base_operation
         end
 
         # @return [Array<Array(String, String)>] each action that has a contract, and the path of the contract
@@ -69,15 +73,36 @@ module Aethorify
         end
 
         def route
-          Route.new(layout.plural_file_name, actions)
+          Route.new(layout.plural_file_name, actions, layout.namespaces)
         end
 
-        # @return [Array(String, Array(String, String))] the `resources` line to add to config/routes.rb, and the
-        #   edit of the one it has (Route#added, Route#extension); each nil when there is nothing to do. Only
-        #   one of them is ever set: a line is added only when there is none to extend.
+        # @return [Array<String>] the `namespace` blocks of config/routes.rb the resource goes in: its API
+        #   version, then its own namespaces
+        def route_namespaces
+          layout.namespaces
+        end
+
+        # @return [Array(String, String)] the `resources` line to add to config/routes.rb, and routes.rb with
+        #   the one it has extended (Route#added, Route#extension); each nil when there is nothing to do. Only
+        #   one of them is ever set: a line is added only when the namespace has none to extend.
         def route_changes
           source = routes_source
           [route.added(source), route.extension(source)]
+        end
+
+        # @return [Array<Array(Symbol, String)>] what swagger_helper.rb lacks, as a status and a message: the
+        #   named schemas (`:inline`) and the document of a version other than the first one (`:warn`)
+        def swagger_helper_notices
+          [[:inline, openapi_notice], [:warn, api_document_notice]].select(&:last)
+        end
+
+        # @return [String, nil] why the request spec cannot document a version other than the first
+        def api_document_notice
+          version = layout.api_version
+          document = ApiVersion.document(version)
+          return if actions.empty? || document == ApiVersion::DEFAULT_DOCUMENT || app.documents?(document)
+
+          "#{App::SWAGGER_HELPER} has no #{document}: add it to config.openapi_specs, or #{version} requests fail"
         end
 
         # @return [Array<Array(String, String)>] the model and the controller, when they lack their comment,
@@ -110,6 +135,7 @@ module Aethorify
               (names.schema_prefix if app.components?)
             ),
             operations: RequestSpecOperations.new(names.request_names, factory, fields.valid_attributes(factory)),
+            document: ApiVersion.metadata(layout.api_version),
           )
         end
 

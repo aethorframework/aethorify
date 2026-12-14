@@ -3,7 +3,10 @@
 Rules: `docs/agents/standards.md` §6 (controllers, operations, validation, OpenAPI). Apply them only
 when the endpoint is added or changed.
 
-1. **Generate it.** From the app, `aethorify g` runs Rails' generator and then the Aethor layer:
+1. **Generate it.** From the app, `aethorify g` runs Rails' generator and then the Aethor layer. The
+   controller, the route and the request spec go in an API version (`/v1/orders`,
+   `V1::OrdersController`): `v1` unless you pass `--api-version v2` (see
+   [adding-an-api-version.md](adding-an-api-version.md)).
    - `aethorify g resource Order name:string -o`: model, the five CRUD actions, blueprint, contracts, rswag
      spec, controller and, with `-o`, one operation and its spec per action.
    - `aethorify g entity ...`: model and blueprint, plus the actions in `--actions`.
@@ -13,11 +16,11 @@ when the endpoint is added or changed.
    class saying what it does. The generators leave them out on purpose.
 3. **Put the logic in an operation** (`app/operations/<plural>/<action>.rb`, `< ApplicationOperation`)
    that returns `Success(value)` or `Failure(:not_found | [:invalid, errors])`. The controller only
-   calls it and renders with `render_result`. For a flow of three or more independent stages, use an
+   calls it and renders with `render_result`. Operations are not versioned. For a flow of three or more independent stages, use an
    `ApplicationOrganizer` (standards §6.2.1). An operation that only wraps one model call can stay in
    the controller.
 4. **Extend the specs.** The generated ones cover the generated behaviour: add each branch you add.
-   - `spec/requests/<plural>_spec.rb` for every endpoint (full stack, rswag).
+   - `spec/requests/v1/<plural>_spec.rb` for every endpoint (full stack, rswag).
    - `spec/operations/<plural>/<action>_spec.rb`: one example per `Success` and per `Failure`.
    - Test data from FactoryBot factories in `spec/factories/`, never fixtures or `Model.create`.
 5. **Keep the OpenAPI document true.**

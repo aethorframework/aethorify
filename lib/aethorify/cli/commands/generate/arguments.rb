@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "api_version_flag"
+
 module Aethorify
   module CLI
     module Commands
@@ -7,12 +9,22 @@ module Aethorify
         # The arguments that follow a generator command: `NAME [field:type ...] [--option ...]`.
         class Arguments
           ATTRIBUTE = /\A\w+:/
-          SPEC_FLAGS = %w[--request-specs --no-request-specs --skip-request-specs].freeze
           OPERATIONS_FLAGS = %w[-o --operations].freeze
 
-          # @param args [Array<String>]
+          # @param args [Array<String>] the arguments as given; `--api-version v2` (or `--api-version=v2`) is
+          #   taken out, since only the Aethor generators know it
           def initialize(args)
-            @args = args
+            flag = CLI::Commands::Generate::ApiVersionFlag.new(args)
+            @api_version = flag.version
+            @args = flag.rest
+          end
+
+          # @return [String, nil] the version asked for with `--api-version`, nil when the generator's default applies
+          attr_reader :api_version
+
+          # @return [Array<String>] `--api-version VERSION` when asked for, for the Aethor generators
+          def api_version_option
+            api_version ? [CLI::Commands::Generate::ApiVersionFlag::FLAG, api_version] : []
           end
 
           # @return [Array<String>] the arguments as given
@@ -68,11 +80,6 @@ module Aethorify
             index = @args.index("--actions")
             dropped = index ? (index..(index + values_after(index).size)).to_a : []
             @args.reject.with_index { |arg, position| dropped.include?(position) || OPERATIONS_FLAGS.include?(arg) }
-          end
-
-          # @return [Array<String>] the flag that stops Rails from writing a request spec, unless one was given
-          def spec_flags
-            @args.intersect?(SPEC_FLAGS) ? [] : ["--no-request-specs"]
           end
 
           private

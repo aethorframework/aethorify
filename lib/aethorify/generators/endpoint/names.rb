@@ -1,17 +1,21 @@
 # frozen_string_literal: true
 
+require "active_support/core_ext/string/inflections"
+
 module Aethorify
   module Generators
     module Endpoint
       # The names a resource goes by in the files `aethor:endpoint` writes: its class, the classes around it
-      # (blueprint, controller, contracts, operations) and its JSON:API type.
-      Names = Data.define(:class_name, :singular_name, :plural_name) do
+      # (blueprint, controller, contracts, operations) and its JSON:API type. The controller sits in the
+      # module of the API version (`V1::OrdersController`); everything else is shared by every version.
+      Names = Data.define(:class_name, :singular_name, :plural_name, :api_version) do
         def blueprint_name
           "#{class_name}Blueprint"
         end
 
+        # `V1::OrdersController`, `V1::Admin::OrdersController` for `Admin::Order`.
         def controller_class
-          "#{class_name.pluralize}Controller"
+          "#{api_version.camelize}::#{class_name.pluralize}Controller"
         end
 
         def contract_name(action)

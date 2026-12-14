@@ -41,7 +41,7 @@ bin/rails server             # http://localhost:3000
 | [`/`](http://localhost:3000/) | The human-readable API reference | development: public; staging: HTTP basic auth with `DOCS_BASIC_AUTH_USER` and `DOCS_BASIC_AUTH_PASSWORD` (404 without them); production: 404 |
 | [`/api-docs/v1/swagger.yaml`](http://localhost:3000/api-docs/v1/swagger.yaml) | The OpenAPI document | every environment |
 
-The OpenAPI document is `swagger/v1/swagger.yaml`, built from the rswag request specs in `spec/requests/` and the named schemas in `spec/openapi/`. After adding or changing an endpoint, regenerate it and commit it with the change (CI fails when it is out of date):
+The OpenAPI document is `swagger/v1/swagger.yaml`, built from the rswag request specs in `spec/requests/v1/` and the named schemas in `spec/openapi/`. After adding or changing an endpoint, regenerate it and commit it with the change (CI fails when it is out of date):
 
 ```bash
 bundle exec rake rswag:specs:swaggerize
@@ -53,10 +53,12 @@ bundle exec rake rswag:specs:swaggerize
 
 | Command | Writes |
 |---|---|
-| `aethorify g resource Order name:string total:decimal` | Rails `scaffold` (model, migration, CRUD routes and controller), plus blueprint, contracts, rswag request spec and factory |
-| `aethorify g entity Order name:string --actions index show` | Rails `resource` (model and routes), plus blueprint and only the actions given |
+| `aethorify g resource Order name:string total:decimal` | Rails `model` (model, migration, factory), plus the five CRUD actions under `/v1/orders`: route, controller, blueprint, contracts and rswag request spec |
+| `aethorify g entity Order name:string --actions index show` | Rails `model`, plus blueprint and only the actions given |
 | `aethorify g endpoint post orders` | One action on an existing model: route, controller action, contract and request spec |
-| `aethorify g page Home index` | Rails `controller`, plus a request spec per action |
+| `aethorify g page Home index` | Rails `controller` in `V1::`, plus a request spec per action |
+
+Every endpoint belongs to an API version, in its path (`/v1/orders`, `V1::OrdersController`). `--api-version v2` writes the route, controller and request spec of another version; the model, blueprint, contracts and operations are shared by every version. See [`docs/workflows/adding-an-api-version.md`](docs/workflows/adding-an-api-version.md).
 
 Add `-o` (`--operations`) to `resource`, `entity` or `endpoint` to also write one operation per action in `app/operations/`, with its spec, and have the controller call it. Any other generator (`model`, `migration`, ...) goes to Rails unchanged. Without `aethorify`, the same layer is available as `bin/rails g aethor:endpoint` and `bin/rails g aethor:page`.
 
@@ -66,7 +68,7 @@ Generated classes come without a descriptive comment on purpose: Reek (`Irrespon
 
 ```bash
 bash script/helpers/container_rspec.sh                         # the whole suite
-bundle exec rspec spec/requests/orders_spec.rb  # one file, with DATABASE_URL set
+bundle exec rspec spec/requests/v1/orders_spec.rb  # one file, with DATABASE_URL set
 lefthook run pre-commit                                       # what runs on each commit
 lefthook run pre-push                                         # what runs on each push
 ```
@@ -104,7 +106,7 @@ After changing `Gemfile.lock`, rebuild the development image (`docker compose bu
 
 | Path | Contents |
 |---|---|
-| `app/controllers/` | Thin controllers; `Aethorify::JsonApi` (from the gem) renders JSON:API documents and errors |
+| `app/controllers/v1/` | Thin controllers of API version `v1` (`/v1/orders`); `Aethorify::JsonApi` (from the gem) renders JSON:API documents and errors |
 | `app/operations/` | Business operations on `ApplicationOperation` and `ApplicationOrganizer` (bases from the aethorify gem) |
 | `app/contracts/` | Dry::Validation contracts for request bodies (`ApplicationContract`) |
 | `app/blueprints/` | JSON:API serializers (`ApplicationBlueprint`) |

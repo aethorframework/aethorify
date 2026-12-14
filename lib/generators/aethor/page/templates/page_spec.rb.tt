@@ -2,7 +2,7 @@
 
 require "swagger_helper"
 
-RSpec.describe "/<%= file_name %>" do
+RSpec.describe "/<%= file_name %>"<%= ", #{document_metadata}" if document_metadata %> do
 <% actions.each_with_index do |action, index| -%>
 <% if index.positive? -%>
 

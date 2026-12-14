@@ -1,0 +1,49 @@
+# Adding an API version
+
+Every endpoint of **<%= app_alias %>** is versioned in its path (`/v1/orders`). Add a version only when
+a change breaks a client that already uses the current one. A compatible change (a new optional field, a
+new endpoint, a new filter) goes into the version that exists. Rules: `docs/agents/standards.md` §6.0.
+
+What changes between versions and what does not:
+
+| Per version | Shared by every version |
+|---|---|
+| Path (`/v2/orders`), `namespace :v2` in `config/routes.rb` | Models and migrations |
+| `V2::OrdersController` in `app/controllers/v2/` | Operations (`Orders::Create`), contracts, blueprints |
+| `spec/requests/v2/orders_spec.rb` | Factories and operation specs |
+| OpenAPI document `swagger/v2/swagger.yaml` | |
+
+## Steps
+
+1. **Declare the document.** In `spec/swagger_helper.rb`, copy the `"v1/swagger.yaml"` entry of
+   `config.openapi_specs` as `"v2/swagger.yaml"`, with `title: "<%= app_alias %> API V2"` and
+   `version: "v2"`. Without it, the request specs of `v2` fail: the generator warns about it.
+2. **Generate what `v2` exposes.** Only the endpoints that exist in `v2`; it does not copy `v1`:
+   ```bash
+   aethorify g endpoint get orders --api-version v2
+   aethorify g endpoint get orders/:id --api-version v2
+   ```
+   Each writes `V2::OrdersController`, its route inside `namespace :v2` and a request spec in
+   `spec/requests/v2/` whose `RSpec.describe` names `openapi_spec: "v2/swagger.yaml"`.
+   The blueprint and the contracts are not rewritten: they exist, and `v2` reuses them.
+3. **Change what differs.**
+   - The same behaviour with another shape: a new blueprint (`OrderV2Blueprint < ApplicationBlueprint`)
+     or contract, and `V2::OrdersController` uses it. Leave `OrderBlueprint` as it is: `v1` still renders it.
+   - Other behaviour: a new operation (`Orders::CreateV2`) next to the old one. Do not change an operation
+     `v1` calls in a way `v1` clients would see.
+4. **Keep `v1` working.** Its request specs stay green and its document does not change. Run the
+   full suite before anything else.
+5. **Regenerate both documents:** `bundle exec rake rswag:specs:swaggerize`. It writes
+   `swagger/v1/swagger.yaml` and `swagger/v2/swagger.yaml`; commit both with the change.
+6. **Point the reference page.** The page on `/` loads one document: `app/views/docs/index.html.erb` names
+   `/api-docs/v1/swagger.yaml` and `DocsController::DOCUMENT` the file behind it. Move them to the
+   newest version once it is public, or leave `v1` until then.
+7. **Record it.** Add `v2` to `docs/architecture.md` (the directory map and what it changes), and the date
+   a version stops being served, if it will, to `docs/agents/standards.md` §9.
+8. **Finish** as [finishing-a-task.md](finishing-a-task.md) says.
+
+## Retiring a version
+
+An operator decision, never an agent's. Announce the date, keep the version's request specs until it is
+removed, then delete its controllers, routes, request specs and document in one change, and record it in
+§9.

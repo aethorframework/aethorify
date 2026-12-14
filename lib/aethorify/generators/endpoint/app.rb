@@ -32,6 +32,11 @@ module Aethorify
           exist?(OPENAPI_COMPONENTS) && read(SWAGGER_HELPER).to_s.include?("OpenapiComponents")
         end
 
+        # Whether swagger_helper.rb declares the OpenAPI document +name+ (`v2/swagger.yaml`).
+        def documents?(name)
+          read(SWAGGER_HELPER).to_s.include?(%("#{name}"))
+        end
+
         def inline_notice
           "#{SWAGGER_HELPER} does not load #{OPENAPI_COMPONENTS}: schemas stay in the request spec"
         end

@@ -3,8 +3,10 @@
 module Aethorify
   module Generators
     module Endpoint
-      # Where `aethor:endpoint` writes the files of a resource, relative to the app.
-      Layout = Data.define(:class_path, :file_name, :plural_file_name) do
+      # Where `aethor:endpoint` writes the files of a resource, relative to the app. What depends on the API
+      # version is the controller, the request spec and the route; the blueprint, contracts and operations
+      # are shared by every version.
+      Layout = Data.define(:class_path, :file_name, :plural_file_name, :api_version) do
         def blueprint
           File.join("app/blueprints", class_path, "#{file_name}_blueprint.rb")
         end
@@ -26,7 +28,7 @@ module Aethorify
         end
 
         def request_spec
-          File.join("spec/requests", class_path, "#{plural_file_name}_spec.rb")
+          File.join("spec/requests", api_version, class_path, "#{plural_file_name}_spec.rb")
         end
 
         def factory
@@ -38,12 +40,17 @@ module Aethorify
         end
 
         def controller
-          File.join("app/controllers", class_path, "#{plural_file_name}_controller.rb")
+          File.join("app/controllers", api_version, class_path, "#{plural_file_name}_controller.rb")
         end
 
-        # The path of the collection in the API: `/orders`, `/admin/orders`.
+        # The path of the collection in the API: `/v1/orders`, `/v1/admin/orders`.
         def route_path
-          File.join("", *class_path, plural_file_name)
+          File.join("", api_version, *class_path, plural_file_name)
+        end
+
+        # The `namespace` blocks of config/routes.rb the resource goes in, outermost first.
+        def namespaces
+          [api_version, *class_path]
         end
       end
     end

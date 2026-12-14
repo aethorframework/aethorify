@@ -12,6 +12,7 @@ Present from the start:
 app/
   controllers/
     application_controller.rb    # ActionController::API + Aethorify::JsonApi (JSON:API rendering, errors)
+    v1/                          # the controllers of API version v1, one directory per version
     docs_controller.rb           # API reference home on / (env-gated; see docs/agents/standards.md §6.4)
   operations/
     application_operation.rb     # base of every operation (< Aethorify::Operation, dry-operation)
@@ -22,7 +23,7 @@ app/
   jobs/application_job.rb
   views/docs/index.html.erb      # API reference page
 config/
-  routes.rb                      # /up, / (docs), /api-docs (OpenAPI); resources added by the generators
+  routes.rb                      # /up, / (docs), /api-docs (OpenAPI); /v1/... added by the generators
   initializers/rswag_api.rb      # serves swagger/ under /api-docs
 lib/templates/aethor/endpoint/   # optional: your own templates for the gem's endpoint generator
 spec/
@@ -41,11 +42,11 @@ Added as the service grows (by `aethorify g` or by hand):
 
 ```
 app/models/<model>.rb
-app/controllers/<plural>_controller.rb
+app/controllers/v1/<plural>_controller.rb      # V1::<Plural>Controller, in the module of its API version
 app/contracts/create_<model>_contract.rb, update_<model>_contract.rb
 app/blueprints/<model>_blueprint.rb
 app/operations/<plural>/<action>.rb      # with -o
-spec/requests/<plural>_spec.rb           # rswag: the source of the OpenAPI document
+spec/requests/v1/<plural>_spec.rb       # rswag: the source of the OpenAPI document of v1
 spec/operations/<plural>/<action>_spec.rb
 spec/factories/<plural>.rb
 db/migrate/
@@ -55,7 +56,7 @@ db/migrate/
 
 ```
 HTTP request (application/vnd.api+json)
-  → <Plural>Controller               routes in config/routes.rb
+  → V1::<Plural>Controller            /v1/<plural>, routed in `namespace :v1` of config/routes.rb
       validated_attributes(Contract)  422 with one error per failed rule
   → <Plural>::<Action>.new.call       Success(value) or Failure(:not_found | [:invalid, errors])
   → models

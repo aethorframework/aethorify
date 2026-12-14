@@ -9,14 +9,19 @@ Example:
     This will create:
         app/blueprints/group_blueprint.rb
         app/contracts/create_group_contract.rb
-        spec/requests/groups_spec.rb
-    and add the index and create actions to app/controllers/groups_controller.rb and its route.
-    An existing spec/requests/groups_spec.rb gets the missing operations and schemas; nothing else changes.
+        spec/requests/v1/groups_spec.rb
+    and add the index and create actions to app/controllers/v1/groups_controller.rb (V1::GroupsController) and
+    its route, `resources :groups` inside `namespace :v1` of config/routes.rb, so the paths are /v1/groups.
+    An existing spec/requests/v1/groups_spec.rb gets the missing operations and schemas; nothing else changes.
     With --operations it also creates app/operations/groups/{index,create}.rb, and the controller actions call them.
+    The blueprint, the contracts and the operations are shared by every API version.
 
 Options:
     --actions            index show create update destroy (none by default: only the blueprint)
     --collection         NAME is the plural resource name, as in `aethorify g endpoint post orders`
     -o, --operations     Write one operation (and its spec) per action in app/operations/<plural>/ and make the
                          controller call them with render_result (needs app/operations/application_operation.rb)
+    --api-version        The API version of the endpoints, the first segment of their paths: v1 (default), v2...
+                         The request spec of a version other than v1 names its OpenAPI document (v2/swagger.yaml),
+                         which spec/swagger_helper.rb must list in config.openapi_specs
     --replace-controller Write the controller from scratch instead of adding the actions to it

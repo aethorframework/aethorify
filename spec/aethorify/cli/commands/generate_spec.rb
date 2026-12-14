@@ -44,17 +44,17 @@ RSpec.describe Aethorify::CLI::Commands::Generate do
     context "with the Aethor generators installed" do
       before { install_generators }
 
-      it "runs Rails' scaffold with the attributes" do
+      it "runs Rails' model with the attributes, and not its controller or route" do
         generate.call
         expect(Aethorify::Support::ProcessRunner)
           .to have_received(:stream)
-          .with(*rails_call("scaffold", "Group", "name:string", "--no-helper", "--no-request-specs"), chdir: root)
+          .with(*rails_call("model", "Group", "name:string", "--no-helper"), chdir: root)
       end
 
       it "then runs aethor:endpoint with the attributes and every action" do
         generate.call
         expect(Aethorify::Support::ProcessRunner).to have_received(:stream).with(
-          *rails_call("aethor:endpoint", "Group", "name:string", "--actions", *Aethorify::CLI::Commands::Generate::Plan::CRUD, "--replace-controller"),
+          *rails_call("aethor:endpoint", "Group", "name:string", "--actions", *Aethorify::CLI::Commands::Generate::Plan::CRUD),
           chdir: root
         )
       end
@@ -74,7 +74,7 @@ RSpec.describe Aethorify::CLI::Commands::Generate do
         described_class.new(args: %w[page Health show], io: io, root: root).call
         expect(Aethorify::Support::ProcessRunner)
           .to have_received(:stream)
-          .with(*rails_call("aethor:page", "Health", "show"), chdir: root)
+          .with(*rails_call("aethor:page", "v1/Health", "show"), chdir: root)
       end
 
       it "turns a verb and a path into the action of aethor:endpoint" do
@@ -104,7 +104,7 @@ RSpec.describe Aethorify::CLI::Commands::Generate do
       it "runs the generators with --pretend" do
         generate.call
         expect(Aethorify::Support::ProcessRunner).to have_received(:stream).with(
-          *rails_call("scaffold", "Group", "name:string", "--no-helper", "--no-request-specs", "--pretend"),
+          *rails_call("model", "Group", "name:string", "--no-helper", "--pretend"),
           chdir: root
         )
       end
@@ -163,7 +163,7 @@ RSpec.describe Aethorify::CLI::Commands::Generate do
       end
 
       it "fails and names the generator" do
-        expect { generate.call }.to raise_error(described_class::Error, /rails generate scaffold failed/)
+        expect { generate.call }.to raise_error(described_class::Error, /rails generate model failed/)
       end
     end
   end

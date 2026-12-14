@@ -19,6 +19,9 @@ files:
 - path: docs/workflows/adding-an-endpoint.md
   source: docs/workflows/adding-an-endpoint.md.erb
   force: skip_existing
+- path: docs/workflows/adding-an-api-version.md
+  source: docs/workflows/adding-an-api-version.md.erb
+  force: skip_existing
 - path: docs/workflows/finishing-a-task.md
   source: docs/workflows/finishing-a-task.md.erb
   force: skip_existing

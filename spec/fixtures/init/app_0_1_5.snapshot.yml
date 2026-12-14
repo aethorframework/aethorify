@@ -61,19 +61,22 @@ files:
     sha256: 8b2f96eccac6ea5ada511cc52f23e4d4af9e0f86df369c45e328810a015666a7
     executable: false
   docs/agents/standards.md:
-    sha256: f0362e6584924df2e561c2b1ca4ac3507243e62059c6e4da6a00ed3ceea29df8
+    sha256: 4bf3ed4a77c036b9972df21d2f034f5eeecd257beec472b2d8022cca64a90c89
     executable: false
   docs/architecture.md:
-    sha256: 2be044090ee5f6f0d6c22d97e40caf73679e32928a6d4c3ef1eeb9d417c7c6a7
+    sha256: c5890ef29f86ab6117d14aa55e19bd98a93f6603e8a0ac000cbfb7a8de29b088
     executable: false
   docs/containers.md:
     sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
     executable: false
   docs/workflows/README.md:
-    sha256: a3fa0d9f99727a10b8c44430d95f9ffeff0aa9724f61ff2f648255376395e8ff
+    sha256: 8ab13994a8deb589a3a620ecf6810f35054af5d3a2679cd24aef9c3dc27eb7b2
+    executable: false
+  docs/workflows/adding-an-api-version.md:
+    sha256: b56b3f4e00bcde27a757843e6a3a1b00c9248accdb97c1b22d826d4badf4fe03
     executable: false
   docs/workflows/adding-an-endpoint.md:
-    sha256: 3f3c16c25b06347de28be528efa4ebc8e81c447c91b4a5aa9214332bed18ecfb
+    sha256: 2dec456980bb440eb1b2897d1cffd41faff729d4bca6d729a85591d8f775ed72
     executable: false
   docs/workflows/finishing-a-task.md:
     sha256: 47eee84e36e24c223f8b2f813e2ded745a1aec7994102f4abfbbd23270eb051e
@@ -175,6 +178,7 @@ report:
 - ok     Updated docs/agents/standards.md
 - ok     Updated docs/workflows/README.md
 - ok     Updated docs/workflows/adding-an-endpoint.md
+- ok     Updated docs/workflows/adding-an-api-version.md
 - ok     Updated docs/workflows/finishing-a-task.md
 - ok     Updated docs/workflows/updating-dependencies.md
 - skip   Unchanged README.md

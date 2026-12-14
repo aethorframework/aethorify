@@ -28,10 +28,13 @@ module Aethorify
         # @param route [String] the path of the collection, e.g. `/orders`
         # @param schemas [RequestSpecSchemas] the schemas the spec declares
         # @param operations [RequestSpecOperations] the operations the spec documents
-        def initialize(route:, schemas:, operations:)
+        # @param document [String, nil] the rswag metadata that sends the spec to another OpenAPI document
+        #   than the first one, as Ruby source (`openapi_spec: "v2/swagger.yaml"`)
+        def initialize(route:, schemas:, operations:, document: nil)
           @route = route
           @schemas = schemas
           @operations = operations
+          @document = document
         end
 
         # @param source [String, nil] the spec as it is, or nil when it does not exist
@@ -48,7 +51,12 @@ module Aethorify
         private
 
         def skeleton
-          "# frozen_string_literal: true\n\nrequire \"swagger_helper\"\n\nRSpec.describe \"#{@route}\" do\nend\n"
+          "# frozen_string_literal: true\n\nrequire \"swagger_helper\"\n\n" \
+            "RSpec.describe \"#{@route}\"#{metadata} do\nend\n"
+        end
+
+        def metadata
+          @document ? ", #{@document}" : ""
         end
 
         def add_schemas(text, chosen)
