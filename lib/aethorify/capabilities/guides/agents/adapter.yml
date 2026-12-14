@@ -7,12 +7,21 @@ files:
 - path: AGENTS.md
   source: AGENTS.md.erb
   force: skip_existing
-- path: doc/standards.md
-  source: doc/standards.md.erb
+- path: docs/architecture.md
+  source: docs/architecture.md.erb
   force: skip_existing
-- path: doc/architecture.md
-  source: doc/architecture.md.erb
+- path: docs/agents/standards.md
+  source: docs/agents/standards.md.erb
   force: skip_existing
-- path: doc/context.md
-  source: doc/context.md.erb
+- path: docs/workflows/README.md
+  source: docs/workflows/README.md.erb
+  force: skip_existing
+- path: docs/workflows/adding-an-endpoint.md
+  source: docs/workflows/adding-an-endpoint.md.erb
+  force: skip_existing
+- path: docs/workflows/finishing-a-task.md
+  source: docs/workflows/finishing-a-task.md.erb
+  force: skip_existing
+- path: docs/workflows/updating-dependencies.md
+  source: docs/workflows/updating-dependencies.md.erb
   force: skip_existing

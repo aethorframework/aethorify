@@ -12,7 +12,7 @@ Present from the start:
 app/
   controllers/
     application_controller.rb    # ActionController::API + Aethorify::JsonApi (JSON:API rendering, errors)
-    docs_controller.rb           # API reference home on / (env-gated; see doc/standards.md §6.4)
+    docs_controller.rb           # API reference home on / (env-gated; see docs/agents/standards.md §6.4)
   operations/
     application_operation.rb     # base of every operation (< Aethorify::Operation, dry-operation)
     application_organizer.rb     # multi-step flows of small operations, one transaction (Aethorify::Organizer)
@@ -33,8 +33,7 @@ spec/
   swagger_helper.rb              # OpenAPI document definition for rswag
 swagger/v1/swagger.yaml          # generated OpenAPI document
 script/helpers/                  # RSpec in the Compose service or on the host; hook helpers
-docs/containers.md               # images, Compose, DATABASE_URL
-doc/                             # standards, this map, current context
+docs/                            # this map, containers.md, agents/standards.md, workflows/
 .github/workflows/               # verify.yml, ci.yml (Rails), image.yml
 ```
 

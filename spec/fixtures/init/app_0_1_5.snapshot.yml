@@ -16,7 +16,7 @@ files:
     sha256: 5e6d0de69c342ec48070e2bdd9c68fe4c7ae9d59a01d1e3d5ddbff022da32828
     executable: false
   AGENTS.md:
-    sha256: c9bde30f89a52055fe76f0a764b24bb8402038e2b7c44299b22ca4335cd797f5
+    sha256: 074a7e26fc4a4e55c262a5c2afe2641a62379dc970d5d53e5b32ddea506678b0
     executable: false
   Dockerfile:
     sha256: dc3d2eefcc33493cda7cf2f95fe9048968ddb61bc6a153fe8594740c3743efe5
@@ -55,22 +55,31 @@ files:
     sha256: 8abefb4c99d1ad9ebfaac311211fdc5a4228e1e5968fd407d7a08f005723e771
     executable: false
   config/initializers/rswag_api.rb:
-    sha256: 14b57cd8f17c70bbdf690dbf3e177572afc8b6758378426ad61004f6f68d831d
+    sha256: aff4f380946db44721dc0a230b3f259a10d513dea0a631060d5097fdd5b9d299
     executable: false
   config/routes.rb:
     sha256: 8b2f96eccac6ea5ada511cc52f23e4d4af9e0f86df369c45e328810a015666a7
     executable: false
-  doc/architecture.md:
-    sha256: 047f6bcefad9aa7a3579b4e92c4d0d7027c1aacbde1788dd8e0ea0168bc5da4f
+  docs/agents/standards.md:
+    sha256: f0362e6584924df2e561c2b1ca4ac3507243e62059c6e4da6a00ed3ceea29df8
     executable: false
-  doc/context.md:
-    sha256: cea42f9962c7d140cf15dd71f6eea1951609d1130e27c3dd587b3ad8a2b98fe7
-    executable: false
-  doc/standards.md:
-    sha256: da10d063a53cff1da745724863074939cde8eb7be192bd89382c7d08c0d79f79
+  docs/architecture.md:
+    sha256: 2be044090ee5f6f0d6c22d97e40caf73679e32928a6d4c3ef1eeb9d417c7c6a7
     executable: false
   docs/containers.md:
     sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
+    executable: false
+  docs/workflows/README.md:
+    sha256: a3fa0d9f99727a10b8c44430d95f9ffeff0aa9724f61ff2f648255376395e8ff
+    executable: false
+  docs/workflows/adding-an-endpoint.md:
+    sha256: 3f3c16c25b06347de28be528efa4ebc8e81c447c91b4a5aa9214332bed18ecfb
+    executable: false
+  docs/workflows/finishing-a-task.md:
+    sha256: 47eee84e36e24c223f8b2f813e2ded745a1aec7994102f4abfbbd23270eb051e
+    executable: false
+  docs/workflows/updating-dependencies.md:
+    sha256: abe71f0eaee000a988294ac2d8a678bc403bc91a49cd7ee423d2fa78bbce1e17
     executable: false
   lefthook.yml:
     sha256: 2f21f6b37f721f7fc6945e4673c8b85a34ac1fbba914c45ffaa4fc280beb59dc
@@ -158,10 +167,16 @@ report:
 - skip   Unchanged app/models/application_record.rb
 - skip   Unchanged config/application.rb
 - run    Standardizing guides/agents
+- ok     Removed doc/architecture.md
+- ok     Removed doc/context.md
+- ok     Removed doc/standards.md
 - ok     Updated AGENTS.md
-- ok     Updated doc/standards.md
-- ok     Updated doc/architecture.md
-- ok     Updated doc/context.md
+- ok     Updated docs/architecture.md
+- ok     Updated docs/agents/standards.md
+- ok     Updated docs/workflows/README.md
+- ok     Updated docs/workflows/adding-an-endpoint.md
+- ok     Updated docs/workflows/finishing-a-task.md
+- ok     Updated docs/workflows/updating-dependencies.md
 - skip   Unchanged README.md
 - run    Standardizing operations/dry_operation
 - ok     Removed app/operations/operation_context.rb
@@ -193,7 +208,7 @@ report:
 - run    Standardizing api_docs/rswag_scalar
 - ok     Updated spec/swagger_helper.rb
 - ok     Updated spec/support/openapi_components.rb
-- skip   Unchanged config/initializers/rswag_api.rb
+- ok     Updated config/initializers/rswag_api.rb
 - ok     Updated app/controllers/docs_controller.rb
 - ok     Updated spec/controllers/docs_controller_spec.rb
 - ok     Updated app/views/docs/index.html.erb

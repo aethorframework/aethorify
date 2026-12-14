@@ -11,7 +11,7 @@ patches.
 | [`container`](container/README.md) | `docker` | `Dockerfile.dev`, its entrypoint, the helpers that run the app and its specs in a container |
 | [`ruby`](ruby/README.md) | `mise` | `mise.toml`; the Gemfile and Dockerfiles read `.ruby-version`, which is never written |
 | [`quality`](quality/README.md) | `rspec_rubocop` | RSpec, RuboCop, Reek, SimpleCov, Brakeman, bundler-audit: config, spec helpers, gems |
-| [`guides`](guides/README.md) | `agents` | `AGENTS.md`, `doc/{standards,architecture,context}.md`, the README |
+| [`guides`](guides/README.md) | `agents` | `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/`, the README |
 | [`operations`](operations/README.md) | `dry_operation` | `ApplicationOperation`, `ApplicationOrganizer`, the aethorify gem |
 | [`api`](api/README.md) | `json_api` | `ApplicationBlueprint`, `ApplicationContract`, `include Aethorify::JsonApi` |
 | [`api_docs`](api_docs/README.md) | `rswag_scalar` (or `rswag_rapidoc`) | rswag, `swagger/v1/swagger.yaml`, the Scalar (or RapiDoc) page at the root |

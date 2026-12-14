@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- The guides `agents` adapter writes the agent and team docs of an app under `docs/`, next to `docs/containers.md`, and not under `doc/`: `docs/architecture.md`, `docs/agents/standards.md` (was `doc/standards.md`) and `docs/workflows/` (new: an index and one procedure each for adding an endpoint, finishing a task and updating dependencies). `AGENTS.md` is now an index with what to read before each kind of work, and `README.md` links the new paths. `doc/context.md` is gone: it was a sprint tracker that went stale, and its documentation-sync checklist is now `docs/workflows/finishing-a-task.md`. `init` removes the `doc/` files an app never changed. One it changed stays, and `init` warns with where its content goes.
+
 ### Added
 
 - Inside an Aethor workspace, the API docs show the name and description the workspace declares for the service. When `AETHOR_SERVICE_DISPLAY_NAME` or `AETHOR_SERVICE_DESCRIPTION` is set (Aethor injects them from `.aethor/workspace.yml`), `DocsController` uses the name for the page `<title>` and a `swagger_filter` in `config/initializers/rswag_api.rb` replaces `info.title` and `info.description` of the served OpenAPI document. Without the variables the document is served as written.

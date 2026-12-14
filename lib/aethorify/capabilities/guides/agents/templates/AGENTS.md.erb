@@ -1,67 +1,56 @@
-# AI Agent Bootstrapping Context
+# Agent context for <%= app_alias %>
 
-You are an advanced AI developer agent working in the **<%= app_alias %>** Rails microservice
-(workspace **<%= workspace_name %>**). Read and adhere to the segregated documentation
-inside `doc/` before writing code or executing terminal commands.
+**<%= app_alias %>** is a Rails API microservice of the **<%= workspace_name %>** workspace: Rails 8 in API
+mode, PostgreSQL through `DATABASE_URL`, port 3000, Ruby from `.ruby-version`. This file is the index;
+the detail is in `docs/`.
 
 ## Service at a glance
 
-- Rails 8 API, PostgreSQL through `DATABASE_URL`, port 3000. Ruby from `.ruby-version`.
-- HTTP: JSON:API (`Aethorify::JsonApi` concern, Blueprinter, Dry::Validation contracts). Business logic:
-  dry-operation in `app/operations/`. Base classes and generators come from the aethorify gem.
-- API docs: the API reference page on `/`, OpenAPI at `/api-docs/v1/swagger.yaml`, generated from the rswag
+- HTTP: JSON:API (`Aethorify::JsonApi`, Blueprinter, Dry::Validation contracts). Business logic:
+  dry-operation in `app/operations/`. The base classes and the generators come from the aethorify gem.
+- API docs: the reference page on `/`, OpenAPI at `/api-docs/v1/swagger.yaml`, generated from the rswag
   request specs with `bundle exec rake rswag:specs:swaggerize`.
-- New code: start from `aethorify g resource|entity|endpoint|page` (add `-o` for operations), then
-  write a descriptive comment above each generated class and extend its specs.
+- New code starts from `aethorify g resource|entity|endpoint|page` (add `-o` for operations).
 - `README.md` is the operator's overview: setup, API docs, generators, tests, CI, dependencies.
 
-## Documentation Map & Permissions
-
-1. **`doc/standards.md` (STRICTLY READ-ONLY)**
-    - **Content:** Operator-owned engineering standards for this app.
-    - **Rule:** Follow these laws to the letter. You are **NOT** allowed to modify this file.
-
-2. **`doc/architecture.md` (Read/Write)**
-    - **Content:** Directory map, request flow, workspace integration and boundaries.
-    - **Rule:** Read this to locate files correctly. Update it when you introduce new models, global directories or boundary rules.
-
-3. **`doc/context.md` (Read/Write)**
-    - **Content:** Starting point, active goals, tracking checklists, and the verification pipeline.
-    - **Rule:** Read this at the start of your execution. Update the tracking checklist before completing your assignment.
-
-4. **`docs/containers.md` (Read-only unless the task is about containers)**
-    - **Content:** Images, Compose service, `DATABASE_URL` contract and how tests reach the database.
-
-5. **`plans/` (Read/Write)**
-    - **Active plans:** Always create and keep in-progress plans under `plans/active/`.
-    - **Naming:** `{topic}-plan.md` plus companion `{topic}-plan.meta.yml`.
-    - **Archive:** On completion, move to `plans/archived/YYYY/YYYY-MM-DD/implemented/` (or `superseded/`) and update `.meta.yml` status.
-    - **Phase gate:** Every phase **MUST** end with `lefthook run pre-commit` green before the phase is marked complete.
-    - **Git:** Agents **MUST NOT** stage (`git add`), commit, or push. The operator reviews and owns staging/commit/push.
-
-## Verifying your work
+## Commands
 
 ```bash
 bundle exec rspec spec/path/to/changed_spec.rb   # targeted (needs DATABASE_URL or the Compose service)
 bash script/helpers/container_rspec.sh           # full suite
-bundle exec rubocop && bundle exec reek .         # lint and smells
-lefthook run pre-commit                           # the commit gate
+bundle exec rubocop && bundle exec reek .        # lint and smells
+lefthook run pre-commit                          # the commit gate
 ```
 
-Without a database the RSpec helpers skip with a notice: say so in your report instead of claiming
-the suite passed.
+Without a database the RSpec helpers skip with a notice: say so in your report instead of claiming the
+suite passed.
 
-## RSpec layout (project preference)
+## What to read, and when
 
-When writing or editing `spec/**/*_spec.rb`, apply **Example Layout Density**
-(see `doc/standards.md`):
+| Before you... | Read | May you edit it? |
+|---|---|---|
+| Write or change code | [`docs/agents/standards.md`](docs/agents/standards.md) | **No.** The operator owns it |
+| Look for a file, or add a model, a directory or an integration | [`docs/architecture.md`](docs/architecture.md) | Yes: keep it true in the same change |
+| Do a task that comes back (an endpoint, a finished task, a dependency update) | [`docs/workflows/`](docs/workflows/README.md) | Yes, to add a workflow |
+| Touch images, Compose or `DATABASE_URL` | [`docs/containers.md`](docs/containers.md) | Only if the task is about containers |
+| Plan work in several phases | `plans/` (below) | Yes |
 
-- Use `before do` / `after do` block form even for one-line hooks (not `before { }` / `after { }`).
-- Wrap long expectations with **leading-dot** chains; avoid splitting matcher arguments across lines when the chain fits within RuboCop's configured line length.
-- No blank line between the final act and its assertion.
+## Plans and git
 
-## Core Directive
+- Keep plans in progress under `plans/active/` as `{topic}-plan.md` with a companion
+  `{topic}-plan.meta.yml`. When one is done, move it to `plans/archived/YYYY/YYYY-MM-DD/implemented/`
+  (or `superseded/`) and update the status in its `.meta.yml`.
+- Every phase ends with `lefthook run pre-commit` green before it is marked complete.
+- **Do not stage (`git add`), commit or push.** The operator reviews and owns them.
 
-Never infer or guess the structure of this project. Always cross-reference your proposed
-solutions against `doc/standards.md`. If a task is complete, run the continuous
-documentation sync protocol detailed in `doc/context.md`.
+## RSpec layout
+
+When you write or edit `spec/**/*_spec.rb`, apply Example Layout Density
+(see `docs/agents/standards.md`): `before do` / `after do` block form even for one-line hooks, long
+expectations wrapped with leading-dot chains, and no blank line between the last act and its assertion.
+
+## Core directive
+
+Never infer or guess the structure of this project: check a proposed solution against
+`docs/agents/standards.md` and `docs/architecture.md`, and finish a task as
+`docs/workflows/finishing-a-task.md` says.

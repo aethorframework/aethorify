@@ -7,7 +7,7 @@ Aethorify turns a Rails app into an API microservice. It applies the conventions
 - **Containers:** a development image and entrypoint, and the production `Dockerfile` that Rails generates, tied to `.ruby-version`. The database runs in its own container and is reached through `DATABASE_URL`.
 - **Quality:** RuboCop, Reek, Brakeman, bundler-audit, SimpleCov and Lefthook hooks.
 - **API documentation:** OpenAPI with `rswag` and a Scalar home page.
-- **Context:** `AGENTS.md` and `doc/` files for contributors and coding agents.
+- **Context:** `AGENTS.md` and `docs/` (architecture, standards, workflows) for contributors and coding agents.
 - **CI:** GitHub Actions to verify the code and publish the production image to GHCR.
 
 Aethorify builds on Rails and does not replace it: `aethorify new` runs `rails new` with the options a service needs, and `aethorify init` only adds what Rails does not generate.
@@ -32,7 +32,7 @@ It works on one app at a time and needs no other tool. It is part of the [Aethor
 
    where "billing" is the app name (lowercase letters and digits, 2 to 32 characters, starting with a letter). It needs Rails 8 (`~> 8.0`, the versions the templates are written for): it runs the newest Rails 8 installed even when a later major is installed too, and if none is, Aethorify offers to install the newest Rails 8. Run with `--dry-run` to see what it would do.
 
-3. Change directory to `billing` and follow the generated `AGENTS.md` and `doc/standards.md` to start developing your service.
+3. Change directory to `billing` and follow the generated `AGENTS.md` and `docs/agents/standards.md` to start developing your service.
 
 To apply the conventions to an existing Rails app instead, run Aethorify from its root (it must have a `config/application.rb` and a `Gemfile`, and run Rails 8: `init` stops when `Gemfile.lock` resolves another major):
 
@@ -86,7 +86,7 @@ Active Storage stays. The options are checked against the installed Rails, and `
 | `container` | `docker` | `Dockerfile.dev`, `bin/docker-entrypoint.dev`, `docs/containers.md`, and scripts that run the app and its specs in the Compose app service (or on the host with `DATABASE_URL` when none runs) |
 | `ruby` | `mise` | `mise.toml`, a Gemfile that reads the Ruby version from `.ruby-version`, and the production `Dockerfile` with the version Rails baked into `ARG RUBY_VERSION` removed so the build takes it from `.ruby-version`. It never writes `.ruby-version` |
 | `quality` | `rspec_rubocop` | The RSpec harness (`rspec-rails`, and `factory_bot_rails` as the only source of test data, with a spec that lints every factory), RuboCop and Reek configuration, SimpleCov, and the quality gems (`brakeman`, `bundler-audit`, `reek`, `rubocop-*`, `vcr`, `webmock`) |
-| `guides` | `agents` | `README.md` (in place of the stub Rails writes; a README you wrote is kept), `AGENTS.md`, `doc/standards.md`, `doc/architecture.md`, `doc/context.md` |
+| `guides` | `agents` | `README.md` (in place of the stub Rails writes; a README you wrote is kept), `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/` |
 | `operations` | `dry_operation` | The `aethorify` gem in the Gemfile, and `app/operations/`: `ApplicationOperation < Aethorify::Operation`, the base class of operations built on [dry-operation](https://hanakai.org/learn/dry/dry-operation/), and `ApplicationOrganizer`, which includes `Aethorify::Organizer` to compose small operations with `expects` and `promises` when one grows too large |
 | `api` | `json_api` | The JSON:API conventions: `Aethorify::JsonApi` included in `ApplicationController`, `ApplicationBlueprint < Aethorify::Blueprint` and `ApplicationContract` |
 | `api_docs` | `rswag_scalar` (or `rswag_rapidoc`) | OpenAPI with `rswag-api` and `rswag-specs`, a Scalar home page served at `/` (RapiDoc with `rswag_rapidoc`) and the API spec at `/api-docs` |

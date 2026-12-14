@@ -7,13 +7,28 @@ module Aethorify
   module Capabilities
     module Guides
       module Agents
-        # The guides capability for coding agents and people: AGENTS.md, the docs under doc/ it points
-        # to, and the README.
+        # The guides capability for coding agents and people: AGENTS.md, the docs under docs/ it points
+        # to (architecture, standards, workflows), and the README.
         class Adapter < Capabilities::Adapter
           MANIFEST = Manifest.load(__dir__)
           # How the README of `rails new` starts.
           RAILS_README = "# README\n\nThis README would normally document"
           README = "README.md"
+          # The files earlier aethorify releases wrote under doc/, and where what the operator wrote in
+          # them goes now. An unchanged copy is removed by `init`; a changed one stays.
+          MOVED = {
+            "doc/standards.md" => "move your rules into section 9 of docs/agents/standards.md",
+            "doc/architecture.md" => "move what you wrote into docs/architecture.md",
+            "doc/context.md" => "plans/ and docs/workflows/finishing-a-task.md replace it",
+          }.freeze
+
+          # @param report [Apply::Report]
+          # @return [Array<String>] the doc/ files `init` left in the app, with where their content goes
+          def warnings(report)
+            super + MOVED.select { |relative, _| app.file?(relative) }.map do |relative, advice|
+              "#{relative} is no longer used: #{advice}, then delete it"
+            end
+          end
 
           private
 

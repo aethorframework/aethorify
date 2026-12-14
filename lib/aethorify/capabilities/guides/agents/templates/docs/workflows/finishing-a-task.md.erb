@@ -1,0 +1,32 @@
+# Finishing a task
+
+A task is done when it is verified and the docs say what the code does. Do both in the same change.
+
+## 1. Verify
+
+```bash
+bundle exec rspec spec/path/to/changed_spec.rb --fail-fast   # targeted
+lefthook run pre-commit                                      # RuboCop, Reek and the specs of the changed files
+lefthook run pre-push                                        # the full suite with coverage, Brakeman, audit
+```
+
+- The specs need the Compose service (`docker compose up -d`) or `DATABASE_URL` on the host. With
+  neither, the helpers skip RSpec with a notice: say so, and do not report that the suite passed.
+- Fix offenses and smells in the code. Do not silence them (standards §3.1).
+- Local hooks give fast feedback; CI is the merge gate. When they differ, CI wins.
+
+## 2. Leave the docs true
+
+- [ ] `docs/architecture.md`: the directory map and the request flow match the code (a new model,
+      directory, integration or boundary is in it).
+- [ ] New or changed endpoints: request specs updated and `bundle exec rake rswag:specs:swaggerize` run, so
+      `swagger/v1/swagger.yaml` is committed with them.
+- [ ] `README.md` still describes how to run, test and use the service.
+- [ ] A rule that changed is in `docs/agents/standards.md` §9 (operator extensions) when the operator
+      asked for it. Agents do not edit the rest of that file.
+- [ ] A plan you worked from is updated, or moved to `plans/archived/` when it is done.
+
+## 3. Hand over
+
+Report what changed, what you verified and what you could not (a skipped suite, a hook that did not
+run). Do not stage, commit or push: the operator does.
