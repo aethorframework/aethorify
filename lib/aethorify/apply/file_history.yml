@@ -6922,9 +6922,15 @@ spec/controllers/docs_controller_spec.rb:
         end
 
         it "is titled after the OpenAPI document" do
-          title = YAML.safe_load_file(Rails.root.join(ApiReference.new.latest_document)).dig("info", "title")
+          allow(YAML).to receive(:safe_load_file).and_return({ "info" => { "title" => "Orders & Co", "version" => "v1" } })
           get(root_path)
-          expect(response.body).to include("<title>#{ERB::Util.h(title)}</title>")
+          expect(response.body).to include("<title>Orders &amp; Co</title>")
+        end
+
+        it "leaves the version out of the title, since the selector shows it" do
+          allow(YAML).to receive(:safe_load_file).and_return({ "info" => { "title" => "orders API V2", "version" => "v2" } })
+          get(root_path)
+          expect(response.body).to include("<title>orders API</title>", 'data-app-name="orders API"')
         end
 
         it "falls back to a plain title while the OpenAPI document has none" do

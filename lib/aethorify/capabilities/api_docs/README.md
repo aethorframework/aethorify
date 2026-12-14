@@ -10,8 +10,9 @@ renders it at the root of the app with the Aethor look and feel: the palette, th
 the crystal mark of [aethorframework.org](https://aethorframework.org/), in light and dark mode (it
 follows the system until the reader picks one). The top of the sidebar shows the floating crystal of the site, a link
 to it ("Powered by Aethor" on hover), and the title of the OpenAPI document (`info.title` in `spec/swagger_helper.rb`, which `DocsController` reads from
-the newest version's document), the page opens with its `info.description`, and the foot of the sidebar
-reads "Powered by Aethor · Scalar", a link to each, next to the light/dark toggle. The page turns off Scalar's telemetry, developer tools,
+the newest version's document, without the version it ends with: "orders API V2" is "orders API", since the
+version selector sits under it), the page opens with its `info.description`, and the foot of the sidebar
+reads "Powered by Aethor · Scalar", where "Aethor" and "Scalar" are the links, next to the light/dark toggle. The page turns off Scalar's telemetry, developer tools,
 AI agent and "Open API Client" button, sends Try it requests through no proxy (`proxyUrl` is empty),
 and loads nothing from a CDN.
 
