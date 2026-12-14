@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- Inside an Aethor workspace, the API docs show the name and description the workspace declares for the service. When `AETHOR_SERVICE_DISPLAY_NAME` or `AETHOR_SERVICE_DESCRIPTION` is set (Aethor injects them from `.aethor/workspace.yml`), `DocsController` uses the name for the page `<title>` and a `swagger_filter` in `config/initializers/rswag_api.rb` replaces `info.title` and `info.description` of the served OpenAPI document. Without the variables the document is served as written.
+
 ## [0.3.1] - 2026-12-13
 
 ### Fixed

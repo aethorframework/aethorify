@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Serves the OpenAPI home (the `api_docs` capability of `aethorify init`), titled after the OpenAPI
-# document (`info.title` in spec/swagger_helper.rb).
+# document (`info.title` in spec/swagger_helper.rb) unless the Aethor workspace names the service
+# (AETHOR_SERVICE_DISPLAY_NAME, see config/initializers/rswag_api.rb).
 # Uses ActionController::Base (not ApplicationController)
 # so HTTP basic and HTML views work in an API-only app.
 # Env-gated:
@@ -17,11 +18,12 @@ class DocsController < ActionController::Base
   before_action :authenticate_staging_docs, if: :authenticate_staging_docs?
 
   class << self
-    # @return [String] the title of the OpenAPI document, or "API docs" while it has none
+    # @return [String] the name the workspace gives the service, else the title of the OpenAPI
+    #   document, else "API docs"
     def api_title
       info = document_info
       title = info["title"] if info.is_a?(Hash)
-      title.presence || UNTITLED
+      ENV["AETHOR_SERVICE_DISPLAY_NAME"].presence || title.presence || UNTITLED
     end
 
     private

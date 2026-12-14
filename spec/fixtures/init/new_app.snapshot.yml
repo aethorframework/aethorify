@@ -37,7 +37,7 @@ files:
     sha256: 465dde3515ff3210da74ca65e6f6b2a0dfdcd7d07b1c6a473f821c06c31a9cab
     executable: false
   app/controllers/docs_controller.rb:
-    sha256: 3445caaa28fec62ad4ef6e9db2b07d0fe29f75b4c616ac16ba3a2d814a639c76
+    sha256: 73ebf9faefb17ac26f2984d7c5c6a21f070787d8104e33139ed815c2bce70085
     executable: false
   app/operations/application_operation.rb:
     sha256: 3fc962d2726c5b4d4dc26080a44dbb642dfad1d5d4e58a6b78f1099b6c745bbb
@@ -55,7 +55,7 @@ files:
     sha256: 8abefb4c99d1ad9ebfaac311211fdc5a4228e1e5968fd407d7a08f005723e771
     executable: false
   config/initializers/rswag_api.rb:
-    sha256: 14b57cd8f17c70bbdf690dbf3e177572afc8b6758378426ad61004f6f68d831d
+    sha256: aff4f380946db44721dc0a230b3f259a10d513dea0a631060d5097fdd5b9d299
     executable: false
   config/routes.rb:
     sha256: 8b2f96eccac6ea5ada511cc52f23e4d4af9e0f86df369c45e328810a015666a7
@@ -112,7 +112,7 @@ files:
     sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
     executable: true
   spec/controllers/docs_controller_spec.rb:
-    sha256: d8e1477f5d164922524efd5cde946b11c730e1c96462275b15a95085b3f1b306
+    sha256: 614a2f778b76d282cc3590eeab076c20e5067ab55918d804a850ea4bde1286b7
     executable: false
   spec/factory_bot_spec.rb:
     sha256: dfa50bf4c47bef9005c149a5b013ad1c9a2d164aa48d170f713a88fd07ffea38
