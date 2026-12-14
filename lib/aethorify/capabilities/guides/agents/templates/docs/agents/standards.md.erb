@@ -12,7 +12,7 @@ Agents **MUST** follow these rules before creating, refactoring, or testing code
 |-------|--------------------------|-------------------|
 | **Infrastructure** | Only `/up`, the docs home `/` and `/api-docs` in `config/routes.rb`; no models | §1–§5, §8; domain models/lib only when required |
 | **Domain** | ActiveRecord models; no resource routes yet | Above + model/lib specs; **do not** add HTTP layers prematurely |
-| **HTTP API** | Resource routes in `config/routes.rb` (`resources :orders`, written by `aethorify g`) | Above + **§6–§7** in full |
+| **HTTP API** | Resource routes in `config/routes.rb` (`namespace :v1 do resources :orders end`, written by `aethorify g`) | Above + **§6–§7** in full |
 
 A new service starts in **Infrastructure**.
 
@@ -31,18 +31,16 @@ Enforced via `aethorify init` and shared templates:
 | Ruby pin | `.ruby-version` is the sole MRI source (`aethorify init` only rewrites pins that read it) |
 | Quality hooks | `aethorify init` → `lefthook.yml`, RuboCop/Reek, `script/helpers/*` |
 | Containers | `docs/containers.md` → `Dockerfile.dev`, `DATABASE_URL` on network `<%= workspace_name %>` |
-| Agent bootstrap | `aethorify init` → `AGENTS.md`, `doc/*`, and `README.md` when Rails left its stub |
+| Agent and team docs | `aethorify init` → `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/`, and `README.md` when Rails left its stub |
 | CI / image | `aethorify init` → `.github/workflows/verify.yml` + `image.yml` |
-| Adapters SoT | `lib/aethorify/capabilities/<capability>/<adapter>/adapter.yml` in the `aethorify` gem (`aethorify init -v` lists them) |
+| Which tool provides each part | `aethorify init -v` lists the adapter of each capability; `.aethorify.yml` at the app root chooses another |
 
 ### 1.1 Platform defaults
 
 - **`config.api_only = true`** — API microservice; no server-rendered HTML unless explicitly added
   (the API reference page of `DocsController` is the one exception).
 - **Locale:** the Rails default (`en`) until the operator documents another in §9.
-- **HTTP surface:** routes in `config/routes.rb`, unversioned at the start (`resources :orders`);
-  request specs in `spec/requests/<plural>_spec.rb`. Introduce a `namespace :v1` only when the
-  operator decides it, and record it in §9.
+- **HTTP surface:** every endpoint belongs to an API version, in its path: `/v1/orders`. See §6.0.
 - **Continuous integration:** GitHub Actions runs **Brakeman** and the full test suite (see §5.3).
 - **RSpec layout:** Example Layout Density (see the RSpec section of `AGENTS.md`).
 
@@ -125,7 +123,7 @@ be overly broad. Remove bare silences when touching legacy files.
 
 | Kind | Path | Rule |
 |------|------|------|
-| **Request specs** | `spec/requests/<plural>_spec.rb` | **Required** for every HTTP endpoint — full stack (routing, params, status, JSON body), written with rswag (§6.4). |
+| **Request specs** | `spec/requests/v1/<plural>_spec.rb` | **Required** for every HTTP endpoint — full stack (routing, params, status, JSON body), written with rswag (§6.4). |
 | **Controller specs** | `spec/controllers/...` | **Discouraged.** Allowed only for isolated concern tests without a real route; document why. |
 | **Model specs** | `spec/models/...` | Required for model behavior before or alongside API work. |
 | **Operation specs** | `spec/operations/...` | **Required** for every operation; one example per `Success` and `Failure` branch. |
@@ -206,8 +204,35 @@ overrides in §9.
 
 Apply when `config/routes.rb` exposes domain endpoints.
 
+### 6.0 API versions
+
+Every endpoint is versioned in its path, from the first one. Only a **major** version, `v1`, `v2`...: a
+compatible change (a new optional field, a new endpoint) does not get a new version.
+
+| Layer | Versioned? | Where |
+|---|---|---|
+| Path | yes | `/v1/orders` |
+| Routes | yes | `namespace :v1 do ... end` in `config/routes.rb` |
+| Controller | yes | `V1::OrdersController` in `app/controllers/v1/orders_controller.rb` |
+| Request spec | yes | `spec/requests/v1/orders_spec.rb` |
+| OpenAPI document | yes | one per version: `swagger/v1/swagger.yaml`, served at `/api-docs/v1/swagger.yaml` |
+| Operations, contracts, blueprints, models | no | shared by every version: `Orders::Create`, `CreateOrderContract`, `OrderBlueprint` |
+
+- `aethorify g` writes the controller, route and request spec in `v1` unless `--api-version v2` says
+  otherwise. Never write an endpoint outside a version, and never version a model or an operation.
+- A new version starts as a copy of what changes. A controller of `v2` calls the same operations as
+  `v1`, or new ones (`Orders::CreateV2`) when the behaviour differs. Do not change the contract of a
+  published version: its clients cannot upgrade at the same time.
+- `v2` has its own OpenAPI document (`swagger/v2/swagger.yaml`). `spec/swagger_helper.rb` derives one per
+  folder of `spec/requests/` (`API_VERSIONS`) and sends each request spec to the document of its folder, so
+  a version exists once it has a request spec. Each title ends with its version (`<%= app_alias.capitalize %> API V2`);
+  the reference page names the service without it, since its selector shows the version.
+- Retiring a version is an operator decision: record it, and its date, in §9.
+- The steps are in `docs/workflows/adding-an-api-version.md`.
+
 ### 6.1 Controllers (`ActionController::API`)
 
+- Controllers live in the module of their version (`V1::OrdersController`).
 - No business logic, raw SQL, or outbound HTTP in controllers.
 - Actions delegate to **`app/operations/`** and render with explicit HTTP status codes.
 - **No action-level `begin/rescue`.**
@@ -304,7 +329,7 @@ operator documents an exception in §9.
 - Do **not** override `#as_json` / `#to_json` on models for API responses.
 - Eager-load associations before serialization to avoid N+1 queries.
 - Optional supporting layers (`app/decorators/`, `app/builders/`, `app/lib/`) require documentation
-  in `doc/architecture.md` when introduced.
+  in `docs/architecture.md` when introduced.
 
 ### 6.4 OpenAPI (mandatory for HTTP MS)
 
@@ -322,8 +347,9 @@ Every microservice with versioned HTTP endpoints **MUST** maintain machine-reada
   schemas (`JsonApiErrors`) live in `spec/swagger_helper.rb`.
 - **Every operation has a unique `operationId`** (`listOrders`, `showOrder`): SDKs name methods after it.
 - CI regenerates the document and fails when **`swagger/`** differs from what is committed.
-- **JSON** is served at **`/api-docs/v1/swagger.yaml`** (`Rswag::Api`).
-- **Human UI** is the API reference page on **`/`** (the viewer of the `api_docs` adapter), env-gated:
+- **JSON** is served at **`/api-docs/v1/swagger.yaml`** (`Rswag::Api`), one document per API version (§6.0).
+- **Human UI** is the API reference page on **`/`** (the viewer of the `api_docs` adapter). It opens the newest
+  API version and, with several, shows a selector (`app/lib/api_reference.rb`). It is env-gated:
   - **development:** public UI + JSON
   - **staging:** UI HTTP basic auth (`DOCS_BASIC_AUTH_USER` / `DOCS_BASIC_AUTH_PASSWORD`);
     missing creds → **404** the UI (fail closed). JSON stays unauthenticated.
@@ -357,7 +383,7 @@ jobs, fan-out workers):
 When this microservice participates in **event-driven integration** (publish/subscribe across MS):
 
 - Use **RabbitMQ** as the message broker; define exchanges, queues, and routing keys in
-  `doc/architecture.md`.
+  `docs/architecture.md`.
 - Consumers MUST be idempotent; publishers MUST use versioned event schemas.
 - Test with doubles or contract tests — no live broker in default spec suite unless tagged.
 

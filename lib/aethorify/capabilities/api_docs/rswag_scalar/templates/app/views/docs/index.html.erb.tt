@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/scalar/aethor.css">
 </head>
 <body data-app-name="<%= @api_title %>">
-  <script id="api-reference" data-url="/api-docs/v1/swagger.yaml" data-configuration='{"theme":"none","telemetry":false,"showDeveloperTools":"never","hideClientButton":true,"proxyUrl":"","agent":{"disabled":true}}'></script>
+  <script id="api-reference" data-configuration="<%= ApiReference.new.configuration.to_json %>"></script>
   <script src="/scalar/standalone.js"></script>
   <script src="/scalar/aethor.js"></script>
 </body>

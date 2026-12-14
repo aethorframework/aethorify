@@ -6,7 +6,9 @@ require_relative "../../../aethorify/generators/endpoint/plan"
 module Aethor
   module Generators
     # Adds the Aethor layer to a resource: a Blueprinter blueprint, Dry::Validation contracts, an rswag
-    # request spec and a controller that renders JSON:API, for the actions you ask for.
+    # request spec and a controller that renders JSON:API, for the actions you ask for. The controller, the
+    # routes and the request spec belong to an API version (`/v1/orders`, `V1::OrdersController`); the
+    # blueprint, the contracts and the operations are shared by every version.
     #
     # Rails finds it from the aethorify gem. `aethorify g resource`, `entity` and `endpoint` run it after
     # Rails' own generator; it also runs on its own.
@@ -27,6 +29,10 @@ module Aethor
         default: false,
         aliases: "-o",
         desc: "Write one operation per action in app/operations, and make the controller call them"
+      class_option :api_version,
+        type: :string,
+        default: Endpoint::ApiVersion::DEFAULT,
+        desc: "API version of the endpoints: the first segment of their paths (v1, v2...)"
       class_option :replace_controller,
         type: :boolean,
         default: false,
@@ -79,9 +85,8 @@ module Aethor
         return unless part?(:openapi_schemas)
 
         path = plan.openapi_schemas_path
-        notice = plan.openapi_notice
         template("openapi_schemas.rb", path, skip: true) if path
-        say_status(:inline, notice, :yellow) if notice
+        plan.swagger_helper_notices.each { |status, text| say_status(status, text, :yellow) }
       end
 
       # Documents the actions in the request spec: a new spec, or the missing operations of the one there is.
@@ -115,13 +120,14 @@ module Aethor
         inject_into_file(plan.layout.controller, addition, before: /^end\s*\z/) if addition
       end
 
-      # Routes the actions: a new `resources` line, or the actions an existing one lacks.
+      # Routes the actions inside the `namespace` of the API version: a new `resources` line, or the actions
+      # the existing one lacks.
       def route_resource
         return unless part?(:routes)
 
-        line, edit = plan.route_changes
-        route(line) if line
-        gsub_file(Endpoint::App::ROUTES, *edit) if edit
+        line, source = plan.route_changes
+        route(line, namespace: plan.route_namespaces) if line
+        create_file(Endpoint::App::ROUTES, source, force: true) if source
       end
 
       # Comments the model and the controller when they have none (Rails writes both without one), last,
@@ -142,7 +148,13 @@ module Aethor
 
       def plan
         @plan ||= begin
-          names = Endpoint::Names.new(class_name: class_name, singular_name: singular_name, plural_name: plural_name)
+          version = options[:api_version]
+          names = Endpoint::Names.new(
+            class_name: class_name,
+            singular_name: singular_name,
+            plural_name: plural_name,
+            api_version: version,
+          )
           Endpoint::Plan.new(
             names: names,
             fields: Endpoint::Fields.build(attributes, names.class_name),
@@ -150,6 +162,7 @@ module Aethor
               class_path: class_path,
               file_name: file_name,
               plural_file_name: plural_file_name,
+              api_version: version,
             ),
             app: Endpoint::App.new(destination_root),
             actions: options[:actions],

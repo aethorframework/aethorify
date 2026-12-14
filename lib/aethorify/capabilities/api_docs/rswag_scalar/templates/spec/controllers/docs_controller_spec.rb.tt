@@ -7,8 +7,21 @@ RSpec.describe DocsController, type: :request do
     allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new(name))
   end
 
+  let(:docs_root) { Pathname.new(Dir.mktmpdir) }
+
+  # Gives the page a service whose documents are these versions, whatever the app has (it grows its own).
+  def stub_api_versions(*versions)
+    versions.each { |version| write_document(version) }
+    allow(ApiReference).to receive(:new).and_return(ApiReference.new(root: docs_root))
+  end
+
+  def write_document(version)
+    FileUtils.mkdir_p(docs_root.join("swagger", version))
+    File.write(docs_root.join("swagger/#{version}/swagger.yaml"), "openapi: 3.0.3\n")
+  end
+
   around do |example|
-    keys = %w[DOCS_BASIC_AUTH_USER DOCS_BASIC_AUTH_PASSWORD]
+    keys = %w[DOCS_BASIC_AUTH_USER DOCS_BASIC_AUTH_PASSWORD AETHOR_SERVICE_DISPLAY_NAME AETHOR_SERVICE_DESCRIPTION]
     originals = keys.index_with { |key| ENV[key] }
     keys.each { |key| ENV.delete(key) }
     example.run
@@ -29,15 +42,82 @@ RSpec.describe DocsController, type: :request do
     end
 
     it "is titled after the OpenAPI document" do
-      title = YAML.safe_load_file(Rails.root.join(DocsController::DOCUMENT)).dig("info", "title")
+      allow(YAML).to receive(:safe_load_file).and_return({ "info" => { "title" => "Orders & Co", "version" => "v1" } })
       get(root_path)
-      expect(response.body).to include("<title>#{ERB::Util.h(title)}</title>")
+      expect(response.body).to include("<title>Orders &amp; Co</title>")
+    end
+
+    it "leaves the version out of the title, since the selector shows it" do
+      allow(YAML).to receive(:safe_load_file).and_return({ "info" => { "title" => "orders API V2", "version" => "v2" } })
+      get(root_path)
+      expect(response.body).to include("<title>orders API</title>", 'data-app-name="orders API"')
     end
 
     it "falls back to a plain title while the OpenAPI document has none" do
       allow(YAML).to receive(:safe_load_file).and_return({})
       get(root_path)
       expect(response.body).to include("<title>API docs</title>")
+    end
+
+    context "when the Aethor workspace names and describes the service" do
+      before do
+        ENV["AETHOR_SERVICE_DISPLAY_NAME"] = "Core & Co"
+        ENV["AETHOR_SERVICE_DESCRIPTION"] = "What the workspace says."
+      end
+
+      it "titles the page with the name of the workspace" do
+        get(root_path)
+        expect(response.body).to include("<title>Core &amp; Co</title>")
+      end
+
+      it "serves the OpenAPI document with that name and description" do
+        get("/api-docs/v1/swagger.yaml")
+        expect(YAML.safe_load(response.body)["info"]).to include(
+          "title" => "Core & Co",
+          "description" => "What the workspace says.",
+        )
+      end
+    end
+
+    it "serves the OpenAPI document as written while the workspace says nothing" do
+      get("/api-docs/v1/swagger.yaml")
+      written = YAML.safe_load_file(Rails.root.join("swagger/v1/swagger.yaml")).fetch("info")
+      expect(YAML.safe_load(response.body).fetch("info")).to eq(written)
+    end
+
+    context "when the service has one API version" do
+      before do
+        stub_api_versions("v1")
+      end
+
+      after do
+        FileUtils.remove_entry(docs_root)
+      end
+
+      it "opens its OpenAPI document" do
+        get(root_path)
+        expect(response.body).to include("&quot;url&quot;:&quot;/api-docs/v1/swagger.yaml&quot;")
+      end
+
+      it "gives Scalar no sources, so no selector" do
+        get(root_path)
+        expect(response.body).not_to include("sources")
+      end
+    end
+
+    context "when the service has several API versions" do
+      before do
+        stub_api_versions("v1", "v2")
+      end
+
+      after do
+        FileUtils.remove_entry(docs_root)
+      end
+
+      it "gives Scalar a source per version, so its selector lists them" do
+        get(root_path)
+        expect(response.body).to include("&quot;sources&quot;", "/api-docs/v2/swagger.yaml", "/api-docs/v1/swagger.yaml")
+      end
     end
 
     it "renders the Scalar page with the Aethor theme" do

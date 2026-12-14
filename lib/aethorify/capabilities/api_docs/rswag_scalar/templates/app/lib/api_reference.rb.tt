@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+# What the API reference page on `/` shows: the OpenAPI document of every API version that rswag wrote
+# (`swagger/v1/swagger.yaml`, `swagger/v2/swagger.yaml`...). Scalar opens the newest one and, when there are
+# several, shows a selector to read another. A service with one version needs no selector.
+class ApiReference
+  # Scalar's own settings for the page: the Aethor theme, and no telemetry, developer tools or agent.
+  OPTIONS = {
+    theme: "none",
+    telemetry: false,
+    showDeveloperTools: "never",
+    hideClientButton: true,
+    proxyUrl: "",
+    agent: { disabled: true },
+  }.freeze
+  # The documents rswag writes, one directory per API version.
+  DOCUMENTS = "swagger/v*/swagger.yaml"
+  VERSION = %r{/(v\d+)/swagger\.yaml\z}
+  # The version a service starts with, before its document is generated.
+  FIRST = "v1"
+
+  # @param root [Pathname, String] the app
+  def initialize(root: Rails.root)
+    @root = root
+  end
+
+  # @return [Array<String>] the API versions that have a document, newest first: `["v2", "v1"]`. `["v1"]`
+  #   while none has been generated.
+  def versions
+    @versions ||= begin
+      found = Dir.glob(File.join(@root, DOCUMENTS)).filter_map { |path| path[VERSION, 1] }
+      found.empty? ? [FIRST] : found.sort_by { |version| -version.delete_prefix("v").to_i }
+    end
+  end
+
+  # @return [String] the path, from the app, of the document of the newest version
+  def latest_document
+    "swagger/#{versions.first}/swagger.yaml"
+  end
+
+  # @return [Hash] the configuration of Scalar: its settings, and the document to open or, with several
+  #   versions, one source per version (the newest is the default) for its selector
+  def configuration
+    OPTIONS.merge(documents)
+  end
+
+  private
+
+  def documents
+    return { url: url(versions.first) } if versions.one?
+
+    { sources: versions.each_with_index.map { |version, index| source(version, index.zero?) } }
+  end
+
+  def source(version, default)
+    { title: version, slug: version, url: url(version), default: default }
+  end
+
+  def url(version)
+    "/api-docs/#{version}/swagger.yaml"
+  end
+end

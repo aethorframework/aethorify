@@ -23,3 +23,6 @@ JSON:API concern, its initializer and their specs when the app never changed the
 
 `aethor:endpoint` writes, for it, the blueprint, the contracts, the controller and its routes
 (`ENDPOINT_PARTS`).
+
+The controller and its routes belong to an API version (`V1::OrdersController`, `namespace :v1`, `/v1/orders`);
+the blueprint and the contracts are shared by every version.

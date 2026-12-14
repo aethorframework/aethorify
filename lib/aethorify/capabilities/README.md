@@ -11,15 +11,15 @@ patches.
 | [`container`](container/README.md) | `docker` | `Dockerfile.dev`, its entrypoint, the helpers that run the app and its specs in a container |
 | [`ruby`](ruby/README.md) | `mise` | `mise.toml`; the Gemfile and Dockerfiles read `.ruby-version`, which is never written |
 | [`quality`](quality/README.md) | `rspec_rubocop` | RSpec, RuboCop, Reek, SimpleCov, Brakeman, bundler-audit: config, spec helpers, gems |
-| [`guides`](guides/README.md) | `agents` | `AGENTS.md`, `doc/{standards,architecture,context}.md`, the README |
+| [`guides`](guides/README.md) | `agents` | `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/`, the README |
 | [`operations`](operations/README.md) | `dry_operation` | `ApplicationOperation`, `ApplicationOrganizer`, the aethorify gem |
 | [`api`](api/README.md) | `json_api` | `ApplicationBlueprint`, `ApplicationContract`, `include Aethorify::JsonApi` |
 | [`api_docs`](api_docs/README.md) | `rswag_scalar` (or `rswag_rapidoc`) | rswag, `swagger/v1/swagger.yaml`, the Scalar (or RapiDoc) page at the root |
 | [`automation`](automation/README.md) | `lefthook_github_actions` | `lefthook.yml`, the `verify` (L0) and `image` (L1) workflows |
 
 Each adapter is a directory, `<capability>/<adapter>/`, with its `adapter.yml` (files and gems),
-`templates/` (what it writes) and `adapter.rb` (what needs code). "Adding an adapter" in
-`CONTRIBUTING.md` explains each part.
+`templates/` (what it writes) and `adapter.rb` (what needs code).
+[`docs/workflows/adding-an-adapter.md`](../../../docs/workflows/adding-an-adapter.md) explains each part.
 
 A file "written once" (`skip_existing`) is the app's after `init` writes it; `init` replaces it only
 while it is a version an earlier aethorify wrote and the app never changed. A file that is "the gem's"

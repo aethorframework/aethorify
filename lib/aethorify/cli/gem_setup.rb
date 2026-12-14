@@ -51,7 +51,7 @@ module Aethorify
       private
 
       # Bundler already installed the newest release each pin allows. A newer release outside it is a
-      # major a catalog cap or Rails holds back on purpose (doc/standards.md, pins): say so.
+      # major a catalog cap or Rails holds back on purpose (docs/agents/standards.md, pins): say so.
       def report_held_back
         outdated = Support::ProcessRunner.capture(*OUTDATED, chdir: @target).stdout
         Gemfile::OutdatedVersions.parse(outdated).each do |name, newest|

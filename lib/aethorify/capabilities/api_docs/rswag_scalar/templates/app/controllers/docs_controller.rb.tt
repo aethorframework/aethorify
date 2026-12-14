@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 # Serves the OpenAPI home (the `api_docs` capability of `aethorify init`), titled after the OpenAPI
-# document (`info.title` in spec/swagger_helper.rb).
+# document of the newest API version (`info.title` in spec/swagger_helper.rb) unless the Aethor workspace
+# names the service
+# (AETHOR_SERVICE_DISPLAY_NAME, see config/initializers/rswag_api.rb).
 # Uses ActionController::Base (not ApplicationController)
 # so HTTP basic and HTML views work in an API-only app.
 # Env-gated:
@@ -9,27 +11,32 @@
 #   - HTTP basic in staging
 #   - 404 in production
 class DocsController < ActionController::Base
-  # The OpenAPI document rswag writes (`rails rswag:specs:swaggerize`).
-  DOCUMENT = "swagger/v1/swagger.yaml"
   UNTITLED = "API docs"
 
   before_action :reject_hidden_docs
   before_action :authenticate_staging_docs, if: :authenticate_staging_docs?
 
   class << self
-    # @return [String] the title of the OpenAPI document, or "API docs" while it has none
+    # @return [String] the name the workspace gives the service, else the title of the OpenAPI
+    #   document of the newest version without its version, else "API docs"
     def api_title
-      info = document_info
-      title = info["title"] if info.is_a?(Hash)
-      title.presence || UNTITLED
+      ENV["AETHOR_SERVICE_DISPLAY_NAME"].presence || document_title.presence || UNTITLED
     end
 
     private
 
+    # The page names the service, whatever version is open: "orders API V2" is "orders API" when its
+    # `info.version` is v2. The version is in the selector next to it.
+    def document_title
+      title, version = document_info&.values_at("title", "version")
+      title.to_s.sub(/\s+#{Regexp.escape(version.to_s)}\z/i, "")
+    end
+
     def document_info
-      path = Rails.root.join(DOCUMENT)
+      path = Rails.root.join(ApiReference.new.latest_document)
       document = YAML.safe_load_file(path) if path.file?
-      document["info"] if document.is_a?(Hash)
+      info = document["info"] if document.is_a?(Hash)
+      info if info.is_a?(Hash)
     rescue Psych::Exception
       nil
     end

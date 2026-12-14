@@ -5,13 +5,14 @@ The OpenAPI document of the app's API, and the page that renders it.
 ## rswag_scalar (default)
 
 The request specs document the API with [rswag](https://github.com/rswag/rswag);
-`rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml`, and [Scalar](https://scalar.com/)
+`rails rswag:specs:swaggerize` writes `swagger/v1/swagger.yaml` (and one document per API version: `swagger/v2/swagger.yaml`...), and [Scalar](https://scalar.com/)
 renders it at the root of the app with the Aethor look and feel: the palette, the Exo 2 typeface and
 the crystal mark of [aethorframework.org](https://aethorframework.org/), in light and dark mode (it
 follows the system until the reader picks one). The top of the sidebar shows the floating crystal of the site, a link
 to it ("Powered by Aethor" on hover), and the title of the OpenAPI document (`info.title` in `spec/swagger_helper.rb`, which `DocsController` reads from
-`swagger/v1/swagger.yaml`), the page opens with its `info.description`, and the foot of the sidebar
-reads "Powered by Aethor · Scalar", a link to each, next to the light/dark toggle. The page turns off Scalar's telemetry, developer tools,
+the newest version's document, without the version it ends with: "orders API V2" is "orders API", since the
+version selector sits under it), the page opens with its `info.description`, and the foot of the sidebar
+reads "Powered by Aethor · Scalar", where "Aethor" and "Scalar" are the links, next to the light/dark toggle. The page turns off Scalar's telemetry, developer tools,
 AI agent and "Open API Client" button, sends Try it requests through no proxy (`proxyUrl` is empty),
 and loads nothing from a CDN.
 
@@ -20,8 +21,8 @@ and loads nothing from a CDN.
 | `spec/swagger_helper.rb`, `spec/support/openapi_components.rb` | written once |
 | `swagger/v1/swagger.yaml` | written once |
 | `config/initializers/rswag_api.rb` | written once |
-| `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb` | written once |
-| `spec/controllers/docs_controller_spec.rb` | written once |
+| `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb`, `app/lib/api_reference.rb` | written once |
+| `spec/controllers/docs_controller_spec.rb`, `spec/lib/api_reference_spec.rb` | written once |
 | `public/scalar/standalone.js` (Scalar API Reference 1.88.0, licence next to it) | written once |
 | `public/aethor/brand.css`, `public/aethor/aethor-logo.svg` (the brand any viewer can use: palette, typeface, floating mark, credits) | written once |
 | `public/aethor/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
@@ -30,6 +31,8 @@ and loads nothing from a CDN.
 An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar
 page and its controller spec when it never changed them, and loses `public/rapidoc/rapidoc-min.js` when
 it is the copy `init` wrote.
+
+**Versions.** `ApiReference` finds the documents `swagger/v*/swagger.yaml`. With one version Scalar opens it. With several it gets one source per version, the newest first and the default, and shows a selector at the top of the sidebar; the version goes in the URL (`/#v1`, `/#v2`), so each one has a link. Every document is also served at `/api-docs/<version>/swagger.yaml`.
 
 Gems: `rswag-api`, and `rswag-specs` (development and test).
 
@@ -59,7 +62,7 @@ adapters:
 | `spec/controllers/docs_controller_spec.rb` | written once |
 | `public/rapidoc/rapidoc-min.js` (RapiDoc 9.3.8, licence next to it) | written once |
 
-It does not write `public/scalar/` nor `public/aethor/` (`omit:`): the brand is Scalar's only, for now. Switching between the two adapters replaces the
+RapiDoc's page opens one document, `/api-docs/v1/swagger.yaml`, with no version selector: that is Scalar's. It does not write `public/scalar/` nor `public/aethor/` (`omit:`): the brand is Scalar's only, for now. Switching between the two adapters replaces the
 page and its spec, and removes the other viewer's script, when the app never changed them.
 
 ## Both adapters

@@ -6,49 +6,74 @@ RSpec.describe Aethorify::CLI::Commands::Generate::Plan do
   end
 
   describe "#steps" do
-    let(:scaffold_step) { %w[scaffold Group name:string --no-request-specs] }
-    let(:resource_step) { %w[resource Order total:decimal --no-helper --no-request-specs] }
-    let(:actions_step) { %w[aethor:endpoint Order total:decimal --actions index show --replace-controller] }
+    let(:model_step) { %w[model Group name:string] }
+    let(:entity_step) { %w[model Order total:decimal --no-helper] }
+    let(:actions_step) { %w[aethor:endpoint Order total:decimal --actions index show] }
 
     let(:endpoint_step) do
-      ["aethor:endpoint", "Group", "name:string", "--actions", *described_class::CRUD, "--replace-controller"]
+      ["aethor:endpoint", "Group", "name:string", "--actions", *described_class::CRUD]
     end
 
-    it "turns resource into Rails' scaffold plus the five actions" do
-      expect(steps("resource", "Group", "name:string")).to eq([scaffold_step, endpoint_step])
+    it "turns resource into Rails' model plus the five actions, which Rails does not write" do
+      expect(steps("resource", "Group", "name:string")).to eq([model_step, endpoint_step])
     end
 
-    it "keeps the request specs option the user gave" do
-      expect(steps("resource", "Group", "--request-specs").first).to eq(%w[scaffold Group --request-specs])
+    it "gives the options the user wrote to Rails" do
+      expect(steps("resource", "Group", "--no-migration").first).to eq(%w[model Group --no-migration])
     end
 
-    it "turns entity into Rails' resource, with no actions unless they are asked for" do
-      expect(steps("entity", "Order", "total:decimal")).to eq(
-        [%w[resource Order total:decimal --no-request-specs], %w[aethor:endpoint Order total:decimal]]
-      )
+    it "turns entity into Rails' model, with no actions unless they are asked for" do
+      expect(steps("entity", "Order", "total:decimal"))
+        .to eq([%w[model Order total:decimal], %w[aethor:endpoint Order total:decimal]])
     end
 
     it "gives entity's actions to the Aethor layer and not to Rails" do
       expect(steps("entity", "Order", "total:decimal", "--actions", "index", "show", "--no-helper"))
-        .to eq([resource_step, actions_step])
+        .to eq([entity_step, actions_step])
+    end
+
+    context "with an API version" do
+      it "gives it to the Aethor layer of resource and not to Rails" do
+        expect(steps("resource", "Group", "name:string", "--api-version", "v2"))
+          .to eq([model_step, [*endpoint_step, "--api-version", "v2"]])
+      end
+
+      it "reads the version written with an equals sign" do
+        expect(steps("resource", "Group", "name:string", "--api-version=v2").last).to end_with("--api-version", "v2")
+      end
+
+      it "gives it to the Aethor layer of entity" do
+        expect(steps("entity", "Order", "total:decimal", "--api-version", "v2", "--actions", "index", "show", "--no-helper"))
+          .to eq([entity_step, [*actions_step, "--api-version", "v2"]])
+      end
+
+      it "gives it to the generator of endpoint" do
+        expect(steps("endpoint", "get", "orders", "--api-version", "v2"))
+          .to eq([%w[aethor:endpoint orders --collection --actions index --api-version v2]])
+      end
+
+      it "puts the controller of a page in that version" do
+        expect(steps("page", "Health", "show", "--api-version", "v2"))
+          .to eq([%w[controller v2/Health show --no-request-specs], %w[aethor:page v2/Health show]])
+      end
     end
 
     context "with operations" do
       %w[-o --operations].each do |flag|
         it "gives #{flag} of resource to the Aethor layer and not to Rails" do
           expect(steps("resource", "Group", "name:string", flag))
-            .to eq([scaffold_step, [*endpoint_step, "--operations"]])
+            .to eq([model_step, [*endpoint_step, "--operations"]])
         end
       end
 
       it "gives -o of entity to the Aethor layer and not to Rails" do
         expect(steps("entity", "Order", "total:decimal", "--actions", "index", "show", "-o", "--no-helper"))
-          .to eq([resource_step, [*actions_step, "--operations"]])
+          .to eq([entity_step, [*actions_step, "--operations"]])
       end
 
       it "keeps the attributes when -o comes before --actions" do
         expect(steps("entity", "Order", "total:decimal", "-o", "--actions", "index", "show", "--no-helper"))
-          .to eq([resource_step, [*actions_step, "--operations"]])
+          .to eq([entity_step, [*actions_step, "--operations"]])
       end
 
       it "gives -o of endpoint to the generator" do
@@ -61,9 +86,13 @@ RSpec.describe Aethorify::CLI::Commands::Generate::Plan do
       end
     end
 
-    it "turns page into Rails' controller plus the actions" do
+    it "turns page into Rails' controller inside the first version, plus the actions" do
       expect(steps("page", "Health", "show", "ping"))
-        .to eq([%w[controller Health show ping --no-request-specs], %w[aethor:page Health show ping]])
+        .to eq([%w[controller v1/Health show ping --no-request-specs], %w[aethor:page v1/Health show ping]])
+    end
+
+    it "leaves a page that names its version as it is" do
+      expect(steps("page", "v2/Health", "show").first).to eq(%w[controller v2/Health show --no-request-specs])
     end
 
     {
@@ -98,7 +127,7 @@ RSpec.describe Aethorify::CLI::Commands::Generate::Plan do
     end
 
     it "asks Rails for the help of the generator behind resource" do
-      expect(steps("resource", "--help")).to eq([%w[scaffold --help]])
+      expect(steps("resource", "--help")).to eq([%w[model --help]])
     end
 
     it "asks Rails for the help of the generator behind endpoint" do

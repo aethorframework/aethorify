@@ -7,7 +7,7 @@ Aethorify turns a Rails app into an API microservice. It applies the conventions
 - **Containers:** a development image and entrypoint, and the production `Dockerfile` that Rails generates, tied to `.ruby-version`. The database runs in its own container and is reached through `DATABASE_URL`.
 - **Quality:** RuboCop, Reek, Brakeman, bundler-audit, SimpleCov and Lefthook hooks.
 - **API documentation:** OpenAPI with `rswag` and a Scalar home page.
-- **Context:** `AGENTS.md` and `doc/` files for contributors and coding agents.
+- **Context:** `AGENTS.md` and `docs/` (architecture, standards, workflows) for contributors and coding agents.
 - **CI:** GitHub Actions to verify the code and publish the production image to GHCR.
 
 Aethorify builds on Rails and does not replace it: `aethorify new` runs `rails new` with the options a service needs, and `aethorify init` only adds what Rails does not generate.
@@ -32,7 +32,7 @@ It works on one app at a time and needs no other tool. It is part of the [Aethor
 
    where "billing" is the app name (lowercase letters and digits, 2 to 32 characters, starting with a letter). It needs Rails 8 (`~> 8.0`, the versions the templates are written for): it runs the newest Rails 8 installed even when a later major is installed too, and if none is, Aethorify offers to install the newest Rails 8. Run with `--dry-run` to see what it would do.
 
-3. Change directory to `billing` and follow the generated `AGENTS.md` and `doc/standards.md` to start developing your service.
+3. Change directory to `billing` and follow the generated `AGENTS.md` and `docs/agents/standards.md` to start developing your service.
 
 To apply the conventions to an existing Rails app instead, run Aethorify from its root (it must have a `config/application.rb` and a `Gemfile`, and run Rails 8: `init` stops when `Gemfile.lock` resolves another major):
 
@@ -86,7 +86,7 @@ Active Storage stays. The options are checked against the installed Rails, and `
 | `container` | `docker` | `Dockerfile.dev`, `bin/docker-entrypoint.dev`, `docs/containers.md`, and scripts that run the app and its specs in the Compose app service (or on the host with `DATABASE_URL` when none runs) |
 | `ruby` | `mise` | `mise.toml`, a Gemfile that reads the Ruby version from `.ruby-version`, and the production `Dockerfile` with the version Rails baked into `ARG RUBY_VERSION` removed so the build takes it from `.ruby-version`. It never writes `.ruby-version` |
 | `quality` | `rspec_rubocop` | The RSpec harness (`rspec-rails`, and `factory_bot_rails` as the only source of test data, with a spec that lints every factory), RuboCop and Reek configuration, SimpleCov, and the quality gems (`brakeman`, `bundler-audit`, `reek`, `rubocop-*`, `vcr`, `webmock`) |
-| `guides` | `agents` | `README.md` (in place of the stub Rails writes; a README you wrote is kept), `AGENTS.md`, `doc/standards.md`, `doc/architecture.md`, `doc/context.md` |
+| `guides` | `agents` | `README.md` (in place of the stub Rails writes; a README you wrote is kept), `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/` |
 | `operations` | `dry_operation` | The `aethorify` gem in the Gemfile, and `app/operations/`: `ApplicationOperation < Aethorify::Operation`, the base class of operations built on [dry-operation](https://hanakai.org/learn/dry/dry-operation/), and `ApplicationOrganizer`, which includes `Aethorify::Organizer` to compose small operations with `expects` and `promises` when one grows too large |
 | `api` | `json_api` | The JSON:API conventions: `Aethorify::JsonApi` included in `ApplicationController`, `ApplicationBlueprint < Aethorify::Blueprint` and `ApplicationContract` |
 | `api_docs` | `rswag_scalar` (or `rswag_rapidoc`) | OpenAPI with `rswag-api` and `rswag-specs`, a Scalar home page served at `/` (RapiDoc with `rswag_rapidoc`) and the API spec at `/api-docs` |
@@ -107,14 +107,16 @@ When `init` adds gems, it runs `bundle install` so each one resolves to its newe
 
 ## Generators
 
-`aethorify g` keeps what Rails generates and adds the layer a service needs: a [Blueprinter](https://github.com/procore-oss/blueprinter) blueprint that renders [JSON:API](https://jsonapi.org/format/), [Dry::Validation](https://dry-rb.org/gems/dry-validation/) contracts that validate the request body, an rswag spec that documents the endpoint, and a controller that uses them. Errors are JSON:API errors (404, 422 and 500). The model must exist for `endpoint`.
+`aethorify g` keeps what Rails generates and adds the layer a service needs: a [Blueprinter](https://github.com/procore-oss/blueprinter) blueprint that renders [JSON:API](https://jsonapi.org/format/), [Dry::Validation](https://dry-rb.org/gems/dry-validation/) contracts that validate the request body, an rswag spec that documents the endpoint, and a controller that uses them. Errors are JSON:API errors (404, 422 and 500). The model must exist for `endpoint`. Every endpoint belongs to an API version, in its path: `/v1/orders`, `V1::OrdersController` in `app/controllers/v1/`, `namespace :v1` in `config/routes.rb` and `spec/requests/v1/`. The blueprint, the contracts, the operations and the model are shared by every version.
 
 | Command | Runs in Rails | Aethor layer |
 |---|---|---|
-| `aethorify g resource Group name:string` | `scaffold` | A blueprint, create and update contracts, the full rswag spec, and a controller with the five actions: `index`, `show`, `create`, `update` and `destroy` |
-| `aethorify g entity Order total:decimal group:references` | `resource` | A blueprint. Add `--actions index show` to also get those actions, their contracts, the spec and the routes |
-| `aethorify g page Health show` | `controller` | An rswag spec with one request per action. For controllers without a model |
+| `aethorify g resource Group name:string` | `model` | A blueprint, create and update contracts, the full rswag spec, and a controller with the five actions: `index`, `show`, `create`, `update` and `destroy`, routed under `/v1/groups` |
+| `aethorify g entity Order total:decimal group:references` | `model` | A blueprint. Add `--actions index show` to also get those actions, their contracts, the spec and the routes |
+| `aethorify g page Health show` | `controller` (as `v1/health`) | An rswag spec with one request per action. For controllers without a model |
 | `aethorify g endpoint post orders` | none | One action of an existing model: `get orders` is `index`, `get orders/:id` is `show`, `post orders` is `create`, `patch orders/:id` (or `put`) is `update` and `delete orders/:id` is `destroy`. It adds the action, its contract and its route, and documents it in the request spec of the resource: it adds the operation (and the schemas it needs) to the spec that exists, or writes the spec, and never changes what is already there. Run `bin/rails db:migrate` first so the generator sees the columns |
+
+`--api-version v2` writes the controller, the route and the request spec of another version (`v1` by default). `spec/swagger_helper.rb` gives each folder of `spec/requests/` (`v1/`, `v2/`...) its OpenAPI document, `swagger/v2/swagger.yaml`, so the first spec of `v2` adds the version and `rake rswag:specs:swaggerize` writes its document. In an app whose `swagger_helper.rb` predates this, the generator writes `openapi_spec: "v2/swagger.yaml"` in the spec and warns while `config.openapi_specs` lacks that entry. An app that routes `resources :orders` outside a version keeps working, but `aethorify g` no longer extends that route: it adds the endpoint to `/v1`.
 
 Add `-o` (`--operations`) to `resource`, `entity` or `endpoint` to put the logic in operations. The generator writes one [dry-operation](https://hanakai.org/learn/dry/dry-operation/) class per action in `app/operations/<plural>/` (`Orders::Create`, ...), and a spec for each one in `spec/operations/<plural>/`, and the controller renders their result with `render_result`: a `Failure(:not_found)` becomes a 404 and a `Failure([:invalid, errors])` a 422. The operations and their specs are starting points: put the business logic in them and extend the specs with it. It needs `app/operations/application_operation.rb`, which `init` installs. Without `-o`, the controller calls the model directly.
 
@@ -124,7 +126,7 @@ aethorify g resource Order total:integer -o
 
 Generated specs take their data from [FactoryBot](https://github.com/thoughtbot/factory_bot) factories, never from fixtures: Rails writes a factory with each model, and `spec/factory_bot_spec.rb` checks that every factory creates a valid record.
 
-The generators give every operation an `operationId` and declare the schemas of each resource by name in `spec/openapi/<plural>.rb`, so SDKs built from the document get named types. To refresh `swagger/v1/swagger.yaml` after generating, run `bundle exec rake rswag:specs:swaggerize`; the `Verify` workflow fails when it is out of date. Generated files go through `rubocop --autocorrect-all`. `--dry-run` shows what would be written. The generators come with the gem, like Rails' own: with `aethorify` in the Gemfile they also work as `bin/rails g aethor:endpoint` and `bin/rails g aethor:page`. To change what they write, copy a template from the gem's `lib/generators/aethor/endpoint/templates/` to `lib/templates/aethor/endpoint/` in your app; templates read the generator's `plan` (`plan.names`, `plan.fields`, `plan.layout`). `aethorify g scaffold` and `aethorify g controller` are plain Rails generators; `resource` and `page` are their Aethor versions.
+The generators give every operation an `operationId` and declare the schemas of each resource by name in `spec/openapi/<plural>.rb`, so SDKs built from the document get named types. To refresh `swagger/v1/swagger.yaml` after generating, run `bundle exec rake rswag:specs:swaggerize`; the `Verify` workflow fails when it is out of date. Generated files go through `rubocop --autocorrect-all`. `--dry-run` shows what would be written. The generators come with the gem, like Rails' own: with `aethorify` in the Gemfile they also work as `bin/rails g aethor:endpoint` and `bin/rails g aethor:page`. To change what they write, copy a template from the gem's `lib/generators/aethor/endpoint/templates/` to `lib/templates/aethor/endpoint/` in your app; templates read the generator's `plan` (`plan.names`, `plan.fields`, `plan.layout`). `aethorify g scaffold` and `aethorify g controller` are plain Rails generators; `resource` and `page` are the Aethor commands that replace them.
 
 The app name and the Compose network name used in the templates come from the directory layout `…/{workspace}/{alias}`: the app directory and its parent.
 

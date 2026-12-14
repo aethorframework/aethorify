@@ -1,0 +1,21 @@
+# Updating dependencies
+
+Every gem is pinned to the minor it was installed with (`~> 1.93`), so versions move on purpose, in
+their own change, never mixed with feature work. Rules: `docs/agents/standards.md` §8.
+
+| I want... | Run |
+|---|---|
+| The newest patch and minor releases the pins allow | `aethorify gems update` |
+| The newest releases, majors included (moves the pins) | `aethorify gems upgrade` |
+| The newest release of the same major for dotted action pins (`@v4.2.1`) | `aethorify actions update` |
+| The newest major for every GitHub Action | `aethorify actions upgrade` |
+
+1. Work on a branch of its own.
+2. Run the command. Read the diff of `Gemfile`, `Gemfile.lock` or `.github/workflows/`.
+3. Rebuild the development image after a `Gemfile.lock` change: `docker compose build <%= app_alias %>`.
+4. Run the full suite and the pre-push gate: `lefthook run pre-push`. A major bump needs both green
+   before it is committed.
+5. If a major breaks the app, either adapt the code in the same change or keep the older pin and say why
+   in `docs/agents/standards.md` §9.
+6. Run `bundle-audit check --update` and resolve what it reports, or document an exception in §9.
+7. Never commit secrets, and never relax a RuboCop or Reek rule to make an upgrade pass.

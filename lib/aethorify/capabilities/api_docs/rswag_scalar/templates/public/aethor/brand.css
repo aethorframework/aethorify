@@ -149,8 +149,8 @@ body .aethor-name {
   }
 }
 
-/* The credits, "Powered by Aethor · <viewer>": links in one style, sober and dim like the footer of
-   aethorframework.org. */
+/* The credits, "Powered by Aethor · <viewer>", sober and dim like the footer of aethorframework.org. Only
+   the names are links ("Aethor", "<viewer>"), underlined on hover as the viewer's own link is. */
 body .aethor-credits {
   display: flex;
   flex-wrap: wrap;
@@ -158,7 +158,8 @@ body .aethor-credits {
   min-width: 0;
 }
 
-body .aethor-credits a {
+body .aethor-credits a,
+body .aethor-credit-text {
   font-family: var(--aethor-font);
   font-size: 0.75rem;
   letter-spacing: 0.08em;
@@ -171,7 +172,12 @@ body .aethor-credits a:hover,
 body .aethor-credits a:focus-visible {
   color: var(--aethor-ui-accent);
   opacity: 1;
-  text-decoration: none;
+  text-decoration: underline;
+}
+
+/* "Powered by " is plain text in the style of the links; only "Aethor" after it is one. */
+body .aethor-credit-text {
+  white-space: pre;
 }
 
 body .aethor-credit::after {

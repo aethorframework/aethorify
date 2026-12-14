@@ -2,4 +2,13 @@
 
 Rswag::Api.configure do |config|
   config.openapi_root = Rails.root.join("swagger").to_s
+
+  # Inside an Aethor workspace the service takes the name and description that
+  # `.aethor/workspace.yml` declares for it (aethor injects them as these variables) in place of the
+  # ones in spec/swagger_helper.rb. Outside one the variables are absent and the document is served as is.
+  config.swagger_filter = lambda do |document, _env|
+    info = (document["info"] ||= {})
+    info["title"] = ENV["AETHOR_SERVICE_DISPLAY_NAME"].presence || info["title"]
+    info["description"] = ENV["AETHOR_SERVICE_DESCRIPTION"].presence || info["description"]
+  end
 end

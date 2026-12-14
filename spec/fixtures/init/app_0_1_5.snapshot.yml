@@ -16,7 +16,7 @@ files:
     sha256: 5e6d0de69c342ec48070e2bdd9c68fe4c7ae9d59a01d1e3d5ddbff022da32828
     executable: false
   AGENTS.md:
-    sha256: c9bde30f89a52055fe76f0a764b24bb8402038e2b7c44299b22ca4335cd797f5
+    sha256: 074a7e26fc4a4e55c262a5c2afe2641a62379dc970d5d53e5b32ddea506678b0
     executable: false
   Dockerfile:
     sha256: dc3d2eefcc33493cda7cf2f95fe9048968ddb61bc6a153fe8594740c3743efe5
@@ -37,7 +37,10 @@ files:
     sha256: 465dde3515ff3210da74ca65e6f6b2a0dfdcd7d07b1c6a473f821c06c31a9cab
     executable: false
   app/controllers/docs_controller.rb:
-    sha256: 3445caaa28fec62ad4ef6e9db2b07d0fe29f75b4c616ac16ba3a2d814a639c76
+    sha256: d1e749487ac806eed1cca090454d40a009be3cc5ba222b599c7199597fc59cc7
+    executable: false
+  app/lib/api_reference.rb:
+    sha256: d1f910cfeace17a69e2e1a8476c43c7207e84e4ec225b80402ffda1ee93cc21b
     executable: false
   app/operations/application_operation.rb:
     sha256: 3fc962d2726c5b4d4dc26080a44dbb642dfad1d5d4e58a6b78f1099b6c745bbb
@@ -46,7 +49,7 @@ files:
     sha256: b6c4a3f66252d95ad1f00b5c35854c9d349572aaff252039bf41424bbfe31205
     executable: false
   app/views/docs/index.html.erb:
-    sha256: af6ee13be1627cfa6f4f47efb9cf883bbde2f1a5d8a7f33458cbe6e2d1a06c46
+    sha256: 27156e0206d75c861fc06dafc35ad0517c66c97e54470246322b901635a4b61b
     executable: false
   bin/docker-entrypoint.dev:
     sha256: edb565ff5ce7d42c3bcf037f8374d2583dca2e6ded886c345e69557023264fe7
@@ -55,22 +58,34 @@ files:
     sha256: 8abefb4c99d1ad9ebfaac311211fdc5a4228e1e5968fd407d7a08f005723e771
     executable: false
   config/initializers/rswag_api.rb:
-    sha256: 14b57cd8f17c70bbdf690dbf3e177572afc8b6758378426ad61004f6f68d831d
+    sha256: aff4f380946db44721dc0a230b3f259a10d513dea0a631060d5097fdd5b9d299
     executable: false
   config/routes.rb:
     sha256: 8b2f96eccac6ea5ada511cc52f23e4d4af9e0f86df369c45e328810a015666a7
     executable: false
-  doc/architecture.md:
-    sha256: 047f6bcefad9aa7a3579b4e92c4d0d7027c1aacbde1788dd8e0ea0168bc5da4f
+  docs/agents/standards.md:
+    sha256: b2ba20f90ac0783e5d6ce2a05a50ff3c266f8824b79e398d8b615203c16a2cf6
     executable: false
-  doc/context.md:
-    sha256: cea42f9962c7d140cf15dd71f6eea1951609d1130e27c3dd587b3ad8a2b98fe7
-    executable: false
-  doc/standards.md:
-    sha256: da10d063a53cff1da745724863074939cde8eb7be192bd89382c7d08c0d79f79
+  docs/architecture.md:
+    sha256: 2543a65e9b70aadaecaf27793d7bce3b9bb7b069fa57234becff5b69ea1fe659
     executable: false
   docs/containers.md:
     sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
+    executable: false
+  docs/workflows/README.md:
+    sha256: 8ab13994a8deb589a3a620ecf6810f35054af5d3a2679cd24aef9c3dc27eb7b2
+    executable: false
+  docs/workflows/adding-an-api-version.md:
+    sha256: 794b6344b79ace87334e71beaf5a023bb48795cb1eda1e3053204ef426a38ce4
+    executable: false
+  docs/workflows/adding-an-endpoint.md:
+    sha256: 2dec456980bb440eb1b2897d1cffd41faff729d4bca6d729a85591d8f775ed72
+    executable: false
+  docs/workflows/finishing-a-task.md:
+    sha256: 47eee84e36e24c223f8b2f813e2ded745a1aec7994102f4abfbbd23270eb051e
+    executable: false
+  docs/workflows/updating-dependencies.md:
+    sha256: abe71f0eaee000a988294ac2d8a678bc403bc91a49cd7ee423d2fa78bbce1e17
     executable: false
   lefthook.yml:
     sha256: 2f21f6b37f721f7fc6945e4673c8b85a34ac1fbba914c45ffaa4fc280beb59dc
@@ -82,7 +97,7 @@ files:
     sha256: 4a0b109eb9f8410259871fc03523aadfe5ae014f54cf0b357772294d6c71b4f9
     executable: false
   public/aethor/brand.css:
-    sha256: 2557436fccf5c620005ad6fcd6470a118a35f1e4be181912919c8a5beab2a28f
+    sha256: acf355a1d0a2714dbc4ae2d5191de4f540a1136f532338073e0b038b14ae2f4f
     executable: false
   public/aethor/fonts/OFL-Exo2.txt:
     sha256: 7644b74e07215f62af4ebbfcf2b0f06a428d70d32c41e751fba93763a683c3f5
@@ -97,7 +112,7 @@ files:
     sha256: 2dcd365ecbaab91a10747423a6f005bade2efbbe9469c612c8f8b04296f9c789
     executable: false
   public/scalar/aethor.js:
-    sha256: 20e50e90bc6c16e378d1609665dba5c28b77c773ce731373487981d422ea27a9
+    sha256: 7a952aa338c6e55b7f86696a941aa11b51e3762a605e8a7055d010504d725662
     executable: false
   public/scalar/standalone.js:
     sha256: c2e44d4b56b810015c03e5e51c9207f3c6ccab2655c8d2fa953ba8dfa5cdf899
@@ -112,10 +127,13 @@ files:
     sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
     executable: true
   spec/controllers/docs_controller_spec.rb:
-    sha256: d8e1477f5d164922524efd5cde946b11c730e1c96462275b15a95085b3f1b306
+    sha256: 869770b647055fe519cede452e51cf425c995b80e7c005e55896cc24572f009d
     executable: false
   spec/factory_bot_spec.rb:
     sha256: dfa50bf4c47bef9005c149a5b013ad1c9a2d164aa48d170f713a88fd07ffea38
+    executable: false
+  spec/lib/api_reference_spec.rb:
+    sha256: b9d60e411aae8ae6c67c15b653fa197317560cdf0f38ef5d67318804dfdfb5cf
     executable: false
   spec/rails_helper.rb:
     sha256: cc096ebbc8418afecf94acf0b8f4679f25be588c208ae7478225a3cdc6e37dd0
@@ -130,10 +148,10 @@ files:
     sha256: 5c74ddcd49530b8f5352a6cc73ac156f853ca0f751720339b0a79aca063c4cc0
     executable: false
   spec/swagger_helper.rb:
-    sha256: 9779e56f09c7db4e95aa659a2b4d1b5acb104cff8e4c2e583deab035eb61b90f
+    sha256: fc30ef52f19a02796a20b71d643e75092b4619df48f5549ddeacf53398309b29
     executable: false
   swagger/v1/swagger.yaml:
-    sha256: 85fcb32b6769c2d85edf04af21207446efb5fc938f94c2cd159a443dbd420fb9
+    sha256: a68fdc82c331983e73c7b7d2c73789825dda57cef06b1c30b7c37dab5a91c97e
     executable: false
 report:
 - run    Standardizing container/docker
@@ -158,10 +176,17 @@ report:
 - skip   Unchanged app/models/application_record.rb
 - skip   Unchanged config/application.rb
 - run    Standardizing guides/agents
+- ok     Removed doc/architecture.md
+- ok     Removed doc/context.md
+- ok     Removed doc/standards.md
 - ok     Updated AGENTS.md
-- ok     Updated doc/standards.md
-- ok     Updated doc/architecture.md
-- ok     Updated doc/context.md
+- ok     Updated docs/architecture.md
+- ok     Updated docs/agents/standards.md
+- ok     Updated docs/workflows/README.md
+- ok     Updated docs/workflows/adding-an-endpoint.md
+- ok     Updated docs/workflows/adding-an-api-version.md
+- ok     Updated docs/workflows/finishing-a-task.md
+- ok     Updated docs/workflows/updating-dependencies.md
 - skip   Unchanged README.md
 - run    Standardizing operations/dry_operation
 - ok     Removed app/operations/operation_context.rb
@@ -193,8 +218,10 @@ report:
 - run    Standardizing api_docs/rswag_scalar
 - ok     Updated spec/swagger_helper.rb
 - ok     Updated spec/support/openapi_components.rb
-- skip   Unchanged config/initializers/rswag_api.rb
+- ok     Updated config/initializers/rswag_api.rb
 - ok     Updated app/controllers/docs_controller.rb
+- ok     Updated app/lib/api_reference.rb
+- ok     Updated spec/lib/api_reference_spec.rb
 - ok     Updated spec/controllers/docs_controller_spec.rb
 - ok     Updated app/views/docs/index.html.erb
 - ok     Updated public/scalar/standalone.js

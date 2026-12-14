@@ -1,0 +1,17 @@
+# Workflows
+
+Step-by-step procedures for the tasks that come back in **<%= app_alias %>**, for people and for agents.
+The rules they follow are in [`../agents/standards.md`](../agents/standards.md) and the map of the
+service in [`../architecture.md`](../architecture.md).
+
+| I want to... | Read |
+|---|---|
+| Add or change an HTTP endpoint | [adding-an-endpoint.md](adding-an-endpoint.md) |
+| Publish a new version of the API (`v2`) | [adding-an-api-version.md](adding-an-api-version.md) |
+| Finish a task: verify it and leave the docs true | [finishing-a-task.md](finishing-a-task.md) |
+| Update gems or GitHub Actions | [updating-dependencies.md](updating-dependencies.md) |
+
+To add a workflow, create `docs/workflows/<verb-the-task>.md` with numbered steps and links to what it
+depends on, and add its row here. Write one for a procedure this service repeats and that is not obvious
+from the code: how a release is cut, how a migration with data is run, how a consumer of another
+service is added.

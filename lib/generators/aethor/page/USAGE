@@ -1,9 +1,10 @@
 Description:
     Documents the actions of a controller that has no model with an rswag request spec.
-    Run it after `rails g controller` (`aethorify g page` does both).
+    Run it after `rails g controller` (`aethorify g page` does both). The name starts with the API version
+    of the controller, as in `v1/health`: Rails then writes V1::HealthController and routes it in `namespace :v1`.
 
 Example:
-    bin/rails generate aethor:page Health show
+    bin/rails generate aethor:page v1/health show
 
     This will create:
-        spec/requests/health_spec.rb
+        spec/requests/v1/health_spec.rb

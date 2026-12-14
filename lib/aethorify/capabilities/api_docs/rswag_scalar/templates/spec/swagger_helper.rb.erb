@@ -6,46 +6,66 @@ require_relative "support/openapi_components"
 # The named schemas of each resource, in spec/openapi/.
 OpenapiComponents.load(Rails.root.join("spec/openapi"))
 
+# The API versions: one folder of request specs each (spec/requests/v1/, spec/requests/v2/...), v1 from the
+# start. `aethorify g ... --api-version v2` writes the first spec of v2 there, which adds the version.
+API_VERSIONS = (["v1"] | Rails.root.glob("spec/requests/v*/").map { |path| path.basename.to_s })
+  .grep(/\Av[1-9]\d*\z/)
+  .sort_by { |version| version.delete_prefix("v").to_i }
+  .freeze
+
 RSpec.configure do |config|
   config.openapi_root = Rails.root.join("swagger").to_s
-  config.openapi_specs = {
-    "v1/swagger.yaml" => {
-      openapi: "3.0.3",
-      info: {
-        title: "<%= app_alias %> API V1",
-        # Shown under the title on the docs page: say what the API offers and who it is for.
-        description: "The <%= app_alias %> API of the <%= workspace_name %> workspace.",
-        version: "v1",
-      },
-      # Relative, so the document works on any host: the service's own address, or the one an
-      # Aethor workspace sets when it gathers every service's document.
-      servers: [{ url: "/" }],
-      paths: {},
-      components: {
-        schemas: {
-          JsonApiErrors: {
-            type: :object,
-            properties: {
-              errors: {
-                type: :array,
-                items: {
-                  type: :object,
-                  properties: {
-                    status: { type: :string },
-                    title: { type: :string },
-                    detail: { type: :string },
-                    source: { type: :object, properties: { pointer: { type: :string } } },
+  # One OpenAPI document per version, swagger/<version>/swagger.yaml, the same but for its version.
+  config.openapi_specs = API_VERSIONS.to_h do |version|
+    [
+      "#{version}/swagger.yaml",
+      {
+        openapi: "3.0.3",
+        info: {
+          # The page names the service without the version it ends with ("<%= app_alias.capitalize %> API"), since
+          # its selector shows the version; each document keeps its own. Inside an Aethor workspace, the name
+          # the workspace gives the service takes its place.
+          title: "<%= app_alias.capitalize %> API #{version.upcase}",
+          # Shown under the title on the docs page: say what the API offers and who it is for.
+          description: "The <%= app_alias %> API of the <%= workspace_name %> workspace.",
+          version: version,
+        },
+        # Relative, so the document works on any host: the service's own address, or the one an
+        # Aethor workspace sets when it gathers every service's document.
+        servers: [{ url: "/" }],
+        paths: {},
+        components: {
+          schemas: {
+            JsonApiErrors: {
+              type: :object,
+              properties: {
+                errors: {
+                  type: :array,
+                  items: {
+                    type: :object,
+                    properties: {
+                      status: { type: :string },
+                      title: { type: :string },
+                      detail: { type: :string },
+                      source: { type: :object, properties: { pointer: { type: :string } } },
+                    },
+                    required: %w[status title],
                   },
-                  required: %w[status title],
                 },
               },
+              required: %w[errors],
             },
-            required: %w[errors],
+            **OpenapiComponents.schemas,
           },
-          **OpenapiComponents.schemas,
         },
       },
-    },
-  }
+    ]
+  end
+  # A request spec documents the version of its folder: spec/requests/v2/orders_spec.rb goes into
+  # v2/swagger.yaml. A spec that names its own `openapi_spec` keeps it.
+  config.define_derived_metadata(file_path: %r{/spec/requests/v\d+/}) do |metadata|
+    version = metadata[:file_path][%r{/spec/requests/(v\d+)/}, 1]
+    metadata[:openapi_spec] ||= "#{version}/swagger.yaml"
+  end
   config.openapi_format = :yaml
 end

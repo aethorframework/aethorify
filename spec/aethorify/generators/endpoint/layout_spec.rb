@@ -3,9 +3,15 @@
 require_relative "../../../../lib/aethorify/generators/endpoint/layout"
 
 RSpec.describe Aethorify::Generators::Endpoint::Layout do
-  subject(:layout) { described_class.new(class_path: %w[admin], file_name: "order", plural_file_name: "orders") }
+  subject(:layout) do
+    described_class.new(class_path: %w[admin], file_name: "order", plural_file_name: "orders", api_version: "v1")
+  end
 
-  it "puts the blueprint in its namespace" do
+  let(:plain) do
+    described_class.new(class_path: [], file_name: "order", plural_file_name: "orders", api_version: "v2")
+  end
+
+  it "puts the blueprint in its namespace, whatever the version" do
     expect(layout.blueprint).to eq("app/blueprints/admin/order_blueprint.rb")
   end
 
@@ -25,20 +31,23 @@ RSpec.describe Aethorify::Generators::Endpoint::Layout do
     expect(layout.openapi_schemas).to eq("spec/openapi/admin/orders.rb")
   end
 
-  it "writes the request spec under spec/requests" do
-    expect(layout.request_spec).to eq("spec/requests/admin/orders_spec.rb")
+  it "writes the request spec under the version" do
+    expect(layout.request_spec).to eq("spec/requests/v1/admin/orders_spec.rb")
   end
 
-  it "finds the controller" do
-    expect(layout.controller).to eq("app/controllers/admin/orders_controller.rb")
+  it "finds the controller under the version" do
+    expect(layout.controller).to eq("app/controllers/v1/admin/orders_controller.rb")
   end
 
-  it "routes the collection under its namespace" do
-    expect(layout.route_path).to eq("/admin/orders")
+  it "routes the collection under its version and namespace" do
+    expect(layout.route_path).to eq("/v1/admin/orders")
   end
 
-  it "has a route without a namespace" do
-    expect(described_class.new(class_path: [], file_name: "order", plural_file_name: "orders").route_path)
-      .to eq("/orders")
+  it "routes a resource without a namespace under its version" do
+    expect(plain.route_path).to eq("/v2/orders")
+  end
+
+  it "lists the namespace blocks of the routes, the version first" do
+    expect(layout.namespaces).to eq(%w[v1 admin])
   end
 end

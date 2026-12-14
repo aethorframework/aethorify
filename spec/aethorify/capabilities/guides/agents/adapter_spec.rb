@@ -12,9 +12,19 @@ RSpec.describe Aethorify::Capabilities::Guides::Agents::Adapter do
   end
 
   describe "#apply" do
+    let(:documents) do
+      %w[docs/architecture.md docs/workflows/README.md docs/workflows/finishing-a-task.md doc/context.md]
+    end
+
     it "documents the operations in the standards" do
       adapter.apply
-      expect(File.read(File.join(root, "doc/standards.md"))).to include("dry-operation").and(include("render_result"))
+      expect(File.read(File.join(root, "docs/agents/standards.md")))
+        .to include("dry-operation").and(include("render_result"))
+    end
+
+    it "writes the architecture, the workflows and no context file" do
+      adapter.apply
+      expect(documents.map { |path| File.exist?(File.join(root, path)) }).to eq([true, true, true, false])
     end
 
     it "writes a README named after the app when there is none" do
@@ -32,6 +42,22 @@ RSpec.describe Aethorify::Capabilities::Guides::Agents::Adapter do
       File.write(readme, "# Billing\n\nOwns invoices.\n")
       adapter.apply
       expect(File.read(readme)).to eq("# Billing\n\nOwns invoices.\n")
+    end
+  end
+
+  describe "#warnings" do
+    let(:old) { File.join(root, "doc/context.md") }
+
+    it "says nothing when the app has no doc/ file of an earlier aethorify" do
+      expect(adapter.warnings(adapter.apply)).to eq([])
+    end
+
+    it "names each doc/ file an earlier aethorify wrote that the app changed" do
+      FileUtils.mkdir_p(File.dirname(old))
+      File.write(old, "# Sprint\n\nMy goals\n")
+      expect(adapter.warnings(adapter.apply)).to eq(
+        ["doc/context.md is no longer used: plans/ and docs/workflows/finishing-a-task.md replace it, then delete it"]
+      )
     end
   end
 end

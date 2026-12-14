@@ -36,23 +36,25 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
   describe "#apply, the docs page" do
     let(:expected_configuration) do
       {
-        "telemetry" => false,
-        "showDeveloperTools" => "never",
-        "hideClientButton" => true,
-        "agent" => { "disabled" => true },
+        telemetry: false,
+        showDeveloperTools: "never",
+        hideClientButton: true,
+        agent: { disabled: true },
       }
     end
 
+    # Scalar's settings, from the ApiReference class the adapter wrote, loaded apart from this suite's constants.
     def configuration
       adapter.apply
-      page = File.read(File.join(root, "app/views/docs/index.html.erb"))
-      JSON.parse(page[/data-configuration='([^']*)'/, 1])
+      sandbox = Module.new
+      sandbox.module_eval(File.read(File.join(root, "app/lib/api_reference.rb")))
+      sandbox.const_get(:ApiReference)::OPTIONS
     end
 
     # Scalar only proxies requests in its standalone client (layout `web`); an empty proxyUrl keeps
     # Try it and auth requests going straight from the browser, whatever a later Scalar defaults to.
     it "sends requests through no proxy" do
-      expect(configuration).to include("proxyUrl" => "")
+      expect(configuration).to include(proxyUrl: "")
     end
 
     it "turns off telemetry, the developer tools, the client button and the AI agent" do
@@ -81,7 +83,7 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
 
     it "replaces the RapiDoc page with the Scalar one" do
       adapter.apply
-      expect(File.read(view)).to include("/scalar/standalone.js", '"telemetry":false')
+      expect(File.read(view)).to include("/scalar/standalone.js", "ApiReference.new.configuration")
     end
 
     it "keeps a page the app changed" do
