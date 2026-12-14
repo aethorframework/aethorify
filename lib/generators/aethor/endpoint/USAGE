@@ -22,6 +22,7 @@ Options:
     -o, --operations     Write one operation (and its spec) per action in app/operations/<plural>/ and make the
                          controller call them with render_result (needs app/operations/application_operation.rb)
     --api-version        The API version of the endpoints, the first segment of their paths: v1 (default), v2...
-                         The request spec of a version other than v1 names its OpenAPI document (v2/swagger.yaml),
-                         which spec/swagger_helper.rb must list in config.openapi_specs
+                         The spec/swagger_helper.rb aethorify writes gives spec/requests/v2/ its document,
+                         v2/swagger.yaml. An older one needs that entry in config.openapi_specs, and the spec
+                         then names it (openapi_spec: "v2/swagger.yaml")
     --replace-controller Write the controller from scratch instead of adding the actions to it

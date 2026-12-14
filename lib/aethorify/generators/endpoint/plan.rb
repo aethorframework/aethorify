@@ -96,13 +96,20 @@ module Aethorify
           [[:inline, openapi_notice], [:warn, api_document_notice]].select(&:last)
         end
 
-        # @return [String, nil] why the request spec cannot document a version other than the first
+        # @return [String, nil] why the request spec cannot document a version other than the first: nil when
+        #   swagger_helper.rb derives a document per version from spec/requests/v*/ (App#versioned_documents?)
         def api_document_notice
           version = layout.api_version
           document = ApiVersion.document(version)
-          return if actions.empty? || document == ApiVersion::DEFAULT_DOCUMENT || app.documents?(document)
+          return if actions.empty? || !document_metadata || app.documents?(document)
 
           "#{App::SWAGGER_HELPER} has no #{document}: add it to config.openapi_specs, or #{version} requests fail"
+        end
+
+        # @return [String, nil] the rswag metadata that sends the request spec to the document of its version, as
+        #   Ruby source; nil for the first version, and when swagger_helper.rb sends each spec by its folder
+        def document_metadata
+          ApiVersion.metadata(layout.api_version) unless app.versioned_documents?
         end
 
         # @return [Array<Array(String, String)>] the model and the controller, when they lack their comment,
@@ -135,7 +142,7 @@ module Aethorify
               (names.schema_prefix if app.components?)
             ),
             operations: RequestSpecOperations.new(names.request_names, factory, fields.valid_attributes(factory)),
-            document: ApiVersion.metadata(layout.api_version),
+            document: document_metadata,
           )
         end
 

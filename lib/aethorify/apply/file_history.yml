@@ -7591,6 +7591,58 @@ spec/swagger_helper.rb:
       }
       config.openapi_format = :yaml
     end
+  - |
+    # frozen_string_literal: true
+
+    require "rails_helper"
+    require_relative "support/openapi_components"
+
+    # The named schemas of each resource, in spec/openapi/.
+    OpenapiComponents.load(Rails.root.join("spec/openapi"))
+
+    RSpec.configure do |config|
+      config.openapi_root = Rails.root.join("swagger").to_s
+      config.openapi_specs = {
+        "v1/swagger.yaml" => {
+          openapi: "3.0.3",
+          info: {
+            title: "<%= app_alias %> API V1",
+            # Shown under the title on the docs page: say what the API offers and who it is for.
+            description: "The <%= app_alias %> API of the <%= workspace_name %> workspace.",
+            version: "v1",
+          },
+          # Relative, so the document works on any host: the service's own address, or the one an
+          # Aethor workspace sets when it gathers every service's document.
+          servers: [{ url: "/" }],
+          paths: {},
+          components: {
+            schemas: {
+              JsonApiErrors: {
+                type: :object,
+                properties: {
+                  errors: {
+                    type: :array,
+                    items: {
+                      type: :object,
+                      properties: {
+                        status: { type: :string },
+                        title: { type: :string },
+                        detail: { type: :string },
+                        source: { type: :object, properties: { pointer: { type: :string } } },
+                      },
+                      required: %w[status title],
+                    },
+                  },
+                },
+                required: %w[errors],
+              },
+              **OpenapiComponents.schemas,
+            },
+          },
+        },
+      }
+      config.openapi_format = :yaml
+    end
 swagger/v1/swagger.yaml:
   status: current
   capability: api_docs
@@ -7607,6 +7659,42 @@ swagger/v1/swagger.yaml:
     openapi: 3.0.3
     info:
       title: <%= app_alias %> API V1
+      version: v1
+    servers:
+    - url: "/"
+    paths: {}
+    components:
+      schemas:
+        JsonApiErrors:
+          type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  title:
+                    type: string
+                  detail:
+                    type: string
+                  source:
+                    type: object
+                    properties:
+                      pointer:
+                        type: string
+                required:
+                - status
+                - title
+          required:
+          - errors
+  - |
+    ---
+    openapi: 3.0.3
+    info:
+      title: <%= app_alias %> API V1
+      description: The <%= app_alias %> API of the <%= workspace_name %> workspace.
       version: v1
     servers:
     - url: "/"

@@ -15,17 +15,19 @@ What changes between versions and what does not:
 
 ## Steps
 
-1. **Declare the document.** In `spec/swagger_helper.rb`, copy the `"v1/swagger.yaml"` entry of
-   `config.openapi_specs` as `"v2/swagger.yaml"`, with `title: "<%= app_alias %> API V2"` and
-   `version: "v2"`. Without it, the request specs of `v2` fail: the generator warns about it.
-2. **Generate what `v2` exposes.** Only the endpoints that exist in `v2`; it does not copy `v1`:
+1. **Generate what `v2` exposes.** Only the endpoints that exist in `v2`; it does not copy `v1`:
    ```bash
    aethorify g endpoint get orders --api-version v2
    aethorify g endpoint get orders/:id --api-version v2
    ```
    Each writes `V2::OrdersController`, its route inside `namespace :v2` and a request spec in
-   `spec/requests/v2/` whose `RSpec.describe` names `openapi_spec: "v2/swagger.yaml"`.
-   The blueprint and the contracts are not rewritten: they exist, and `v2` reuses them.
+   `spec/requests/v2/`. The blueprint and the contracts are not rewritten: they exist, and `v2` reuses them.
+2. **Nothing to declare.** `spec/swagger_helper.rb` finds the versions in the folders of `spec/requests/`
+   (`API_VERSIONS`) and gives each one its document, `swagger/v2/swagger.yaml`, titled
+   `<%= app_alias.capitalize %> API V2` with `version: v2`; a spec goes into the document of its folder. If your `swagger_helper.rb` has no
+   `API_VERSIONS` (an app set up before it, which changed the file), add a `"v2/swagger.yaml"` entry to
+   `config.openapi_specs` by hand: the generator then writes `openapi_spec: "v2/swagger.yaml"` in the spec
+   and warns while the entry is missing.
 3. **Change what differs.**
    - The same behaviour with another shape: a new blueprint (`OrderV2Blueprint < ApplicationBlueprint`)
      or contract, and `V2::OrdersController` uses it. Leave `OrderBlueprint` as it is: `v1` still renders it.

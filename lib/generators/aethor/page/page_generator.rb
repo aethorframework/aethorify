@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../../aethorify/generators/endpoint/api_version"
+require_relative "../../../aethorify/generators/endpoint/app"
 
 module Aethor
   module Generators
@@ -27,10 +28,15 @@ module Aethor
         File.join("", *class_path, file_name, action)
       end
 
-      # The rswag metadata that sends the spec to the OpenAPI document of its version, when it is not the first.
+      # The rswag metadata that sends the spec to the OpenAPI document of its version, when it is not the first
+      # and swagger_helper.rb does not send each spec by its folder.
       def document_metadata
         version = class_path.first.to_s
-        ApiVersion.metadata(version) if version.match?(ApiVersion::FORMAT)
+        return unless version.match?(ApiVersion::FORMAT)
+
+        unless Aethorify::Generators::Endpoint::App.new(destination_root).versioned_documents?
+          ApiVersion.metadata(version)
+        end
       end
     end
   end

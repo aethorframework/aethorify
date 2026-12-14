@@ -188,6 +188,22 @@ RSpec.describe Aethorify::Generators::Endpoint::Plan do
           .to include(%(RSpec.describe "/v2/orders", openapi_spec: "v2/swagger.yaml"))
       end
     end
+
+    context "with another version, when swagger_helper.rb derives the documents from spec/requests/v*/" do
+      let(:api_version) { "v2" }
+
+      before do
+        write(Aethorify::Generators::Endpoint::App::SWAGGER_HELPER, "API_VERSIONS = %w[v1].freeze\n")
+      end
+
+      it "asks for nothing, since the folder of the spec adds the version" do
+        expect(plan.api_document_notice).to be_nil
+      end
+
+      it "leaves the document out of the request spec, which its folder decides" do
+        expect(plan.request_spec_change.updated).to include(%(RSpec.describe "/v2/orders" do))
+      end
+    end
   end
 
   describe "#route_changes" do

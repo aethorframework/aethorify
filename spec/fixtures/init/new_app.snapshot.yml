@@ -64,7 +64,7 @@ files:
     sha256: 8b2f96eccac6ea5ada511cc52f23e4d4af9e0f86df369c45e328810a015666a7
     executable: false
   docs/agents/standards.md:
-    sha256: 50788df13e059e9700738b2a76a656f943404243588e2d8a8df782a1507cda89
+    sha256: b2ba20f90ac0783e5d6ce2a05a50ff3c266f8824b79e398d8b615203c16a2cf6
     executable: false
   docs/architecture.md:
     sha256: 2543a65e9b70aadaecaf27793d7bce3b9bb7b069fa57234becff5b69ea1fe659
@@ -76,7 +76,7 @@ files:
     sha256: 8ab13994a8deb589a3a620ecf6810f35054af5d3a2679cd24aef9c3dc27eb7b2
     executable: false
   docs/workflows/adding-an-api-version.md:
-    sha256: f21cf2f97d3bc8dddfb4ad467c791703374624664db50dc16a7a4ef7ef3430a5
+    sha256: 794b6344b79ace87334e71beaf5a023bb48795cb1eda1e3053204ef426a38ce4
     executable: false
   docs/workflows/adding-an-endpoint.md:
     sha256: 2dec456980bb440eb1b2897d1cffd41faff729d4bca6d729a85591d8f775ed72
@@ -148,10 +148,10 @@ files:
     sha256: 5c74ddcd49530b8f5352a6cc73ac156f853ca0f751720339b0a79aca063c4cc0
     executable: false
   spec/swagger_helper.rb:
-    sha256: 9779e56f09c7db4e95aa659a2b4d1b5acb104cff8e4c2e583deab035eb61b90f
+    sha256: fc30ef52f19a02796a20b71d643e75092b4619df48f5549ddeacf53398309b29
     executable: false
   swagger/v1/swagger.yaml:
-    sha256: 85fcb32b6769c2d85edf04af21207446efb5fc938f94c2cd159a443dbd420fb9
+    sha256: a68fdc82c331983e73c7b7d2c73789825dda57cef06b1c30b7c37dab5a91c97e
     executable: false
 report:
 - run    Standardizing container/docker

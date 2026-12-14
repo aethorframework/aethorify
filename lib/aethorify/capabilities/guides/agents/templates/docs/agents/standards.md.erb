@@ -223,9 +223,10 @@ compatible change (a new optional field, a new endpoint) does not get a new vers
 - A new version starts as a copy of what changes. A controller of `v2` calls the same operations as
   `v1`, or new ones (`Orders::CreateV2`) when the behaviour differs. Do not change the contract of a
   published version: its clients cannot upgrade at the same time.
-- `v2` needs its own OpenAPI document (`swagger/v2/swagger.yaml`), declared in
-  `config.openapi_specs` of `spec/swagger_helper.rb`. Its request specs say
-  `openapi_spec: "v2/swagger.yaml"`, which the generator writes.
+- `v2` has its own OpenAPI document (`swagger/v2/swagger.yaml`). `spec/swagger_helper.rb` derives one per
+  folder of `spec/requests/` (`API_VERSIONS`) and sends each request spec to the document of its folder, so
+  a version exists once it has a request spec. Each title ends with its version (`<%= app_alias.capitalize %> API V2`);
+  the reference page names the service without it, since its selector shows the version.
 - Retiring a version is an operator decision: record it, and its date, in §9.
 - The steps are in `docs/workflows/adding-an-api-version.md`.
 
