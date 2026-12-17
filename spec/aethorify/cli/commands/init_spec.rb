@@ -82,6 +82,86 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       end
     end
 
+    context "with dry-run and the JSON format" do
+      let(:document) { JSON.parse(io.string) }
+
+      before do
+        run_init(CommandOptionsHelper.command_options(mode: :dry_run, output: :json))
+      end
+
+      it "prints one document" do
+        expect(io.string.lines.size).to eq(1)
+      end
+
+      it "lists every capability of a minimal app as missing" do
+        expect(document["adapters"].map { |adapter| adapter["status"] }.uniq).to eq(["missing"])
+      end
+
+      it "names what the first capability would write" do
+        expect(document["adapters"].first["changes"]).to include("path" => "Dockerfile.dev", "action" => "update")
+      end
+
+      it "writes nothing" do
+        expect(File).not_to exist(app_file("Dockerfile.dev"))
+      end
+    end
+
+    context "with dry-run and the JSON format on an app init already set up" do
+      let(:document) { JSON.parse(io.string) }
+
+      before do
+        run_init
+        io.truncate(0)
+        io.rewind
+        run_init(CommandOptionsHelper.command_options(mode: :dry_run, output: :json))
+      end
+
+      it "finds every capability present" do
+        expect(document["adapters"].map { |adapter| adapter["status"] }.uniq).to eq(["present"])
+      end
+    end
+
+    context "when the app has an aethor.yml without spec.api and no OpenAPI document yet" do
+      before do
+        File.write(
+          app_file("aethor.yml"),
+          "apiVersion: aethorframework.org/v1\nkind: Service\nmetadata:\n  name: demo\nspec:\n  runtime: rails\n"
+        )
+        run_init
+      end
+
+      it "writes the document in that run" do
+        expect(File).to exist(app_file("swagger/v1/swagger.yaml"))
+      end
+
+      it "points spec.api at it in the same run" do
+        expect(YAML.safe_load_file(app_file("aethor.yml")).dig("spec", "api", "openapi"))
+          .to eq("/api-docs/v1/swagger.yaml")
+      end
+    end
+
+    context "when the app already has an aethor.yml the schema rejects" do
+      let(:second_run) { StringIO.new }
+
+      before do
+        run_init
+        File.write(app_file("aethor.yml"), File.read(app_file("aethor.yml")).sub("rails", "node"))
+        run_init(CommandOptionsHelper.command_options, out: second_run)
+      end
+
+      it "warns although nothing is left to apply" do
+        expect(second_run.string).to include("warn   aethor.yml /spec/runtime:")
+      end
+
+      it "applies nothing" do
+        expect(second_run.string).not_to include("Standardizing")
+      end
+
+      it "leaves the file as the operator wrote it" do
+        expect(File.read(app_file("aethor.yml"))).to include("runtime: node")
+      end
+    end
+
     context "when not verbose" do
       before do
         run_init

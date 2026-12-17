@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+RSpec.describe Aethorify::CLI::JsonReporter do
+  subject(:reporter) { described_class.new(io: io) }
+
+  let(:io) { StringIO.new }
+  let(:document) { JSON.parse(io.string) }
+
+  let(:report) do
+    Aethorify::Apply::Report.new(
+      outcomes: [
+        Aethorify::Apply::PathOutcome.changed("Dockerfile.dev"),
+        Aethorify::Apply::PathOutcome.removed("doc/context.md"),
+        Aethorify::Apply::PathOutcome.skipped("bin/setup")
+      ]
+    )
+  end
+
+  describe "#ok" do
+    before do
+      reporter.capability_running("container/docker")
+      reporter.report(report)
+      reporter.capability_skipped("ruby/mise")
+      reporter.warn("Would apply api_docs/rswag_scalar after container (missing_routes)")
+      reporter.ok("Dry-run complete")
+    end
+
+    it "prints one document and nothing else" do
+      expect(io.string.lines.size).to eq(1)
+    end
+
+    it "carries the version of the document" do
+      expect(document["version"]).to eq(1)
+    end
+
+    it "lists an adapter init would apply as missing" do
+      expect(document["adapters"].first).to include("adapter" => "container/docker", "status" => "missing")
+    end
+
+    it "lists what a missing adapter would change, the skipped files left out" do
+      expect(document["adapters"].first["changes"]).to eq(
+        [{ "path" => "Dockerfile.dev", "action" => "update" }, { "path" => "doc/context.md", "action" => "remove" }],
+      )
+    end
+
+    it "lists an adapter init leaves alone as present" do
+      expect(document["adapters"].last).to eq("adapter" => "ruby/mise", "status" => "present", "changes" => [])
+    end
+
+    it "keeps the warnings" do
+      expect(document["warnings"]).to eq(["Would apply api_docs/rswag_scalar after container (missing_routes)"])
+    end
+  end
+
+  describe "other status lines" do
+    it "prints none" do
+      reporter.run("anything")
+      reporter.error("failed")
+      expect(io.string).to be_empty
+    end
+  end
+end

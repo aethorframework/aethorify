@@ -30,6 +30,9 @@ files:
   README.md:
     sha256: daae52efa48c1b3e3873f8358777cb652dcb140002eac326335013a790424454
     executable: false
+  aethor.yml:
+    sha256: '0926c125bc3e7f840de2c6d0dd1c8652c64f3a8c5a8fd3d0f456cb1252394719'
+    executable: false
   app/blueprints/application_blueprint.rb:
     sha256: 7c509f6406f97cf174e14304daa82e1e7079ced0d12e7dfd52b1789dd53c9cc4
     executable: false
@@ -221,6 +224,9 @@ report:
 - ok     Updated .rubocop.yml
 - skip   Unchanged config/environments/test.rb
 - ok     Updated config/routes.rb
+- run    Standardizing service/aethor_yml
+- ok     Updated aethor.yml
+- ok     Updated aethor.yml
 - run    Standardizing automation/lefthook_github_actions
 - ok     Updated lefthook.yml
 - ok     Updated .github/workflows/verify.yml

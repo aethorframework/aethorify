@@ -1,11 +1,21 @@
 # frozen_string_literal: true
 
 require_relative "command_options"
+require_relative "json_reporter"
 
 module Aethorify
   module CLI
     # Console status lines for standardize outcomes.
     class Reporter
+      class << self
+        # @param io [IO]
+        # @param options [CLI::CommandOptions]
+        # @return [Reporter, JsonReporter] the one that prints what +options+ asks for
+        def for(io:, options:)
+          options.json? ? JsonReporter.new(io: io) : new(io: io, options: options)
+        end
+      end
+
       def initialize(io: $stdout, options: CLI::CommandOptions.defaults)
         @io = io
         @options = options

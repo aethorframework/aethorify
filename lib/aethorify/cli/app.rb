@@ -84,11 +84,17 @@ module Aethorify
         end
 
         def command_options(scope: :gaps)
+          check_json_option
           CLI::CommandOptions.new(
             mode: options[:dry_run] ? :dry_run : :apply,
             verbosity: options[:verbose] ? :verbose : :quiet,
-            scope: scope
+            scope: scope,
+            output: options[:json] ? :json : :text
           )
+        end
+
+        def check_json_option
+          raise ArgumentError, "--json needs --dry-run" if options[:json] && !options[:dry_run]
         end
       end
 
@@ -130,6 +136,9 @@ module Aethorify
       method_option :alias, type: :string, aliases: "-a", banner: "NAME",
         desc: "App alias for templates (default: app directory name)"
       method_option :force, type: :boolean, desc: "Re-apply every convention, even if already present"
+      method_option :json,
+        type: :boolean,
+        desc: "With --dry-run, print what init would change as one JSON document"
       def init
         init_options = command_options(scope: options[:force] ? :force : :gaps)
         CLI::Commands::Init.new(

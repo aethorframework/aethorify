@@ -23,7 +23,7 @@ checks, API docs, CI...). Each capability is provided by one **adapter**: the to
 (Scalar, GitHub Actions, RSpec...). An app uses the default adapter of each capability, or the one it
 names in `.aethorify.yml`.
 
-There are eight: `container`, `ruby`, `quality`, `guides`, `operations`, `api`, `api_docs` and
+There are nine: `container`, `ruby`, `quality`, `guides`, `operations`, `api`, `api_docs`, `service` and
 `automation`. [`lib/aethorify/capabilities/README.md`](../lib/aethorify/capabilities/README.md) lists each
 with its default adapter and what it adds, and each capability has its own README.
 

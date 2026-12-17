@@ -333,6 +333,12 @@ module Aethorify
         @notes
       end
 
+      # @return [Array<String>] what `init` tells the operator on every run, also when the adapter is present
+      #   and left alone, so a problem that does not make it missing (a file the schema rejects) is not silent
+      def standing_warnings
+        []
+      end
+
       # @return [Hash{String => #apply}] app files the adapter edits when the app has them, each with
       #   the patch that takes and returns its body (and, to be undone when another adapter replaces it,
       #   `revert(body)`)
