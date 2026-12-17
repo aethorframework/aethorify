@@ -180,6 +180,24 @@ module Aethorify
       end
 
       # @param app [AppFiles]
+      # @return [Array<Apply::FileHistory::Entry>] the copies `init` removes before it writes
+      #   (Capabilities.leftovers). While it leaves a group alone, none of the other adapters of its capability:
+      #   the files it keeps may be theirs, and still load theirs.
+      def leftovers(app)
+        holds(app).empty? ? Capabilities.leftovers(self) : Capabilities.retired_copies(self)
+      end
+
+      # @param context [Apply::Context] the app
+      # @param file_context [Apply::Context] the app, with the vars the templates render with
+      # @return [Array<Apply::PathOutcome>] the copies it removes (#leftovers), then the files it writes
+      #   (#updatable)
+      def file_outcomes(context, file_context)
+        app = AppFiles.new(file_context)
+        Apply::LegacyCopies.remove(context, leftovers(app)) +
+          Apply::Applicator.apply(file_context, updatable(app).map(&:entry)).outcomes
+      end
+
+      # @param app [AppFiles]
       # @return [Array<ManifestFile>] the files `init` may write: all but those of the groups it leaves alone
       def updatable(app)
         held = holds(app).flat_map(&:paths)
@@ -333,7 +351,7 @@ module Aethorify
         files = AppFiles.new(file_context)
         manifest.updatable(files).all? { |file| files.current?(file) } &&
           patches.all? { |relative, patch| files.patched?(relative, patch) } &&
-          !Apply::LegacyCopies.pending?(context.root, Capabilities.leftovers(manifest), vars: context.vars)
+          !Apply::LegacyCopies.pending?(context.root, manifest.leftovers(files), vars: context.vars)
       end
 
       # Applies the adapter. When the app had another adapter of its capability (Switch), it also removes
@@ -343,8 +361,7 @@ module Aethorify
       def apply
         switch = Switch.for(self, context)
         @notes = switch.warnings
-        outcomes = Apply::LegacyCopies.remove(context, Capabilities.leftovers(manifest)) +
-          Apply::Applicator.apply(file_context, manifest.updatable(AppFiles.new(file_context)).map(&:entry)).outcomes +
+        outcomes = manifest.file_outcomes(context, file_context) +
           Array(gemfile_outcome(switch.gems)) +
           app.rewrite_all(patches) +
           app.rewrite_all(switch.reverts) +

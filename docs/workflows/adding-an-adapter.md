@@ -32,8 +32,9 @@ shared files. Read [`../architecture.md`](../architecture.md) first for what cap
   `api_docs/rswag_scalar`, and inherits its `together:` groups without the files it omits.
 - `together:`: groups of `skip_existing` files that only work together, such as a controller, the view
   it renders and their specs. `init` updates a group as one: when the app changed some of its files, it
-  leaves the whole group as it is and warns on every run (`Capabilities::FileGroup`). Each path must be
-  one of the adapter's `files`.
+  leaves the whole group as it is and warns on every run (`Capabilities::FileGroup`). While it does, it
+  does not remove the files of the other adapters of its capability, which the files it keeps may load.
+  Each path must be one of the adapter's `files`.
 
 ### `templates/`
 

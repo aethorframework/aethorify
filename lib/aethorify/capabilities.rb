@@ -62,9 +62,22 @@ module Aethorify
     #   files an earlier aethorify wrote that moved into the gem, and the files of the other adapters of
     #   its capability that it does not write itself, so switching adapters leaves no stale file behind
     def leftovers(manifest)
+      retired_copies(manifest) + sibling_copies(manifest)
+    end
+
+    # @param manifest [Manifest]
+    # @return [Array<Apply::FileHistory::Entry>] the files an earlier aethorify wrote that moved into the gem
+    def retired_copies(manifest)
       own = manifest.files.map(&:path)
-      retired = Apply::FileHistory.retired(manifest.capability).reject { |entry| own.include?(entry.path) }
-      retired + siblings(manifest).flat_map { |sibling| sibling::MANIFEST.leftover_entries(own) }
+      Apply::FileHistory.retired(manifest.capability).reject { |entry| own.include?(entry.path) }
+    end
+
+    # @param manifest [Manifest]
+    # @return [Array<Apply::FileHistory::Entry>] the files of the other adapters of its capability that it
+    #   does not write itself
+    def sibling_copies(manifest)
+      own = manifest.files.map(&:path)
+      siblings(manifest).flat_map { |sibling| sibling::MANIFEST.leftover_entries(own) }
     end
 
     # @param manifest [Manifest]

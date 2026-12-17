@@ -92,6 +92,18 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
       expect(File.read(view)).to eq("<!-- mine -->\n")
     end
 
+    it "keeps the RapiDoc copy while it keeps the docs files, since the page still loads it" do
+      File.write(view, "<!-- mine -->\n")
+      adapter.apply
+      expect(File).to exist(rapidoc)
+    end
+
+    it "is present once it applied and keeps the docs files" do
+      File.write(view, "<!-- mine -->\n")
+      adapter.apply
+      expect(adapter).to be_present
+    end
+
     it "writes Scalar next to the app's public files" do
       adapter.apply
       expect(File).to exist(File.join(root, "public/scalar/standalone.js"))
