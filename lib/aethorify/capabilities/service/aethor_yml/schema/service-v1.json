@@ -19,6 +19,12 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9]{1,31}$"
         },
+        "displayName": {
+          "description": "How people name the service, for portals and the API reference page. The workspace may override it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
         "description": { "type": "string", "maxLength": 280 }
       }
     },

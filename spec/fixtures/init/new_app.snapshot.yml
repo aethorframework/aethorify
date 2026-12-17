@@ -130,7 +130,7 @@ files:
     sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
     executable: true
   spec/controllers/docs_controller_spec.rb:
-    sha256: 869770b647055fe519cede452e51cf425c995b80e7c005e55896cc24572f009d
+    sha256: 9b900444ff4d2ce3a7b7568b8b6e7d25adfb927d8d1666dd27ea36e9ef6b70a9
     executable: false
   spec/factory_bot_spec.rb:
     sha256: dfa50bf4c47bef9005c149a5b013ad1c9a2d164aa48d170f713a88fd07ffea38

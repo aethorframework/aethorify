@@ -56,6 +56,14 @@ files:
 - path: swagger/v1/swagger.yaml
   source: swagger/v1/swagger.yaml.erb
   force: skip_existing
+# Files that only work together: init updates them together, and leaves them all as they are when the
+# app changed some of them (see Capabilities::FileGroup).
+together:
+- - app/controllers/docs_controller.rb
+  - app/views/docs/index.html.erb
+  - spec/controllers/docs_controller_spec.rb
+  - app/lib/api_reference.rb
+  - spec/lib/api_reference_spec.rb
 gems:
   default:
   - name: rswag-api

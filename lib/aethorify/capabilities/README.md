@@ -24,5 +24,6 @@ Each adapter is a directory, `<capability>/<adapter>/`, with its `adapter.yml` (
 
 A file "written once" (`skip_existing`) is the app's after `init` writes it; `init` replaces it only
 while it is a version an earlier aethorify wrote and the app never changed. A file that is "the gem's"
-(`convention`) is kept as its template is now. When a template or an `adapter.yml` changes, run
+(`convention`) is kept as its template is now. Files that only work together (`together:`) are updated as
+one: when the app changed some of them, `init` leaves them all and says so. When a template or an `adapter.yml` changes, run
 `bundle exec rake file_history` so `init` still recognises the versions earlier releases wrote.

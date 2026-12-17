@@ -25,6 +25,15 @@ RSpec.describe Aethorify::Capabilities::Service::AethorYml::Validation do
         .to be_empty
     end
 
+    it "accepts the display name of service v1.2" do
+      expect(described_class.errors(valid.sub("name: orders", "name: orders\n  displayName: Orders"))).to be_empty
+    end
+
+    it "rejects an empty display name" do
+      expect(described_class.errors(valid.sub("name: orders", "name: orders\n  displayName: \"\"")))
+        .to contain_exactly(a_string_starting_with("/metadata/displayName:"))
+    end
+
     it "rejects a key the schema does not know" do
       expect(described_class.errors("#{valid}  surprise: 1\n"))
         .to contain_exactly(a_string_starting_with("/spec/surprise:"))

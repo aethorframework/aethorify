@@ -77,6 +77,13 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter do
       adapter.apply
       expect(File.read(view)).to eq("<!-- mine -->\n")
     end
+
+    it "keeps the Scalar files while it keeps the docs files, since the page still loads them" do
+      File.write(view, "<!-- mine -->\n")
+      adapter.apply
+      expect(%w[public/scalar/standalone.js public/aethor/brand.css].map { |path| File.join(root, path) })
+        .to all(satisfy { |path| File.exist?(path) })
+    end
   end
 
   describe "#present?" do
