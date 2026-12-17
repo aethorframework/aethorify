@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-17
+
+### Changed
+
+- The schema `init` checks `aethor.yml` against is `service/v1.json` v1.2.0: it accepts `metadata.displayName` (1 to 80 characters), how people name the service, which v1.1.0 rejected.
+
 ## [0.5.0] - 2026-12-16
 
 ### Added
