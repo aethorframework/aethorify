@@ -91,7 +91,7 @@ Each file an adapter writes has a policy in its `adapter.yml`:
 | Policy | Meaning |
 |---|---|
 | `convention` | The gem owns it. `init` rewrites it whenever it differs from the template |
-| `skip_existing` | Written once, then the app's. `init` replaces it only while it is a version an earlier aethorify wrote and the app never changed |
+| `skip_existing` | Written once, then the app's. `init` replaces it only while it is a version an earlier aethorify wrote and the app never changed. Files an adapter lists under `together:` are replaced as a group, and none of them when the app changed some (`Capabilities::FileGroup`) |
 
 To recognise "a version an earlier aethorify wrote", `apply/file_history.yml` records every version of
 every such file, generated from the git history by `rake file_history`. It is never edited by hand.

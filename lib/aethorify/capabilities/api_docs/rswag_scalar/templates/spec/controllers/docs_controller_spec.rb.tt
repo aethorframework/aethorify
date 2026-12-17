@@ -48,7 +48,9 @@ RSpec.describe DocsController, type: :request do
     end
 
     it "leaves the version out of the title, since the selector shows it" do
-      allow(YAML).to receive(:safe_load_file).and_return({ "info" => { "title" => "orders API V2", "version" => "v2" } })
+      allow(YAML)
+        .to receive(:safe_load_file)
+        .and_return({ "info" => { "title" => "orders API V2", "version" => "v2" } })
       get(root_path)
       expect(response.body).to include("<title>orders API</title>", 'data-app-name="orders API"')
     end
@@ -116,7 +118,8 @@ RSpec.describe DocsController, type: :request do
 
       it "gives Scalar a source per version, so its selector lists them" do
         get(root_path)
-        expect(response.body).to include("&quot;sources&quot;", "/api-docs/v2/swagger.yaml", "/api-docs/v1/swagger.yaml")
+        expect(response.body)
+          .to include("&quot;sources&quot;", "/api-docs/v2/swagger.yaml", "/api-docs/v1/swagger.yaml")
       end
     end
 

@@ -32,15 +32,9 @@ module Aethorify
           # @return [Array<String>] what the schema rejects in the file, as it is on disk. `init` says it on
           #   every run, also when `spec.api` is up to date and the adapter is left alone
           def standing_warnings
-            return [] unless app.file?(FILE)
+            return super unless app.file?(FILE)
 
-            Validation.errors(app.read(FILE)).map { |error| "#{FILE} #{error}" }
-          end
-
-          # @param report [Apply::Report]
-          # @return [Array<String>]
-          def warnings(report)
-            super + standing_warnings
+            super + Validation.errors(app.read(FILE)).map { |error| "#{FILE} #{error}" }
           end
 
           private

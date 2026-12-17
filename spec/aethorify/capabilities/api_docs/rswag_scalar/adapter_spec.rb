@@ -98,6 +98,40 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
     end
   end
 
+  describe "#apply, the docs files, which only work together" do
+    let(:controller) { File.join(root, "app/controllers/docs_controller.rb") }
+    let(:view) { File.join(root, "app/views/docs/index.html.erb") }
+    let(:earlier_view) { Aethorify::Apply::FileHistory.versions("app/views/docs/index.html.erb").first }
+
+    before do
+      adapter.apply
+      File.write(view, earlier_view)
+    end
+
+    it "updates a page the app never changed" do
+      adapter.apply
+      expect(File.read(view)).to include("@api_title")
+    end
+
+    it "keeps that page when the app changed the controller" do
+      File.write(controller, "class DocsController < ActionController::Base; end\n")
+      adapter.apply
+      expect(File.read(view)).to eq(earlier_view)
+    end
+
+    it "says which file keeps them and how to take the current templates" do
+      File.write(controller, "class DocsController < ActionController::Base; end\n")
+      expect(adapter.warnings(adapter.apply)).to contain_exactly(
+        a_string_including("the app changed app/controllers/docs_controller.rb", "run aethorify init again"),
+      )
+    end
+
+    it "says it also when init leaves the adapter alone" do
+      File.write(controller, "class DocsController < ActionController::Base; end\n")
+      expect(adapter).to be_present.and(have_attributes(standing_warnings: [a_string_including("docs_controller")]))
+    end
+  end
+
   describe "#warnings" do
     it "warns when the app has its own root" do
       File.write(routes, %(Rails.application.routes.draw do\n  root "home#index"\nend\n))

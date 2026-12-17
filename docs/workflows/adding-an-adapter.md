@@ -29,7 +29,11 @@ shared files. Read [`../architecture.md`](../architecture.md) first for what cap
   only the differences. A file with the same app path replaces the other adapter's, `omit:` lists the app
   paths it does not write, and its gems replace the other adapter's group by group. Its `adapter.rb`
   inherits the other adapter's class, patches included. `api_docs/rswag_rapidoc` extends
-  `api_docs/rswag_scalar`.
+  `api_docs/rswag_scalar`, and inherits its `together:` groups without the files it omits.
+- `together:`: groups of `skip_existing` files that only work together, such as a controller, the view
+  it renders and their specs. `init` updates a group as one: when the app changed some of its files, it
+  leaves the whole group as it is and warns on every run (`Capabilities::FileGroup`). Each path must be
+  one of the adapter's `files`.
 
 ### `templates/`
 

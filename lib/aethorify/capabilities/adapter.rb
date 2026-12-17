@@ -13,6 +13,7 @@ require_relative "../apply/template_body"
 require_relative "../gemfile/additions"
 require_relative "../gemfile/catalog"
 require_relative "../gemfile/removal"
+require_relative "file_group"
 require_relative "switch"
 
 module Aethorify
@@ -83,6 +84,13 @@ module Aethorify
         body == Apply::TemplateBody.read(template, vars:) || Apply::FileHistory.earlier?(path, body, vars:)
       end
 
+      # @param app [AppFiles]
+      # @return [Boolean] whether the app has the file and changed it: it is neither this template nor a
+      #   version an earlier aethorify wrote
+      def changed_by?(app)
+        app.file?(path) && !written?(app.read(path), app.context.vars)
+      end
+
       # @return [Apply::FileEntry]
       def entry
         Apply::FileEntry.new(
@@ -98,8 +106,9 @@ module Aethorify
     # its files (templates in templates/) and its gems by group. An adapter that `extends:` another of
     # the same capability starts from its files and gems and lists only what differs: a file of the
     # same app path replaces the parent's, `omit:` drops a file of the parent's, and its gems replace the
-    # parent's group by group.
-    Manifest = Data.define(:capability, :name, :default, :dir, :files, :gems) do
+    # parent's group by group. Its `together:` groups (FileGroup) add to the parent's, without the files it
+    # omits.
+    Manifest = Data.define(:capability, :name, :default, :dir, :files, :gems, :groups) do
       class << self
         # @param dir [String] the adapter's directory, with adapter.yml and templates/
         # @return [Manifest]
@@ -121,6 +130,7 @@ module Aethorify
             dir: dir,
             files: Array(document[:files]).map { |file| ManifestFile.from(file, templates) },
             gems: document.fetch(:gems, {}),
+            groups: Array(document[:together]).map { |paths| FileGroup.new(paths:) },
           )
         end
       end
@@ -130,7 +140,11 @@ module Aethorify
       # @return [Manifest] this manifest on top of the parent's files and gems
       def extending(parent, omit = [])
         inherited = parent.files.reject { |file| omit.include?(file.path) }
-        with(files: over(inherited), gems: parent.gems.merge(gems))
+        with(
+          files: over(inherited),
+          gems: parent.gems.merge(gems),
+          groups: parent.groups.filter_map { |group| group.without(omit) } + groups,
+        )
       end
 
       # @param inherited [Array<ManifestFile>]
@@ -157,6 +171,19 @@ module Aethorify
       # @return [Array<Apply::FileEntry>] the files to write, each with its template
       def operations
         files.map(&:entry)
+      end
+
+      # @param app [AppFiles]
+      # @return [Array<Hold>] the groups of files `init` leaves alone because the app changed some of them
+      def holds(app)
+        groups.filter_map { |group| group.hold(files, app) }
+      end
+
+      # @param app [AppFiles]
+      # @return [Array<ManifestFile>] the files `init` may write: all but those of the groups it leaves alone
+      def updatable(app)
+        held = holds(app).flat_map(&:paths)
+        files.reject { |file| held.include?(file.path) }
       end
 
       # @param source [String] relative to the adapter's templates/
@@ -304,7 +331,7 @@ module Aethorify
       #   patches with nothing left to change; and no copy an older aethorify wrote left to remove
       def present?
         files = AppFiles.new(file_context)
-        manifest.files.all? { |file| files.current?(file) } &&
+        manifest.updatable(files).all? { |file| files.current?(file) } &&
           patches.all? { |relative, patch| files.patched?(relative, patch) } &&
           !Apply::LegacyCopies.pending?(context.root, Capabilities.leftovers(manifest), vars: context.vars)
       end
@@ -317,7 +344,7 @@ module Aethorify
         switch = Switch.for(self, context)
         @notes = switch.warnings
         outcomes = Apply::LegacyCopies.remove(context, Capabilities.leftovers(manifest)) +
-          Apply::Applicator.apply(file_context, manifest.operations).outcomes +
+          Apply::Applicator.apply(file_context, manifest.updatable(AppFiles.new(file_context)).map(&:entry)).outcomes +
           Array(gemfile_outcome(switch.gems)) +
           app.rewrite_all(patches) +
           app.rewrite_all(switch.reverts) +
@@ -328,15 +355,18 @@ module Aethorify
 
       # @param _report [Apply::Report] what the adapter did
       # @return [Array<String>] what `init` tells the operator after the adapter ran: by default, the edits
-      #   of a replaced adapter that stay (Switch#warnings). An adapter that adds its own calls super.
+      #   of a replaced adapter that stay (Switch#warnings) and the groups of files it left alone
+      #   (#standing_warnings). An adapter that adds its own calls super.
       def warnings(_report)
-        @notes
+        Array(@notes) + standing_warnings
       end
 
       # @return [Array<String>] what `init` tells the operator on every run, also when the adapter is present
-      #   and left alone, so a problem that does not make it missing (a file the schema rejects) is not silent
+      #   and left alone, so a problem that does not make it missing is not silent: by default, each group
+      #   of files that only work together that it leaves alone because the app changed some (FileGroup).
+      #   An adapter that adds its own calls super.
       def standing_warnings
-        []
+        manifest.holds(AppFiles.new(file_context)).map(&:message)
       end
 
       # @return [Hash{String => #apply}] app files the adapter edits when the app has them, each with

@@ -6,6 +6,10 @@
 
 - The schema `init` checks `aethor.yml` against is `service/v1.json` v1.2.0: it accepts `metadata.displayName` (1 to 80 characters), how people name the service, which v1.1.0 rejected.
 
+### Fixed
+
+- `init` no longer leaves the API docs page half updated. The controller, the view, `ApiReference` and their specs only work together, and `init` updated each one the app never changed on its own: an app whose `DocsController` it kept got a view that reads `@api_title`, which that controller does not set, and an empty page title. An adapter now lists such files under `together:` in its `adapter.yml`. When the app changed some of them, `init` leaves them all as they are and says, on every run, which file holds them back and how to take the current templates (delete them and run `init` again).
+
 ## [0.5.0] - 2026-12-16
 
 ### Added

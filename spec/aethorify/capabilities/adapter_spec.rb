@@ -69,4 +69,31 @@ RSpec.describe Aethorify::Capabilities::Adapter do
       expect(adapter.ready_error).to be_nil
     end
   end
+
+  describe "the Ruby templates of every adapter" do
+    # RuboCop's default Layout/LineLength, which the .rubocop.yml `init` writes keeps. A longer line makes
+    # `rubocop -a` rewrap the app's copy, and init then takes the file for one the app changed.
+    let(:max) { 120 }
+
+    let(:templates) do
+      Aethorify::Capabilities::ADAPTERS
+        .flat_map { |klass| klass::MANIFEST.files }
+        .select { |file| file.path.end_with?(".rb", ".rake") }
+        .map(&:template)
+        .uniq
+    end
+
+    let(:long) do
+      templates.flat_map do |path|
+        File
+          .readlines(path)
+          .each_with_index
+          .filter_map { |line, index| "#{path}:#{index + 1}" if line.chomp.size > max }
+      end
+    end
+
+    it "fit the line length the app's RuboCop allows" do
+      expect(long).to be_empty
+    end
+  end
 end
