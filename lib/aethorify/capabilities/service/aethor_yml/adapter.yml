@@ -1,0 +1,10 @@
+# What the aethor_yml adapter of the service capability adds to an app: `aethor.yml`, written once.
+# adapter.rb keeps its `spec.api` block in step with the app's OpenAPI documents and checks the file
+# against the schema in schema/service-v1.json.
+---
+capability: service
+adapter: aethor_yml
+files:
+- path: aethor.yml
+  source: aethor.yml.erb
+  force: skip_existing

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.aethorframework.org/service/v1.json",
+  "title": "Aethor service manifest v1",
+  "description": "Describes one service (an aethorified app) to an Aethor orchestrator. Lives at the root of the service repository as aethor.yml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "aethorframework.org/v1" },
+    "kind": { "const": "Service" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "description": "Service alias: hostname, Compose service, Consul service and database suffix.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]{1,31}$"
+        },
+        "description": { "type": "string", "maxLength": 280 }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runtime"],
+      "properties": {
+        "runtime": {
+          "description": "What the service is built with. The orchestrator applies the conventions of the runtime.",
+          "enum": ["rails"]
+        },
+        "build": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dockerfile": {
+              "description": "Development image, relative to the repository root.",
+              "type": "string",
+              "default": "Dockerfile.dev"
+            },
+            "workdir": {
+              "description": "Where the checkout is mounted in the container.",
+              "type": "string",
+              "pattern": "^/",
+              "default": "/rails"
+            }
+          }
+        },
+        "http": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 3000 },
+            "health": {
+              "description": "Path that answers 200 when the service is up.",
+              "type": "string",
+              "pattern": "^/",
+              "default": "/up"
+            }
+          }
+        },
+        "api": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "openapi": {
+              "description": "Path, served by the service, of its OpenAPI document. With several API versions, the document of the current one, the newest.",
+              "type": "string",
+              "pattern": "^/"
+            },
+            "versions": {
+              "description": "The API versions the service serves, each with its OpenAPI document. A version is the first segment of the paths of its endpoints (/v1/orders). Names must be unique, and `openapi` should be the path of one of them: orchestrators check both.",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "openapi"],
+                "properties": {
+                  "name": {
+                    "description": "A major version: v1, v2...",
+                    "type": "string",
+                    "pattern": "^v[1-9][0-9]*$"
+                  },
+                  "openapi": {
+                    "description": "Path, served by the service, of the OpenAPI document of this version.",
+                    "type": "string",
+                    "pattern": "^/"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "database": {
+          "description": "The database the service owns. The orchestrator provides it and its URL (DATABASE_URL).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "engine": { "enum": ["postgresql", "none"], "default": "postgresql" }
+          }
+        },
+        "requires": {
+          "description": "Ecosystem capabilities the service needs, such as redis or rabbitmq. The orchestrator checks they are enabled.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" }
+        }
+      }
+    }
+  }
+}

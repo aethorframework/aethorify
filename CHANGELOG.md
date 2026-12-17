@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
+### Added
+
+- The `service` capability, with the `aethor_yml` adapter: `init` writes `aethor.yml` at the root of the app, the manifest that tells an Aethor orchestrator what the service is and needs (`apiVersion: aethorframework.org/v1`, `kind: Service`, `metadata.name` = the app alias, `spec.runtime: rails`; the rest has defaults). The file is written once and is then the operator's, except `spec.api`: `init` lists `swagger/v*/swagger.yaml` and writes `spec.api.versions` (one `name` and `openapi` path each, oldest first) and `spec.api.openapi` (the newest), editing only those two keys as text so the rest of the file and its comments stay. A `v2` that appears makes the next `init` update it. `init` also reports what the schema rejects in the file; the schema is the copy of `service/v1.json` (v1.1.0) that the gem ships, and `json_schemer` is a new runtime dependency.
+- `aethorify init --dry-run --json` prints what `init` would change as one JSON document (`version`, `adapters` with `status` `missing` or `present` and their `changes`, `warnings`) and nothing else, so a tool can ask an app what it is missing. `--json` without `--dry-run` is an error.
+
 ## [0.4.0] - 2026-12-14
 
 ### Changed

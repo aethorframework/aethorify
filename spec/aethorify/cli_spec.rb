@@ -40,6 +40,30 @@ RSpec.describe Aethorify::CLI do
       end
     end
 
+    context "with init --json" do
+      let(:init) { instance_double(Aethorify::CLI::Commands::Init, call: nil) }
+
+      before do
+        allow(Aethorify::CLI::Commands::Init).to receive(:new).and_return(init)
+      end
+
+      it "reports the dry run as JSON" do
+        run_cli("init", "--dry-run", "--json")
+        expect(Aethorify::CLI::Commands::Init)
+          .to have_received(:new).with(hash_including(options: an_object_having_attributes(json?: true)))
+      end
+
+      it "refuses to write and report JSON at once" do
+        result = run_cli("init", "--json")
+        expect(result).to have_attributes(status: 1, stderr: a_string_including("--json needs --dry-run"))
+      end
+
+      it "does not run init when it refuses" do
+        run_cli("init", "--json")
+        expect(init).not_to have_received(:call)
+      end
+    end
+
     %w[--help -h].each do |flag|
       context "with #{flag}" do
         let(:help_fragments) do

@@ -10,6 +10,7 @@ require_relative "capabilities/operations/dry_operation/adapter"
 require_relative "capabilities/api/json_api/adapter"
 require_relative "capabilities/api_docs/rswag_scalar/adapter"
 require_relative "capabilities/api_docs/rswag_rapidoc/adapter"
+require_relative "capabilities/service/aethor_yml/adapter"
 require_relative "capabilities/automation/lefthook_github_actions/adapter"
 
 module Aethorify
@@ -21,7 +22,8 @@ module Aethorify
   module Capabilities
     # Every adapter, grouped by capability in the order `init` applies them: ruby pins the
     # Dockerfile.dev container writes, quality comments the classes api then patches, and automation
-    # reads the workflows the app already has. A capability's default is the adapter whose adapter.yml
+    # reads the workflows the app already has. `service` follows api_docs, because it lists the documents
+    # api_docs writes. A capability's default is the adapter whose adapter.yml
     # says `default: true`, or its only adapter.
     ADAPTERS = [
       Container::Docker::Adapter,
@@ -32,6 +34,7 @@ module Aethorify
       Api::JsonApi::Adapter,
       ApiDocs::RswagScalar::Adapter,
       ApiDocs::RswagRapidoc::Adapter,
+      Service::AethorYml::Adapter,
       Automation::LefthookGithubActions::Adapter,
     ].freeze
 

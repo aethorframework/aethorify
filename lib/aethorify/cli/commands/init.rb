@@ -33,7 +33,7 @@ module Aethorify
             root: expanded,
             identity: CLI::Identity.resolve(root: expanded, app_alias: app_alias),
             options: options,
-            reporter: CLI::Reporter.new(io: io, options: options)
+            reporter: CLI::Reporter.for(io: io, options: options)
           )
           @gemfile_changed = false
         end
@@ -128,13 +128,19 @@ module Aethorify
           # @return [void]
           def maybe_apply(adapter)
             label = adapter.label
-            return reporter.capability_skipped(label) unless @plan.include?(label)
+            return leave_alone(adapter) unless @plan.include?(label)
 
             announce(label)
             run(adapter)
           end
 
           private
+
+          # An adapter the app already has: nothing to apply, but what it keeps to say is still said.
+          def leave_alone(adapter)
+            reporter.capability_skipped(adapter.label)
+            adapter.standing_warnings.each { |message| reporter.warn(message) }
+          end
 
           def reporter
             @env.reporter

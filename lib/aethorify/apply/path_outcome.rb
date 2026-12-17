@@ -30,6 +30,14 @@ module Aethorify
         end
       end
 
+      # @return [Hash] the path and what `init` does to it, for a machine-readable dry run
+      def to_change
+        {
+          path: relative_path,
+          action: reason == :removed ? "remove" : "update",
+        }
+      end
+
       class << self
         # @param relative_path [String]
         # @return [PathOutcome]

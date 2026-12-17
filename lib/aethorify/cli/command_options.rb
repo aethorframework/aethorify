@@ -8,12 +8,22 @@ module Aethorify
     # - `mode`: +:apply+ or +:dry_run+
     # - `verbosity`: +:quiet+ or +:verbose+
     # - `scope`: +:gaps+ (only missing domains) or +:force+ (re-run all)
-    CommandOptions = Data.define(:mode, :verbosity, :scope) do
+    # - `output`: +:text+ (status lines) or +:json+ (one document, only with a dry run)
+    CommandOptions = Data.define(:mode, :verbosity, :scope, :output) do
+      def initialize(mode:, verbosity:, scope:, output: :text)
+        super
+      end
+
       class << self
         # @return [CLI::CommandOptions]
         def defaults
           new(mode: :apply, verbosity: :quiet, scope: :gaps)
         end
+      end
+
+      # @return [Boolean]
+      def json?
+        output == :json
       end
 
       # @return [Boolean]
