@@ -32,9 +32,12 @@ module Aethorify
 
       # @return [String] what `init` tells the operator
       def message
-        "#{paths.join(", ")} only work together, and the app changed #{changed.join(", ")}: init leaves " \
-          "them as they are. To take the current templates, delete them and run aethorify init again, or " \
-          "bring the app's changes into the templates of this version"
+        [
+          "init left these files as they are: they only work together, and the app changed #{changed.join(", ")}. " \
+          "To update them, delete them and run aethorify init again, or copy the changes of the current " \
+          "templates into them by hand.",
+          *paths.map { |path| "  - #{path}" },
+        ].join("\n")
       end
     end
   end

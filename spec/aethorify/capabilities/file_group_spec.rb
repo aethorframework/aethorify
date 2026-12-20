@@ -63,11 +63,17 @@ RSpec.describe Aethorify::Capabilities::FileGroup do
   end
 
   describe Aethorify::Capabilities::Hold do
-    it "names the files, the one the app changed and the way out" do
-      expect(described_class.new(changed: %w[a.rb], paths: %w[a.rb b.rb]).message).to start_with(
-        "a.rb, b.rb only work together, and the app changed a.rb: init leaves them as they are. " \
-        "To take the current templates, delete them and run aethorify init again",
+    let(:hold) { described_class.new(changed: %w[a.rb], paths: %w[a.rb b.rb]) }
+
+    it "names the one the app changed and the way out" do
+      expect(hold.message.lines.first).to start_with(
+        "init left these files as they are: they only work together, and the app changed a.rb. " \
+        "To update them, delete them and run aethorify init again",
       )
+    end
+
+    it "lists the files of the group, one on each line" do
+      expect(hold.message.lines.drop(1).map(&:strip)).to eq(["- a.rb", "- b.rb"])
     end
   end
 end
