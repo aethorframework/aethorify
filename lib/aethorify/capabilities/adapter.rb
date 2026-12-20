@@ -10,6 +10,7 @@ require_relative "../apply/legacy_copies"
 require_relative "../apply/path_outcome"
 require_relative "../apply/report"
 require_relative "../apply/template_body"
+require_relative "standing_holds"
 require_relative "../gemfile/additions"
 require_relative "../gemfile/catalog"
 require_relative "../gemfile/removal"
@@ -311,6 +312,8 @@ module Aethorify
     # hooks below do nothing by default, so an adapter overrides only what it needs. An adapter class
     # sets `MANIFEST = Manifest.load(__dir__)`.
     class Adapter
+      include StandingHolds
+
       # The parts `aethor:endpoint` writes for this adapter (`:blueprint`, `:request_spec`...): the
       # generator runs the step of a part only when an active adapter lists it. See
       # Capabilities.endpoint_parts.
@@ -376,14 +379,6 @@ module Aethorify
       #   (#standing_warnings). An adapter that adds its own calls super.
       def warnings(_report)
         Array(@notes) + standing_warnings
-      end
-
-      # @return [Array<String>] what `init` tells the operator on every run, also when the adapter is present
-      #   and left alone, so a problem that does not make it missing is not silent: by default, each group
-      #   of files that only work together that it leaves alone because the app changed some (FileGroup).
-      #   An adapter that adds its own calls super.
-      def standing_warnings
-        manifest.holds(AppFiles.new(file_context)).map(&:message)
       end
 
       # @return [Hash{String => #apply}] app files the adapter edits when the app has them, each with

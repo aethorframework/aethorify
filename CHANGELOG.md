@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- `init --dry-run --json` has a `holds` list (the document stays at version 1): each group of files that only work together that `init` leaves as they are because the app changed some of them, with the adapter, all its files (`paths`) and the ones the app changed (`changed`). Until now it was only a warning, so a tool that read the document could not tell an app whose API docs page never updates from one that is up to date. `aethor doctor` reads it.
+
 ## [0.6.0] - 2026-12-19
 
 ### Changed

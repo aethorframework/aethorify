@@ -3,6 +3,7 @@
 require_relative "command_options"
 require_relative "json_reporter"
 require_relative "console_shell"
+require_relative "no_holds"
 
 module Aethorify
   module CLI
@@ -10,6 +11,8 @@ module Aethorify
     # the status word right-aligned in a column of twelve, then the message. On a color terminal the word takes
     # the palette of the brand; anywhere else the line is plain text.
     class Reporter
+      include NoHolds
+
       # The Thor color name each status word is shown in (the kit maps it to the palette).
       COLORS = {
         "ok" => :green,

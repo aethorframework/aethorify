@@ -139,7 +139,14 @@ module Aethorify
           # An adapter the app already has: nothing to apply, but what it keeps to say is still said.
           def leave_alone(adapter)
             reporter.capability_skipped(adapter.label)
-            adapter.standing_warnings.each { |message| reporter.warn(message) }
+            say_warnings(adapter, adapter.standing_warnings)
+          end
+
+          # What an adapter has to say: its warnings, and the groups of files it leaves alone, for the reporter
+          # that lists them apart.
+          def say_warnings(adapter, messages)
+            messages.each { |message| reporter.warn(message) }
+            reporter.holds(adapter.label, adapter.standing_holds)
           end
 
           def reporter
@@ -155,7 +162,7 @@ module Aethorify
 
             report = adapter.apply
             finish(report)
-            adapter.warnings(report).each { |message| reporter.warn(message) }
+            say_warnings(adapter, adapter.warnings(report))
           end
 
           # @return [Boolean] false when a dry run only warns, see #waiting?
