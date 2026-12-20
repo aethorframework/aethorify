@@ -25,6 +25,11 @@ module Aethorify
 
     # A group `init` leaves alone: the files the app changed, and every file of the group.
     Hold = Data.define(:changed, :paths) do
+      # @return [Hash] the group for a tool that reads `init --dry-run --json`: its files, and the ones the app changed
+      def to_h
+        { paths:, changed: }
+      end
+
       # @return [String] what `init` tells the operator
       def message
         "#{paths.join(", ")} only work together, and the app changed #{changed.join(", ")}: init leaves " \

@@ -8,13 +8,33 @@ module Aethorify
     # that read it. It has the interface of {Reporter}, prints nothing else, and writes the document
     # when `init` finishes.
     #
-    #   {"version": 1,
-    #    "adapters": [{"adapter": "container/docker", "status": "missing",
-    #                  "changes": [{"path": "Dockerfile.dev", "action": "update"}]}],
-    #    "warnings": []}
+    #   {
+    #     "version": 1,
+    #     "adapters": [
+    #       {
+    #         "adapter": "container/docker",
+    #         "status": "missing",
+    #         "changes": [
+    #           {
+    #             "path": "Dockerfile.dev",
+    #             "action": "update",
+    #           },
+    #         ],
+    #       },
+    #     ],
+    #     "warnings": [],
+    #     "holds": [
+    #       {
+    #         "adapter": "api_docs/rswag_scalar",
+    #         "paths": ["app/controllers/docs_controller.rb"],
+    #         "changed": ["app/controllers/docs_controller.rb"],
+    #       },
+    #     ],
+    #   }
     #
-    # +missing+ is an adapter `init` would apply, +present+ one it leaves alone. +version+ changes only
-    # when a key is removed or changes meaning.
+    # +missing+ is an adapter `init` would apply, +present+ one it leaves alone. A hold is a group of files
+    # that only work together, which `init` leaves as they are because the app changed the ones in
+    # +changed+. +version+ changes only when a key is removed or changes meaning.
     class JsonReporter
       VERSION = 1
 
@@ -23,6 +43,7 @@ module Aethorify
         @io = io
         @adapters = []
         @warnings = []
+        @holds = []
       end
 
       # @param _message [String]
@@ -56,11 +77,17 @@ module Aethorify
       # @param _message [String]
       def error(_message); end
 
+      # @param label [String] the adapter
+      # @param holds [Array<Capabilities::Hold>]
+      def holds(label, holds)
+        @holds.concat(holds.map { |hold| hold.to_h.merge(adapter: label) })
+      end
+
       # Writes the document: `init` calls it last.
       #
       # @param _message [String]
       def ok(_message)
-        @io.puts(JSON.generate(version: VERSION, adapters: @adapters, warnings: @warnings))
+        @io.puts(JSON.generate(version: VERSION, adapters: @adapters, warnings: @warnings, holds: @holds))
       end
 
       private

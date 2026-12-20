@@ -52,6 +52,30 @@ RSpec.describe Aethorify::CLI::JsonReporter do
     end
   end
 
+  describe "#holds" do
+    let(:hold) do
+      Aethorify::Capabilities::Hold.new(
+        changed: %w[app/controllers/docs_controller.rb],
+        paths: %w[app/controllers/docs_controller.rb app/views/docs/index.html.erb]
+      )
+    end
+
+    let(:listed) do
+      { "adapter" => "api_docs/rswag_scalar", "paths" => hold.paths, "changed" => hold.changed }
+    end
+
+    it "lists the files an adapter left alone, with the ones the app changed" do
+      reporter.holds("api_docs/rswag_scalar", [hold])
+      reporter.ok("Dry-run complete")
+      expect(document["holds"]).to eq([listed])
+    end
+
+    it "is empty when no adapter left files alone" do
+      reporter.ok("Dry-run complete")
+      expect(document["holds"]).to eq([])
+    end
+  end
+
   describe "other status lines" do
     it "prints none" do
       reporter.run("anything")
