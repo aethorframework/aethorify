@@ -40,7 +40,7 @@ RSpec.describe Aethorify::CLI::Commands::UpgradeGems do
       end
 
       it "reports the upgrade" do
-        expect(io.string).to include("ok     Gems upgraded")
+        expect(io.string).to include("          ok  Gems upgraded")
       end
 
       it "rewrites Gemfile pins" do
@@ -64,7 +64,7 @@ RSpec.describe Aethorify::CLI::Commands::UpgradeGems do
       end
 
       it "reports without upgrading" do
-        expect(io.string).to include("ok     Would upgrade gems")
+        expect(io.string).to include("          ok  Would upgrade gems")
       end
 
       it "does not write the Gemfile" do

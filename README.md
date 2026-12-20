@@ -42,7 +42,7 @@ $ aethorify init --dry-run
 $ aethorify init
 ```
 
-Run with `--help` or `-h` for options.
+Run `aethorify COMMAND help` (or `--help`, `-h`, `aethorify help COMMAND`) for the options of a command.
 
 ## Commands
 

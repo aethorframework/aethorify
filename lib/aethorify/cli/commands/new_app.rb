@@ -163,7 +163,7 @@ module Aethorify
         # Warnings and errors from `init`; everything else with `--verbose`.
         def relay(output)
           lines = output.lines.reject { |line| line.include?(LEFTHOOK_HINT) }
-          lines = lines.grep(/\A(warn|error)/) unless @env.options.verbose?
+          lines = lines.grep(/\A\s*(warn|error)\s/) unless @env.options.verbose?
           @io.puts(lines) unless lines.empty?
         end
 

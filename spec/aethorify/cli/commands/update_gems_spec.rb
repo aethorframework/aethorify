@@ -23,7 +23,7 @@ RSpec.describe Aethorify::CLI::Commands::UpdateGems do
 
       it "reports the update" do
         command.call
-        expect(io.string).to include("ok     Gems updated")
+        expect(io.string).to include("          ok  Gems updated")
       end
 
       it "keeps the Gemfile constraints" do
@@ -48,7 +48,7 @@ RSpec.describe Aethorify::CLI::Commands::UpdateGems do
       end
 
       it "reports without updating" do
-        expect(io.string).to include("ok     Would update gems")
+        expect(io.string).to include("          ok  Would update gems")
       end
 
       it "does not run bundle update" do

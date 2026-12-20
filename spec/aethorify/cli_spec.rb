@@ -69,9 +69,9 @@ RSpec.describe Aethorify::CLI do
         let(:help_fragments) do
           [
             "Usage: aethorify COMMAND [OPTIONS]",
-            "Commands:", "init", "new", "generate",
-            "Domain Commands:", "actions", "gems", "update", "upgrade",
-            "Global Options:", "--dry-run", "-v, --verbose", "-h, --help", "-v, --version",
+            "Applications:", "init", "new", "generate", "help",
+            "Actions:", "actions update", "actions upgrade", "Gems:", "gems update", "gems upgrade",
+            "Global Options:", "--dry-run", "-v, --verbose",
           ]
         end
 

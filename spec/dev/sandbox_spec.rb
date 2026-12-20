@@ -15,9 +15,9 @@ RSpec.describe Dev::Sandbox do
   describe "#call" do
     it "builds the gem into the sandbox" do
       sandbox.call([])
-      expect(runner)
-        .to have_received(:capture)
-        .with(RbConfig.ruby, "-S", "gem", "build", "aethorify.gemspec", "--silent", "--output", package, chdir: root, env: {})
+      expect(runner).to have_received(:capture).with(
+        RbConfig.ruby, "-S", "gem", "build", "aethorify.gemspec", "--silent", "--output", package, chdir: root, env: {}
+      )
     end
 
     it "installs the gem in the sandbox" do
@@ -62,6 +62,82 @@ RSpec.describe Dev::Sandbox do
         .with(RbConfig.ruby, "-S", "gem", "build", any_args)
         .and_return(ToolResult.failed("bad gemspec"))
       expect { sandbox.call([]) }.to raise_error(described_class::Error, /gem build failed\nbad gemspec/)
+    end
+  end
+
+  describe "#build" do
+    it "installs without running aethorify" do
+      sandbox.build
+      expect(runner).not_to have_received(:stream)
+    end
+
+    it "says the gem is installed" do
+      sandbox.build
+      expect(io.string).to include("ok     aethorify #{Aethorify::VERSION} installed")
+    end
+
+    context "when the Gemfile takes gems from a local path" do
+      def kit = File.join(root, "kit")
+
+      def kit_package = File.join(home, "dependencies", "aethor-cli-kit.gem")
+
+      before do
+        FileUtils.mkdir_p(kit)
+        FileUtils.touch(File.join(kit, "aethor-cli-kit.gemspec"))
+        File.write(File.join(root, "Gemfile"), <<~RUBY)
+          source "https://rubygems.org"
+          gem "aethor-cli-kit", path: "kit"
+          gem "rake"
+        RUBY
+      end
+
+      it "builds the dependency from its checkout" do
+        sandbox.build
+        expect(runner).to have_received(:capture).with(
+          RbConfig.ruby, "-S", "gem", "build", "aethor-cli-kit.gemspec", "--silent", "--output", kit_package, chdir: kit, env: {}
+        )
+      end
+
+      it "installs the dependency in the sandbox gems" do
+        sandbox.build
+        expect(runner).to have_received(:capture).with(
+          RbConfig.ruby, "-S", "gem", "install", kit_package, "--no-document", "--silent", chdir: kit, env: sandbox.env
+        )
+      end
+
+      it "installs the dependency before the gem" do
+        sandbox.build
+        expect(io.string).to match(/gem install aethor-cli-kit\.gem .*gem install aethorify-/m)
+      end
+
+      it "installs the dependencies of a dependency first" do
+        FileUtils.mkdir_p(File.join(root, "base"))
+        FileUtils.touch(File.join(root, "base/base-kit.gemspec"))
+        File.write(File.join(kit, "Gemfile"), %(gem "base-kit", path: "../base"\n))
+        sandbox.build
+        expect(io.string).to match(/gem install base-kit\.gem .*gem install aethor-cli-kit\.gem /m)
+      end
+
+      it "fails when the checkout has no gemspec" do
+        FileUtils.rm(File.join(kit, "aethor-cli-kit.gemspec"))
+        expect { sandbox.build }.to raise_error(described_class::Error, "no gemspec in #{kit}")
+      end
+    end
+  end
+
+  describe "#rebuild" do
+    it "removes the installed gems first" do
+      FileUtils.mkdir_p(File.join(home, "gems/gems/aethorify-0.0.1"))
+      sandbox.rebuild
+      expect(File).not_to exist(File.join(home, "gems/gems/aethorify-0.0.1"))
+    end
+  end
+
+  describe "#reset" do
+    it "removes the apps and keeps the installed gems" do
+      FileUtils.mkdir_p([File.join(home, "apps/core"), File.join(home, "gems")])
+      sandbox.reset
+      expect([File.exist?(File.join(home, "apps")), File.exist?(File.join(home, "gems"))]).to eq([false, true])
     end
   end
 

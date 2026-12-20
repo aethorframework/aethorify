@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "thor"
+require_relative "help_word"
 
 module Aethorify
   module CLI
@@ -10,19 +11,26 @@ module Aethorify
       GENERATE = %w[g generate].freeze
 
       # @param argv [Array<String>]
-      def initialize(argv)
+      # @param cli [Class, nil] the Thor class whose commands `COMMAND help` may name
+      def initialize(argv, cli: nil)
         @argv = argv
+        @cli = cli
       end
 
       # @return [Array<String>] the command line Thor should run
       def to_a
+        word = @cli && HelpWord.new(@argv, @cli).route
+        word || flag_route
+      end
+
+      private
+
+      def flag_route
         return @argv unless routed?
 
         operands = @argv.reject { |arg| arg.start_with?("-") }
         operands.size > 1 ? [*operands[0...-1], "help", operands.last] : ["help", *operands]
       end
-
-      private
 
       def routed?
         help_flag? && !generator_help?

@@ -37,7 +37,7 @@ RSpec.describe Aethorify::CLI::AppSetup do
 
     it "reports the RuboCop pass" do
       setup.call
-      expect(io.string).to include("run    rubocop --autocorrect-all")
+      expect(io.string).to include("         run  rubocop --autocorrect-all")
     end
 
     context "when lefthook and RuboCop fail" do
@@ -48,11 +48,11 @@ RSpec.describe Aethorify::CLI::AppSetup do
       end
 
       it "warns once about lefthook" do
-        expect(io.string.scan("warn   Run: bundle exec lefthook install -f").size).to eq(1)
+        expect(io.string.scan("        warn  Run: bundle exec lefthook install -f").size).to eq(1)
       end
 
       it "warns once about RuboCop" do
-        expect(io.string.scan("warn   RuboCop still reports offenses").size).to eq(1)
+        expect(io.string.scan("        warn  RuboCop still reports offenses").size).to eq(1)
       end
     end
   end

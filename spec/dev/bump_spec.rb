@@ -11,6 +11,14 @@ RSpec.describe Dev::Bump do
 
     before do
       FileUtils.mkdir_p(File.join(root, "lib/aethorify"))
+      File.write(File.join(root, "aethorify.gemspec"), <<~RUBY)
+        require_relative "lib/aethorify/version"
+
+        Gem::Specification.new do |spec|
+          spec.name = "aethorify"
+          spec.version = Aethorify::VERSION
+        end
+      RUBY
       File.write(File.join(root, "lib/aethorify/version.rb"), <<~RUBY)
         # frozen_string_literal: true
         module Aethorify

@@ -55,7 +55,9 @@ RSpec.describe Aethorify::CLI::Commands::NewApp do
   describe "#call" do
     it "runs rails new with the microservice flags" do
       app.call
-      expect(rails).to have_received(:new_app).with("billing", [*described_class::RAILS_FLAGS, "--quiet"], chdir: root)
+      expect(rails)
+        .to have_received(:new_app)
+        .with("billing", [*described_class::RAILS_FLAGS, "--quiet"], chdir: root)
     end
 
     it "runs init in the new app" do
@@ -71,7 +73,8 @@ RSpec.describe Aethorify::CLI::Commands::NewApp do
     it "warns and goes on when the actions cannot be upgraded" do
       allow(actions).to receive(:call).and_raise(Aethorify::CLI::Commands::UpgradeActions::Error, "missing_workflows")
       app.call
-      expect(io.string).to include("warn   Actions not upgraded: missing_workflows", "ok     Created billing")
+      expect(io.string)
+        .to include("        warn  Actions not upgraded: missing_workflows", "          ok  Created billing")
     end
 
     it "runs bundle install" do
@@ -83,22 +86,27 @@ RSpec.describe Aethorify::CLI::Commands::NewApp do
 
     it "installs lefthook" do
       app.call
-      expect(Aethorify::Support::ProcessRunner).to have_received(:capture).with(*Aethorify::CLI::AppSetup::LEFTHOOK, chdir: target)
+      expect(Aethorify::Support::ProcessRunner)
+        .to have_received(:capture)
+        .with(*Aethorify::CLI::AppSetup::LEFTHOOK, chdir: target)
     end
 
     it "runs RuboCop" do
       app.call
-      expect(Aethorify::Support::ProcessRunner).to have_received(:capture).with(*Aethorify::CLI::AppSetup::RUBOCOP, chdir: target)
+      expect(Aethorify::Support::ProcessRunner)
+        .to have_received(:capture)
+        .with(*Aethorify::CLI::AppSetup::RUBOCOP, chdir: target)
     end
 
     it "keeps the output to one line per step" do
       app.call
-      expect(io.string.lines.map { |line| line[/\A\w+/] }).to all(satisfy { |status| %w[run ok].include?(status) })
+      expect(io.string.lines.map { |line| line.strip[/\A\w+/] })
+        .to all(satisfy { |status| %w[run ok].include?(status) })
     end
 
     it "reports the created app" do
       app.call
-      expect(io.string).to include("ok     Created billing")
+      expect(io.string).to include("          ok  Created billing")
     end
 
     it "keeps Active Storage and drops what a service does not own" do
@@ -136,24 +144,26 @@ RSpec.describe Aethorify::CLI::Commands::NewApp do
 
       it "streams lefthook" do
         app.call
-        expect(Aethorify::Support::ProcessRunner).to have_received(:stream).with(*Aethorify::CLI::AppSetup::LEFTHOOK, chdir: target)
+        expect(Aethorify::Support::ProcessRunner)
+          .to have_received(:stream)
+          .with(*Aethorify::CLI::AppSetup::LEFTHOOK, chdir: target)
       end
     end
 
     context "when init reports something" do
       before do
         allow(Aethorify::CLI::Commands::Init).to receive(:new) do |**kwargs|
-          kwargs[:io].puts("run    Standardizing scaffold")
-          kwargs[:io].puts("warn   Hardcoded Ruby pin in Dockerfile")
-          kwargs[:io].puts("warn   Run: bundle exec lefthook install -f")
-          kwargs[:io].puts("ok     Init complete for billing (workspace acme)")
+          kwargs[:io].puts("         run  Standardizing scaffold")
+          kwargs[:io].puts("        warn  Hardcoded Ruby pin in Dockerfile")
+          kwargs[:io].puts("        warn  Run: bundle exec lefthook install -f")
+          kwargs[:io].puts("          ok  Init complete for billing (workspace acme)")
           init
         end
       end
 
       it "relays warnings" do
         app.call
-        expect(io.string).to include("warn   Hardcoded Ruby pin in Dockerfile")
+        expect(io.string).to include("        warn  Hardcoded Ruby pin in Dockerfile")
       end
 
       it "drops the progress lines" do
@@ -259,15 +269,15 @@ RSpec.describe Aethorify::CLI::Commands::NewApp do
       end
 
       it "warns once about lefthook" do
-        expect(io.string.scan("warn   Run: bundle exec lefthook install -f").size).to eq(1)
+        expect(io.string.scan("        warn  Run: bundle exec lefthook install -f").size).to eq(1)
       end
 
       it "warns about RuboCop" do
-        expect(io.string).to include("warn   RuboCop still reports offenses")
+        expect(io.string).to include("        warn  RuboCop still reports offenses")
       end
 
       it "still succeeds" do
-        expect(io.string).to include("ok     Created billing")
+        expect(io.string).to include("          ok  Created billing")
       end
     end
 
@@ -276,12 +286,14 @@ RSpec.describe Aethorify::CLI::Commands::NewApp do
 
       it "installs it after confirmation" do
         app.call
-        expect(Aethorify::Support::ProcessRunner).to have_received(:capture).with(*Aethorify::CLI::RailsCli::INSTALL, chdir: nil)
+        expect(Aethorify::Support::ProcessRunner)
+          .to have_received(:capture)
+          .with(*Aethorify::CLI::RailsCli::INSTALL, chdir: nil)
       end
 
       it "keeps the install output" do
         app.call
-        expect(io.string).to include("run    gem install rails")
+        expect(io.string).to include("         run  gem install rails")
       end
 
       it "stops when the user declines" do
@@ -292,7 +304,9 @@ RSpec.describe Aethorify::CLI::Commands::NewApp do
       it "does not install when the user declines" do
         allow(prompt).to receive(:confirm?).and_return(false)
         attempt
-        expect(Aethorify::Support::ProcessRunner).not_to have_received(:capture).with(*Aethorify::CLI::RailsCli::INSTALL, anything)
+        expect(Aethorify::Support::ProcessRunner)
+          .not_to have_received(:capture)
+          .with(*Aethorify::CLI::RailsCli::INSTALL, anything)
       end
 
       it "fails when the install fails" do

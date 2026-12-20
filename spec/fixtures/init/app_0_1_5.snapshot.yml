@@ -157,97 +157,97 @@ files:
     sha256: a68fdc82c331983e73c7b7d2c73789825dda57cef06b1c30b7c37dab5a91c97e
     executable: false
 report:
-- run    Standardizing container/docker
-- skip   Unchanged script/helpers/compose_app.sh
-- ok     Updated script/helpers/container_rspec.sh
-- skip   Unchanged Dockerfile.dev
-- skip   Unchanged bin/docker-entrypoint.dev
-- skip   Unchanged docs/containers.md
-- skip   Skipping ruby/mise (already present)
-- run    Standardizing quality/rspec_rubocop
-- ok     Updated script/helpers/unit_tests.sh
-- skip   Unchanged spec/support/coverage.rb
-- skip   Unchanged .rubocop.yml
-- skip   Unchanged .reek.yml
-- skip   Unchanged spec/spec_helper.rb
-- skip   Unchanged spec/rails_helper.rb
-- skip   Unchanged spec/factory_bot_spec.rb
-- skip   Unchanged Gemfile
-- skip   Unchanged .reek.yml
-- skip   Unchanged app/controllers/application_controller.rb
-- skip   Unchanged app/jobs/application_job.rb
-- skip   Unchanged app/models/application_record.rb
-- skip   Unchanged config/application.rb
-- run    Standardizing guides/agents
-- ok     Removed doc/architecture.md
-- ok     Removed doc/context.md
-- ok     Removed doc/standards.md
-- ok     Updated AGENTS.md
-- ok     Updated docs/architecture.md
-- ok     Updated docs/agents/standards.md
-- ok     Updated docs/workflows/README.md
-- ok     Updated docs/workflows/adding-an-endpoint.md
-- ok     Updated docs/workflows/adding-an-api-version.md
-- ok     Updated docs/workflows/finishing-a-task.md
-- ok     Updated docs/workflows/updating-dependencies.md
-- skip   Unchanged README.md
-- run    Standardizing operations/dry_operation
-- ok     Removed app/operations/operation_context.rb
-- ok     Removed spec/operations/application_operation_spec.rb
-- ok     Removed spec/operations/application_organizer_spec.rb
-- ok     Removed spec/operations/operation_context_spec.rb
-- ok     Updated app/operations/application_operation.rb
-- ok     Updated app/operations/application_organizer.rb
-- ok     Updated Gemfile
-- run    Standardizing api/json_api
-- ok     Removed app/controllers/concerns/json_api.rb
-- ok     Removed config/initializers/json_api.rb
-- ok     Removed lib/generators/aethor/endpoint/USAGE
-- ok     Removed lib/generators/aethor/endpoint/endpoint_generator.rb
-- ok     Removed lib/generators/aethor/endpoint/request_spec_writer.rb
-- ok     Removed lib/generators/aethor/endpoint/templates/blueprint.rb.tt
-- ok     Removed lib/generators/aethor/endpoint/templates/contract.rb.tt
-- ok     Removed lib/generators/aethor/endpoint/templates/operation.rb.tt
-- ok     Removed lib/generators/aethor/endpoint/templates/operation_spec.rb.tt
-- ok     Removed lib/generators/aethor/page/USAGE
-- ok     Removed lib/generators/aethor/page/page_generator.rb
-- ok     Removed lib/generators/aethor/page/templates/page_spec.rb.tt
-- ok     Removed spec/blueprints/application_blueprint_spec.rb
-- ok     Removed spec/controllers/concerns/json_api_spec.rb
-- ok     Updated app/blueprints/application_blueprint.rb
-- ok     Updated app/contracts/application_contract.rb
-- skip   Unchanged config/application.rb
-- skip   Unchanged app/controllers/application_controller.rb
-- run    Standardizing api_docs/rswag_scalar
-- ok     Updated spec/swagger_helper.rb
-- ok     Updated spec/support/openapi_components.rb
-- ok     Updated config/initializers/rswag_api.rb
-- ok     Updated app/controllers/docs_controller.rb
-- ok     Updated app/lib/api_reference.rb
-- ok     Updated spec/lib/api_reference_spec.rb
-- ok     Updated spec/controllers/docs_controller_spec.rb
-- ok     Updated app/views/docs/index.html.erb
-- ok     Updated public/scalar/standalone.js
-- ok     Updated public/scalar/aethor.css
-- ok     Updated public/scalar/aethor.js
-- ok     Updated public/aethor/brand.css
-- ok     Updated public/aethor/aethor-logo.svg
-- ok     Updated public/aethor/fonts/exo-2-latin-400.woff2
-- ok     Updated public/aethor/fonts/exo-2-latin-600.woff2
-- ok     Updated public/aethor/fonts/OFL-Exo2.txt
-- ok     Updated swagger/v1/swagger.yaml
-- skip   Unchanged Gemfile
-- skip   Unchanged .reek.yml
-- skip   Unchanged .rubocop.yml
-- skip   Unchanged config/environments/test.rb
-- skip   Unchanged config/routes.rb
-- run    Standardizing service/aethor_yml
-- ok     Updated aethor.yml
-- ok     Updated aethor.yml
-- run    Standardizing automation/lefthook_github_actions
-- ok     Updated lefthook.yml
-- ok     Updated .github/workflows/verify.yml
-- ok     Updated .github/workflows/image.yml
-- skip   Unchanged Gemfile
-- 'warn   Run: bundle exec lefthook install -f'
-- ok     Init complete for demo (workspace acme)
+- "         run  Standardizing container/docker"
+- "        skip  Unchanged script/helpers/compose_app.sh"
+- "          ok  Updated script/helpers/container_rspec.sh"
+- "        skip  Unchanged Dockerfile.dev"
+- "        skip  Unchanged bin/docker-entrypoint.dev"
+- "        skip  Unchanged docs/containers.md"
+- "        skip  Skipping ruby/mise (already present)"
+- "         run  Standardizing quality/rspec_rubocop"
+- "          ok  Updated script/helpers/unit_tests.sh"
+- "        skip  Unchanged spec/support/coverage.rb"
+- "        skip  Unchanged .rubocop.yml"
+- "        skip  Unchanged .reek.yml"
+- "        skip  Unchanged spec/spec_helper.rb"
+- "        skip  Unchanged spec/rails_helper.rb"
+- "        skip  Unchanged spec/factory_bot_spec.rb"
+- "        skip  Unchanged Gemfile"
+- "        skip  Unchanged .reek.yml"
+- "        skip  Unchanged app/controllers/application_controller.rb"
+- "        skip  Unchanged app/jobs/application_job.rb"
+- "        skip  Unchanged app/models/application_record.rb"
+- "        skip  Unchanged config/application.rb"
+- "         run  Standardizing guides/agents"
+- "          ok  Removed doc/architecture.md"
+- "          ok  Removed doc/context.md"
+- "          ok  Removed doc/standards.md"
+- "          ok  Updated AGENTS.md"
+- "          ok  Updated docs/architecture.md"
+- "          ok  Updated docs/agents/standards.md"
+- "          ok  Updated docs/workflows/README.md"
+- "          ok  Updated docs/workflows/adding-an-endpoint.md"
+- "          ok  Updated docs/workflows/adding-an-api-version.md"
+- "          ok  Updated docs/workflows/finishing-a-task.md"
+- "          ok  Updated docs/workflows/updating-dependencies.md"
+- "        skip  Unchanged README.md"
+- "         run  Standardizing operations/dry_operation"
+- "          ok  Removed app/operations/operation_context.rb"
+- "          ok  Removed spec/operations/application_operation_spec.rb"
+- "          ok  Removed spec/operations/application_organizer_spec.rb"
+- "          ok  Removed spec/operations/operation_context_spec.rb"
+- "          ok  Updated app/operations/application_operation.rb"
+- "          ok  Updated app/operations/application_organizer.rb"
+- "          ok  Updated Gemfile"
+- "         run  Standardizing api/json_api"
+- "          ok  Removed app/controllers/concerns/json_api.rb"
+- "          ok  Removed config/initializers/json_api.rb"
+- "          ok  Removed lib/generators/aethor/endpoint/USAGE"
+- "          ok  Removed lib/generators/aethor/endpoint/endpoint_generator.rb"
+- "          ok  Removed lib/generators/aethor/endpoint/request_spec_writer.rb"
+- "          ok  Removed lib/generators/aethor/endpoint/templates/blueprint.rb.tt"
+- "          ok  Removed lib/generators/aethor/endpoint/templates/contract.rb.tt"
+- "          ok  Removed lib/generators/aethor/endpoint/templates/operation.rb.tt"
+- "          ok  Removed lib/generators/aethor/endpoint/templates/operation_spec.rb.tt"
+- "          ok  Removed lib/generators/aethor/page/USAGE"
+- "          ok  Removed lib/generators/aethor/page/page_generator.rb"
+- "          ok  Removed lib/generators/aethor/page/templates/page_spec.rb.tt"
+- "          ok  Removed spec/blueprints/application_blueprint_spec.rb"
+- "          ok  Removed spec/controllers/concerns/json_api_spec.rb"
+- "          ok  Updated app/blueprints/application_blueprint.rb"
+- "          ok  Updated app/contracts/application_contract.rb"
+- "        skip  Unchanged config/application.rb"
+- "        skip  Unchanged app/controllers/application_controller.rb"
+- "         run  Standardizing api_docs/rswag_scalar"
+- "          ok  Updated spec/swagger_helper.rb"
+- "          ok  Updated spec/support/openapi_components.rb"
+- "          ok  Updated config/initializers/rswag_api.rb"
+- "          ok  Updated app/controllers/docs_controller.rb"
+- "          ok  Updated app/lib/api_reference.rb"
+- "          ok  Updated spec/lib/api_reference_spec.rb"
+- "          ok  Updated spec/controllers/docs_controller_spec.rb"
+- "          ok  Updated app/views/docs/index.html.erb"
+- "          ok  Updated public/scalar/standalone.js"
+- "          ok  Updated public/scalar/aethor.css"
+- "          ok  Updated public/scalar/aethor.js"
+- "          ok  Updated public/aethor/brand.css"
+- "          ok  Updated public/aethor/aethor-logo.svg"
+- "          ok  Updated public/aethor/fonts/exo-2-latin-400.woff2"
+- "          ok  Updated public/aethor/fonts/exo-2-latin-600.woff2"
+- "          ok  Updated public/aethor/fonts/OFL-Exo2.txt"
+- "          ok  Updated swagger/v1/swagger.yaml"
+- "        skip  Unchanged Gemfile"
+- "        skip  Unchanged .reek.yml"
+- "        skip  Unchanged .rubocop.yml"
+- "        skip  Unchanged config/environments/test.rb"
+- "        skip  Unchanged config/routes.rb"
+- "         run  Standardizing service/aethor_yml"
+- "          ok  Updated aethor.yml"
+- "          ok  Updated aethor.yml"
+- "         run  Standardizing automation/lefthook_github_actions"
+- "          ok  Updated lefthook.yml"
+- "          ok  Updated .github/workflows/verify.yml"
+- "          ok  Updated .github/workflows/image.yml"
+- "        skip  Unchanged Gemfile"
+- "        warn  Run: bundle exec lefthook install -f"
+- "          ok  Init complete for demo (workspace acme)"

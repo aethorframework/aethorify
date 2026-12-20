@@ -2,11 +2,23 @@
 
 require_relative "command_options"
 require_relative "json_reporter"
+require_relative "console_shell"
 
 module Aethorify
   module CLI
-    # Console status lines for standardize outcomes.
+    # Console status lines for standardize outcomes, in the layout of every Aethor tool ({AethorKit::Report::Writer}):
+    # the status word right-aligned in a column of twelve, then the message. On a color terminal the word takes
+    # the palette of the brand; anywhere else the line is plain text.
     class Reporter
+      # The Thor color name each status word is shown in (the kit maps it to the palette).
+      COLORS = {
+        "ok" => :green,
+        "warn" => :yellow,
+        "error" => :red,
+        "run" => :cyan,
+        "skip" => :white,
+      }.freeze
+
       class << self
         # @param io [IO]
         # @param options [CLI::CommandOptions]
@@ -17,7 +29,7 @@ module Aethorify
       end
 
       def initialize(io: $stdout, options: CLI::CommandOptions.defaults)
-        @io = io
+        @writer = AethorKit::Report::Writer.new(ConsoleShell.new(io))
         @options = options
       end
 
@@ -91,7 +103,7 @@ module Aethorify
       end
 
       def say(status, message)
-        @io.puts(format("%<status>-6s %<message>s", status: status, message: message))
+        @writer.status(status, message, COLORS.fetch(status))
       end
     end
   end

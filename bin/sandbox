@@ -7,15 +7,18 @@ require_relative "../dev/sandbox"
 sandbox = Dev::Sandbox.new(root: File.expand_path("..", __dir__))
 
 usage = <<~USAGE
-  Usage: bin/sandbox [ARGS]       build and install the gem from this checkout in the sandbox,
-                                  then run `aethorify ARGS` in its apps directory (`new NAME`
-                                  replaces an app left by an earlier run)
-         bin/sandbox shell [NAME] open a shell in the app NAME (or the apps directory) with the
-                                  sandbox `aethorify` first in PATH; `exit` returns here
-         bin/sandbox apps         print the apps directory
-         bin/sandbox env          print the exports that put the sandbox install first, to run
-                                  `aethorify` anywhere: eval "$(bin/sandbox env)"
-         bin/sandbox clean        remove the sandbox
+  Usage: bin/sandbox build [--reset]  build the gem from this checkout and install it in the
+                                      sandbox (--reset removes the installed gems first); a gem the
+                                      Gemfile takes from a local path is built and installed first
+         bin/sandbox [ARGS]           build and install, then run `aethorify ARGS` in the apps
+                                      directory (`new NAME` replaces an app left by an earlier run)
+         bin/sandbox shell [NAME]     open a shell in the app NAME (or the apps directory) with the
+                                      sandbox `aethorify` first in PATH; `exit` returns here
+         bin/sandbox pwd              print the apps directory (alias: apps)
+         bin/sandbox env              print the exports that put the sandbox install first, to run
+                                      `aethorify` anywhere: eval "$(bin/sandbox env)"
+         bin/sandbox reset            remove the apps (the installed gems stay)
+         bin/sandbox clean            remove the whole sandbox
 
   The sandbox is #{Dev::Sandbox.default_home} (set AETHORIFY_SANDBOX to move it).
   It lives outside the checkout: RuboCop skips files under a tmp/ directory.
@@ -42,10 +45,16 @@ begin
     open_shell(sandbox, nil)
   in ["shell", name]
     open_shell(sandbox, name)
-  in ["apps"]
+  in ["build"]
+    sandbox.build
+  in ["build", "--reset"]
+    sandbox.rebuild
+  in ["pwd" | "apps"]
     puts sandbox.apps
   in ["env"]
     sandbox.env.each { |name, value| puts "export #{name}=#{Shellwords.escape(value)}" }
+  in ["reset"]
+    sandbox.reset
   in ["clean"]
     sandbox.clean
   else

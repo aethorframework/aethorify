@@ -9,11 +9,18 @@ bin/sandbox new core                      # build, install, then `aethorify new 
 bin/sandbox shell core                    # a shell in the app, with the sandbox `aethorify` first
 aethorify g resource Order name:string -o
 exit                                      # back to the checkout
-bin/sandbox clean                         # remove the sandbox
+bin/sandbox pwd                           # print the apps directory (`apps` is an alias)
+bin/sandbox build --reset                 # reinstall from scratch: remove the installed gems first
+bin/sandbox reset                         # remove the apps, keep the installed gems
+bin/sandbox clean                         # remove the whole sandbox
 ```
 
 - `bin/sandbox shell` without a name opens the apps directory. The shell sets `AETHORIFY_SANDBOX_SHELL`
   to its directory, for a prompt that shows you are inside.
+- `bin/sandbox build` only builds and installs, without running `aethorify`.
+- When the `Gemfile` takes a gem from a local path (`gem "aethor-cli-kit", path: "../cli-kit"`), `build`
+  first builds that checkout, its own path gems first, and installs it in the sandbox gems, so the build
+  works before the dependency is published.
 - To use the sandbox `aethorify` in the current shell instead, run `eval "$(bin/sandbox env)"`.
 - `new NAME` replaces an app left by an earlier run. `rake "sandbox[new core]"` does the same as
   `bin/sandbox new core`.

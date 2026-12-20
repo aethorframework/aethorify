@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-19
+
+### Changed
+
+- Each command has a help page with what it does and examples (`init`, `new`, `generate`, `actions update`, `actions upgrade`, `gems update`, `gems upgrade`, `help`), and its options are listed as they are typed (`-a, --alias NAME`, `--dry-run`), without Thor's `[--no-x], [--skip-x]` forms. The texts of the options are shorter.
+- Every command has a help page in the layout of `aethor`: `aethorify init help`, `aethorify init --help` and `aethorify help init` show the same page, and so do `aethorify actions update help`, `aethorify help gems upgrade` and `aethorify gems help` for the commands of a group (the commands of the group are listed with what is typed, `gems update`). On a terminal the titles are in violet, the examples and options in bold and the option descriptions in grey. `aethorify init help` used to stop with an error.
+- The mark shows the wordmark and the version in one line (`A E T H O R I F Y · 0.6.0`), with the usage and the options one row higher, and `More at https://aethorframework.org/` on the last row of the mark.
+- `aethorify -v` and `aethorify --version` print only the version (`0.6.0`), with no logo. `aethorify --help` has the layout of `aethor help`: the Aethor mark with the wordmark and the version, the usage and the global options beside it on a wide terminal, the section titles in violet, the commands in bold and their descriptions in grey. The commands that act on an application (`init`, `new`, `generate`, `help`) are under `Applications:` (it was `Commands:`); the flags `-h, --help` and `-v, --version` still work but are no longer listed; the verbs of `actions` and `gems` are listed in a section each (`Actions:`, `Gems:`), labelled with what is typed (`actions update`) instead of nested under `Domain Commands:`; the footer line is gone; and the descriptions of the commands are shorter. Without color the text has the same layout.
+- **Breaking (output):** the status lines (`ok`, `warn`, `error`, `run`, `skip`) take the layout of every Aethor tool: the status word right-aligned in a column of twelve, then two spaces and the message (`          ok  Updated Dockerfile.dev`; they were `ok     Updated Dockerfile.dev`). A script that reads those lines has to read the new layout. `--json` is unchanged.
+- The command takes its terminal identity from the new runtime dependency `aethor-cli-kit`, shared with `aethor`. On a terminal, `aethorify` and `aethorify --help` draw the Aethor mark with the wordmark, the version and the summary beside it; the status word is bold and takes the palette of the brand; and the activity indicator of a quiet step is the amber bolt with the seconds elapsed. In a pipe, with `NO_COLOR` or `TERM=dumb`, there is no color or logo.
+
 ## [0.5.1] - 2026-12-17
 
 ### Changed

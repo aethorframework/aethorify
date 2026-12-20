@@ -18,8 +18,9 @@ RSpec.describe Aethorify::CLI::Commands::UpdateActions do
     let(:workflow_path) { File.join(root, ".github", "workflows", "verify.yml") }
 
     let(:latest) do
-      Aethorify::Capabilities::Automation::LefthookGithubActions::Actions::Latest
-        .new(resolver: ->(action) { { "actions/checkout" => [[4, 2, 2], [4, 3, 0], [7, 0, 1], [7]] }[action] })
+      Aethorify::Capabilities::Automation::LefthookGithubActions::Actions::Latest.new(
+        resolver: ->(action) { { "actions/checkout" => [[4, 2, 2], [4, 3, 0], [7, 0, 1], [7]] }[action] }
+      )
     end
 
     before do
@@ -46,7 +47,7 @@ RSpec.describe Aethorify::CLI::Commands::UpdateActions do
       end
 
       it "reports completion" do
-        expect(io.string).to include("ok     Actions updated")
+        expect(io.string).to include("          ok  Actions updated")
       end
     end
 
@@ -62,7 +63,7 @@ RSpec.describe Aethorify::CLI::Commands::UpdateActions do
       end
 
       it "reports without writing" do
-        expect(io.string).to include("ok     Would update actions")
+        expect(io.string).to include("          ok  Would update actions")
       end
     end
 
