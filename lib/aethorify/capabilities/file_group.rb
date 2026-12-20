@@ -9,10 +9,13 @@ module Aethorify
     FileGroup = Data.define(:paths) do
       # @param files [Array<ManifestFile>] the files of the manifest
       # @param app [AppFiles]
+      # @param moved [Hash{String => String}] the files the app changed at the path they had before they were
+      #   renamed, with their path now: one of this group counts as the group's file the app changed
       # @return [Hold, nil] what `init` leaves alone, or nil when it may update the group
-      def hold(files, app)
-        changed = files.select { |file| paths.include?(file.path) && file.changed_by?(app) }.map(&:path)
-        Hold.new(changed:, paths:) unless changed.empty? || changed.size == paths.size
+      def hold(files, app, moved = {})
+        own = files.select { |file| file.changed_by?(app) }.map(&:path) & paths
+        changed = own + renamed_in(moved)
+        Hold.new(changed:, paths: paths | changed) unless changed.empty? || own.size == paths.size
       end
 
       # @param omit [Array<String>] app paths a manifest does not write
@@ -20,6 +23,12 @@ module Aethorify
       def without(omit)
         kept = paths - omit
         with(paths: kept) if kept.size > 1
+      end
+
+      private
+
+      def renamed_in(moved)
+        moved.filter_map { |old, new| old if paths.include?(new) }
       end
     end
 

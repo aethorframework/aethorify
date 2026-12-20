@@ -3,7 +3,7 @@
 # What the API reference page on `/` shows: the OpenAPI document of every API version that rswag wrote
 # (`swagger/v1/swagger.yaml`, `swagger/v2/swagger.yaml`...). Scalar opens the newest one and, when there are
 # several, shows a selector to read another. A service with one version needs no selector.
-class ApiReference
+class OpenapiDocuments
   # Scalar's own settings for the page: the Aethor theme, and no telemetry, developer tools or agent.
   OPTIONS = {
     theme: "none",

@@ -33,7 +33,7 @@ class DocsController < ActionController::Base
     end
 
     def document_info
-      path = Rails.root.join(ApiReference.new.latest_document)
+      path = Rails.root.join(OpenapiDocuments.new.latest_document)
       document = YAML.safe_load_file(path) if path.file?
       info = document["info"] if document.is_a?(Hash)
       info if info.is_a?(Hash)

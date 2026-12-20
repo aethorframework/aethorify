@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe ApiReference do
+RSpec.describe OpenapiDocuments do
   subject(:reference) { described_class.new(root: root) }
 
   let(:root) { Pathname.new(Dir.mktmpdir) }

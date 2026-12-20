@@ -71,6 +71,12 @@ module Aethorify
         !entry.retired? && entry.stale?(body, vars)
       end
 
+      # @param path [String] app path, current or retired
+      # @return [Entry, nil] what earlier aethorify versions wrote at the path
+      def entry(path)
+        ENTRIES[path]
+      end
+
       # @param path [String] app path
       # @return [Array<String>] the versions an earlier aethorify wrote of the file, none when unknown
       def versions(path)
