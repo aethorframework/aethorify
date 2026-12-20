@@ -2,10 +2,12 @@
 
 require "date"
 
-# Maintainer tools of the aethorify checkout (`dev/`): not part of the gem.
+# Maintainer tools of this checkout (`dev/`): not part of the gem.
 module Dev
-  # Maintainer helper: bump VERSION, fold CHANGELOG [Unreleased], refresh README pins. The bump goes
-  # in a pull request; merging it into main publishes the version (.github/workflows/release.yml).
+  # Maintainer helper (`bin/bump`): bump VERSION, fold CHANGELOG [Unreleased], refresh README pins and the
+  # Gemfile.lock entry of the gem. The same file serves every Aethor gem: the gem name and the path of the
+  # version file come from the gemspec in the root. What happens after the bump (a pull request, a tag) is
+  # said by each `bin/bump`.
   class Bump
     # Raised when the target version is invalid.
     class Error < StandardError
@@ -17,8 +19,8 @@ module Dev
 
     # from/to pair for a single bump write.
     Pair = Data.define(:from, :to) do
-      def lock_gsub(body)
-        body.gsub("aethorify (#{from})", "aethorify (#{to})")
+      def lock_gsub(body, gem_name)
+        body.gsub("#{gem_name} (#{from})", "#{gem_name} (#{to})")
       end
 
       def increasing?
@@ -29,9 +31,9 @@ module Dev
         body.gsub("~> #{from}", "~> #{to}").gsub("tag: \"v#{from}\"", "tag: \"v#{to}\"")
       end
 
-      def sync_lockfile(path, root)
+      def sync_lockfile(path, root, gem_name)
         before = File.read(path)
-        after = lock_gsub(before)
+        after = lock_gsub(before, gem_name)
         return if after == before
 
         File.write(path, after)
@@ -157,7 +159,7 @@ module Dev
 
       def write_all(pair)
         to = pair.to
-        paths = [write_version(to), write_changelog(to), write_readme(pair)]
+        paths = [write_version(to), write_changelog(to), write_readme(pair)].compact
         lock = sync_gemfile_lock(pair)
         paths << lock if lock
         paths
@@ -178,6 +180,8 @@ module Dev
       end
 
       def write_readme(pair)
+        return unless File.file?(readme_path)
+
         File.write(readme_path, pair.readme_gsub(File.read(readme_path)))
         relative(readme_path)
       end
@@ -186,12 +190,34 @@ module Dev
         path = File.join(@root, "Gemfile.lock")
         return unless File.file?(path)
 
-        pair.sync_lockfile(path, @root)
+        pair.sync_lockfile(path, @root, gem_name)
       end
 
-      def version_path = File.join(@root, "lib/aethorify/version.rb")
+      # @return [String] the name in the gemspec of the checkout
+      def gem_name
+        @gem_name ||= gemspec_text[/^\s*spec\.name\s*=\s*"([^"]+)"/, 1] || raise(Error, "no gem name in #{gemspec_path}")
+      end
+
+      # The version file the gemspec requires (`require_relative "lib/aethor_kit/version"`).
+      def version_path
+        @version_path ||= begin
+          relative_path = gemspec_text[/require_relative\s+"(lib\/[^"]*version)"/, 1]
+          raise Error, "no version file required in #{gemspec_path}" unless relative_path
+
+          File.join(@root, "#{relative_path}.rb")
+        end
+      end
+
+      def gemspec_path
+        @gemspec_path ||= Dir.glob(File.join(@root, "*.gemspec")).min || raise(Error, "no gemspec in #{@root}")
+      end
+
+      def gemspec_text = File.read(gemspec_path)
+
       def changelog_path = File.join(@root, "CHANGELOG.md")
+
       def readme_path = File.join(@root, "README.md")
+
       def relative(path) = path.delete_prefix("#{@root}/")
     end
   end

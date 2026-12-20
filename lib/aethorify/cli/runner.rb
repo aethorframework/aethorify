@@ -2,6 +2,7 @@
 
 require "thor"
 require_relative "help_route"
+require_relative "reporter"
 require_relative "../version"
 
 module Aethorify
@@ -43,19 +44,15 @@ module Aethorify
       def execute(argv)
         run_thor(argv)
       rescue *self::COMMAND_ERRORS => error
-        report_failure(error)
+        Reporter.new(io: $stderr).error(error.message)
+        1
       end
 
       def run_thor(argv)
-        start(CLI::HelpRoute.new(argv).to_a)
+        start(CLI::HelpRoute.new(argv, cli: self).to_a)
         0
       rescue SystemExit => error
         error.status
-      end
-
-      def report_failure(error)
-        warn "error  #{error.message}"
-        1
       end
 
       # Prints the version or the top-level help.

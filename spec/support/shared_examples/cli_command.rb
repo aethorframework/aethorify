@@ -31,7 +31,7 @@ RSpec.shared_examples "a CLI command" do |argv:, command_class:|
     end
 
     it "shows its own help" do
-      expect { described_class.run([*argv, "--help"]) }.to output(/Usage:\n\s+aethorify #{argv.join(" ")}/).to_stdout
+      expect { described_class.run([*argv, "--help"]) }.to output(/\AUsage:\s+aethorify #{argv.join(" ")}\n/).to_stdout
     end
 
     it "does not run when showing help" do

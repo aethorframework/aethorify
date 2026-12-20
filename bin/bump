@@ -11,7 +11,7 @@ if args[0].nil? || args.include?("-h") || args.include?("--help")
     Updates:
       - lib/aethorify/version.rb
       - CHANGELOG.md ([Unreleased] → dated section; empty Unreleased left for next cut)
-      - README.md install pins (~> and git tag fallback)
+      - README.md install pins (~> and git tag fallback), when it has them
       - Gemfile.lock
 
     Commit them in a pull request. Merging it into main publishes the version

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "aethorify/command_line"
+require "aethorify/cli/kit"
 require "aethorify/cli/identity"
 require "aethorify/cli/presence"
 require "aethorify/cli/commands/init"
@@ -34,4 +35,10 @@ RSpec.configure do |config|
   config.disable_monkey_patching!
   config.order = :random
   Kernel.srand config.seed
+
+  # The palette is the one of a dark 256-color terminal, whatever terminal runs the suite: detecting it
+  # would read COLORTERM and ask the real terminal for its background (OSC 11).
+  config.before do
+    AethorKit::Style.use_palette(AethorKit::Style::Palette.new(theme: :dark, truecolor: false))
+  end
 end

@@ -37,7 +37,7 @@ lib/
     operation.rb  organizer.rb      RUNTIME: what an app inherits from or includes
     operation_context.rb  json_api.rb  blueprint.rb  railtie.rb
     command_line.rb  cli.rb         entry of the command (called by exe/aethorify)
-    cli/                            THE COMMAND: Thor app, commands, reporter, prompts, identity
+    cli/                            THE COMMAND: Thor app, commands, reporter, prompts, identity (`kit.rb` gives `aethor-cli-kit` the version and wordmark)
       commands/                     one file per command (init, new_app, generate, update_*, upgrade_*)
     capabilities/                   WHAT INIT SETS UP: one directory per capability
       <capability>/<adapter>/       adapter.yml (files, gems), templates/, adapter.rb (code, if needed)
@@ -60,6 +60,7 @@ The command is the top layer: it calls capabilities, which use `apply` and `gemf
 |---|---|
 | A class an app inherits from or includes (`Aethorify::Operation`, `Aethorify::JsonApi`) | `lib/aethorify/<name>.rb` |
 | A command of `aethorify`, or what only the command uses (reporter, prompts, identity) | `lib/aethorify/cli/`, commands in `lib/aethorify/cli/commands/` |
+| A color, the logo, a spinner frame, the status column or the layout of the help | The gem `aethor-cli-kit` (its own repository), never a copy here. `lib/aethorify/cli/kit.rb` gives it the version and the wordmark |
 | Something every capability uses to write files (dry runs, skip rules, file history) | `lib/aethorify/apply/` |
 | Gemfile or lockfile parsing and editing | `lib/aethorify/gemfile/` |
 | A file, gem or edit one tool adds to an app | `lib/aethorify/capabilities/<capability>/<adapter>/` ([adding an adapter](workflows/adding-an-adapter.md)) |
@@ -124,7 +125,8 @@ controller that has no model with an rswag request spec (`aethorify g page` runs
 - A release is a merged version bump: the Release workflow publishes to RubyGems with trusted
   publishing. Canary builds a new app with the gem every Monday to catch breakage from new gem majors.
 - `bin/sandbox` builds the gem from the checkout and installs it in `~/.cache/aethorify/sandbox`, so a
-  change is tried the way a user gets it.
+  change is tried the way a user gets it. A gem the `Gemfile` takes from a local path is built and
+  installed there first.
 
 ## Public API, kept stable for apps
 

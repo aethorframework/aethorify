@@ -18,7 +18,7 @@ RSpec.describe Aethorify::CLI::GemSetup do
   describe "#call" do
     it "reports the step once" do
       setup.call
-      expect(io.string.scan("run    bundle install").size).to eq(1)
+      expect(io.string.scan("         run  bundle install").size).to eq(1)
     end
 
     it "pins the gems init added to the minor Bundler resolved" do
@@ -94,7 +94,7 @@ RSpec.describe Aethorify::CLI::GemSetup do
 
       it "says which gem its pin holds back" do
         setup.call
-        expect(io.string).to include("warn   Held back by its pin: rubocop 2.0.0")
+        expect(io.string).to include("        warn  Held back by its pin: rubocop 2.0.0")
       end
     end
 

@@ -4,6 +4,7 @@ RSpec.describe Aethorify::CLI::Spinner do
   subject(:spinner) { described_class.new(io) }
 
   let(:io) { StringIO.new }
+  let(:glyph) { AethorKit::Spinner::Bolt::GLYPH }
 
   context "when the output is not a terminal" do
     it "draws nothing" do
@@ -16,14 +17,16 @@ RSpec.describe Aethorify::CLI::Spinner do
   context "when the output is a terminal" do
     before { allow(io).to receive(:tty?).and_return(true) }
 
-    it "draws a frame with the seconds elapsed" do
+    it "draws the bolt with the seconds elapsed" do
       spinner.tick
-      expect(io.string).to include("#{described_class::FRAMES.first} 0s")
+      expect(io.string.gsub(/\e\[[0-9;]*m/, "")).to include("#{glyph} 0s")
     end
 
-    it "draws the next frame on each tick" do
+    it "draws the bolt in the next shade of the flicker on each tick" do
+      allow(AethorKit::Style).to receive(:color?).and_return(true)
       2.times { spinner.tick }
-      expect(io.string).to include(described_class::FRAMES[1])
+      shades = io.string.split(glyph).first(2).map { |part| part[/\e\[[0-9;]+m\z/] }
+      expect(shades.uniq.size).to eq(2)
     end
 
     it "erases what it drew" do

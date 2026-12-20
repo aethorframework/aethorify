@@ -11,6 +11,8 @@ bundle exec rspec
 bundle exec rubocop
 bundle exec reek lib spec dev     # always with a path: without one it checks nothing
 bin/sandbox new core              # build and install the gem, then create an app with it
+bin/sandbox build [--reset]       # only build and install (--reset: remove the installed gems first)
+bin/sandbox reset                 # remove the sandbox apps; `clean` removes the whole sandbox
 ```
 
 All three checks must pass with zero failures and offenses before a change is done. The gem ships only

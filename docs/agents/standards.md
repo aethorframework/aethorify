@@ -18,6 +18,17 @@ is in [`../architecture.md`](../architecture.md); the task checklists are in [`.
 - Code under `lib/aethorify/cli`, `apply`, `capabilities`, `gemfile`, `support` loads with
   `require_relative`. The runtime classes load with `autoload` in `lib/aethorify.rb`.
 
+## Terminal style
+
+- The palette, the logo, the report writer, the spinners and the help layout belong to `aethor-cli-kit`,
+  which `aethor` uses too. Change them there, never in `aethorify`: a copy here drifts from the other tool.
+- `aethorify` supplies only its version and wordmark (`lib/aethorify/cli/kit.rb`). Its reporter
+  (`lib/aethorify/cli/reporter.rb`) writes through `AethorKit::Report::Writer`.
+- A change in the kit that alters output changes every line `aethorify` prints. Take the new version in
+  its own change, note it in the CHANGELOG and review the `init` snapshot diff.
+- The kit comes from RubyGems (`~> 0.x` in `aethorify.gemspec`). To try an unreleased kit, point the
+  `Gemfile` at a checkout with `path:` for that branch only.
+
 ## Specs
 
 - Specs mirror paths: `lib/aethorify/apply/applicator.rb` is specified in

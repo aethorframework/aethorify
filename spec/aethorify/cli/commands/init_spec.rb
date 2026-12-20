@@ -74,7 +74,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       end
 
       it "plans every capability" do
-        expect(io.string).to include("run    Standardizing container/docker", "Dry-run complete for demo")
+        expect(io.string).to include("         run  Standardizing container/docker", "Dry-run complete for demo")
       end
 
       it "writes nothing" do
@@ -150,7 +150,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       end
 
       it "warns although nothing is left to apply" do
-        expect(second_run.string).to include("warn   aethor.yml /spec/runtime:")
+        expect(second_run.string).to include("        warn  aethor.yml /spec/runtime:")
       end
 
       it "applies nothing" do
@@ -172,7 +172,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       end
 
       it "reports completion" do
-        expect(io.string).to include("ok     Init complete for demo")
+        expect(io.string).to include("          ok  Init complete for demo")
       end
     end
 
@@ -259,7 +259,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
 
       it "skips the container capability on a second run" do
         run_init(CommandOptionsHelper.command_options(verbosity: :verbose))
-        expect(io.string).to include("skip   Skipping container/docker (already present)")
+        expect(io.string).to include("        skip  Skipping container/docker (already present)")
       end
     end
 
@@ -271,8 +271,8 @@ RSpec.describe Aethorify::CLI::Commands::Init do
 
       it "re-runs every capability" do
         expect(io.string).to include(
-          "run    Standardizing container/docker (force)",
-          "run    Standardizing quality/rspec_rubocop (force)",
+          "         run  Standardizing container/docker (force)",
+          "         run  Standardizing quality/rspec_rubocop (force)",
           "Dry-run complete (force) for demo",
         )
       end

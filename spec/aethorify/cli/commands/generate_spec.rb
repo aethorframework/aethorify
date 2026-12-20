@@ -67,7 +67,7 @@ RSpec.describe Aethorify::CLI::Commands::Generate do
       it "warns when RuboCop still reports offenses" do
         allow(changes).to receive(:autocorrect).and_return(false)
         generate.call
-        expect(io.string).to include("warn   RuboCop still reports offenses")
+        expect(io.string).to include("        warn  RuboCop still reports offenses")
       end
 
       it "runs aethor:page after Rails' controller for a page" do

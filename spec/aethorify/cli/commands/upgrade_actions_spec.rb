@@ -54,7 +54,7 @@ RSpec.describe Aethorify::CLI::Commands::UpgradeActions do
       end
 
       it "reports completion" do
-        expect(io.string).to include("ok     Actions upgraded")
+        expect(io.string).to include("          ok  Actions upgraded")
       end
     end
 
@@ -74,7 +74,7 @@ RSpec.describe Aethorify::CLI::Commands::UpgradeActions do
       end
 
       it "reports completion" do
-        expect(io.string).to include("ok     Would upgrade actions")
+        expect(io.string).to include("          ok  Would upgrade actions")
       end
     end
 

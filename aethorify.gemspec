@@ -37,6 +37,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   # The base classes and generators an app gets with `gem "aethorify"`.
+  spec.add_dependency "aethor-cli-kit", "~> 0.1.0"
   spec.add_dependency "blueprinter", "~> 1.0"
   spec.add_dependency "dry-operation", "~> 1.0"
   spec.add_dependency "dry-validation", "~> 1.0"
