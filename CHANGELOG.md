@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-20
+
+### Changed
+
+- The warning about a group of files `init` leaves alone is easier to read: it opens with what happened and what to do, then lists the files one to a line (`- app/views/docs/index.html.erb`), instead of one sentence that began with five paths. With `aethor-cli-kit` 0.1.1 the lines wrap under their own text.
+
+### Fixed
+
+- `script/helpers/container_rspec.sh` (the pre-commit and pre-push test hooks) only runs the specs in a Compose service that bind-mounts the checkout it is in. A service of the same name that runs another clone of the app (an aethor sandbox, a second workspace) used to answer, and the specs failed with `cannot load such file` for every file the checkout had and the clone did not. Now the script says which service does not mount the checkout and goes on as without a service: the host with `DATABASE_URL`, or the skip notice.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added

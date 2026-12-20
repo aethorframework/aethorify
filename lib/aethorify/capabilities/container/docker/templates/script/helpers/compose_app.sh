@@ -16,16 +16,46 @@ compose_app_service() {
   printf '%s' "${COMPOSE_APP_SERVICE:-$(basename "$(compose_app_root)")}"
 }
 
-# @return container id on stdout; exits non-zero when the service is not running
+# @return the ids of the running containers of the service, one per line (none when it is not running)
+compose_app_container_ids() {
+  docker ps -q --filter "label=com.docker.compose.service=$(compose_app_service)" || true
+}
+
+# More than one stack can run a service of this name (an aethor sandbox, a second workspace), so the
+# container is the one that runs this checkout, not the first one listed.
+#
+# @return the id of the container that bind-mounts this checkout, on stdout; exits non-zero when none does
 compose_app_container_id() {
-  local service id
-  service="$(compose_app_service)"
-  id="$(docker ps -q --filter "label=com.docker.compose.service=${service}" | head -n1 || true)"
-  if [[ -z "${id}" ]]; then
-    printf 'No running Compose service "%s". Start the stack (docker compose up -d) and retry.\n' "${service}" >&2
-    return 1
-  fi
-  printf '%s' "${id}"
+  local id
+  while IFS= read -r id; do
+    if [[ -n "${id}" ]] && compose_app_mounts_checkout "${id}"; then
+      printf '%s' "${id}"
+      return 0
+    fi
+  done < <(compose_app_container_ids)
+  printf 'No running Compose service "%s" that mounts this checkout. Start the stack (docker compose up -d) and retry.\n' \
+    "$(compose_app_service)" >&2
+  return 1
+}
+
+# @param $1 container id
+# @return the host directories the container bind-mounts, one per line
+compose_app_mount_sources() {
+  docker inspect --format '{{range .Mounts}}{{if eq .Type "bind"}}{{println .Source}}{{end}}{{end}}' "$1"
+}
+
+# A container runs this checkout only when it bind-mounts it: a stack of another clone (an aethor
+# sandbox, a second workspace) answers to the same service name but runs other code.
+#
+# @param $1 container id
+# @return 0 when the container bind-mounts this checkout, non-zero otherwise
+compose_app_mounts_checkout() {
+  local source root
+  root="$(cd "$(compose_app_root)" && pwd -P)"
+  while IFS= read -r source; do
+    [[ -n "${source}" && "$(cd "${source}" 2>/dev/null && pwd -P)" == "${root}" ]] && return 0
+  done < <(compose_app_mount_sources "$1")
+  return 1
 }
 
 # Derive test DATABASE_URL from the container's injected development URL.

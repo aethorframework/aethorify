@@ -121,10 +121,10 @@ files:
     sha256: c2e44d4b56b810015c03e5e51c9207f3c6ccab2655c8d2fa953ba8dfa5cdf899
     executable: false
   script/helpers/compose_app.sh:
-    sha256: 0e2328db7815b4beb368c54716dd0143f0aac60d943112bb247402b53900f0a6
+    sha256: 460b904f20c67829172531386c12495c8b38da14979fc3cb45155fa4274b48bf
     executable: true
   script/helpers/container_rspec.sh:
-    sha256: ba593f1bbd421bb594b1e635ae584cbdeae478284e49fbc37694d1a4bc3ac190
+    sha256: 5dbe6ce77333b075cb5c6816386442c304c6b2ccbbf651a409ef35a283e9044f
     executable: true
   script/helpers/unit_tests.sh:
     sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
@@ -158,7 +158,7 @@ files:
     executable: false
 report:
 - "         run  Standardizing container/docker"
-- "        skip  Unchanged script/helpers/compose_app.sh"
+- "          ok  Updated script/helpers/compose_app.sh"
 - "          ok  Updated script/helpers/container_rspec.sh"
 - "        skip  Unchanged Dockerfile.dev"
 - "        skip  Unchanged bin/docker-entrypoint.dev"
