@@ -40,10 +40,10 @@ files:
     sha256: 465dde3515ff3210da74ca65e6f6b2a0dfdcd7d07b1c6a473f821c06c31a9cab
     executable: false
   app/controllers/docs_controller.rb:
-    sha256: d1e749487ac806eed1cca090454d40a009be3cc5ba222b599c7199597fc59cc7
+    sha256: 46c4c893f4acde42af39cb774a3d0821efa6cdc2ca175ab9b4bd43c48533f527
     executable: false
-  app/lib/api_reference.rb:
-    sha256: d1f910cfeace17a69e2e1a8476c43c7207e84e4ec225b80402ffda1ee93cc21b
+  app/lib/openapi_documents.rb:
+    sha256: 783a35f186f2b8b291bfe5ee27f794b4b8015b68ee94d82289955f1ed9fa56c1
     executable: false
   app/operations/application_operation.rb:
     sha256: 3fc962d2726c5b4d4dc26080a44dbb642dfad1d5d4e58a6b78f1099b6c745bbb
@@ -52,7 +52,7 @@ files:
     sha256: b6c4a3f66252d95ad1f00b5c35854c9d349572aaff252039bf41424bbfe31205
     executable: false
   app/views/docs/index.html.erb:
-    sha256: 27156e0206d75c861fc06dafc35ad0517c66c97e54470246322b901635a4b61b
+    sha256: e843987eda9efa93ff92c8a370df39657edbe02195312e03711170365b87d03d
     executable: false
   bin/docker-entrypoint.dev:
     sha256: edb565ff5ce7d42c3bcf037f8374d2583dca2e6ded886c345e69557023264fe7
@@ -67,10 +67,10 @@ files:
     sha256: 8b2f96eccac6ea5ada511cc52f23e4d4af9e0f86df369c45e328810a015666a7
     executable: false
   docs/agents/standards.md:
-    sha256: b2ba20f90ac0783e5d6ce2a05a50ff3c266f8824b79e398d8b615203c16a2cf6
+    sha256: 66dce29cfeb22d98c96224698bb1de3d1bd18a952a5c8c60c4298a2efae55d27
     executable: false
   docs/architecture.md:
-    sha256: 2543a65e9b70aadaecaf27793d7bce3b9bb7b069fa57234becff5b69ea1fe659
+    sha256: c0d604ec3acbf79602a026b4bd96faf9d41db5bfd7a50b76cc2e032658bf7714
     executable: false
   docs/containers.md:
     sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
@@ -79,7 +79,7 @@ files:
     sha256: 8ab13994a8deb589a3a620ecf6810f35054af5d3a2679cd24aef9c3dc27eb7b2
     executable: false
   docs/workflows/adding-an-api-version.md:
-    sha256: 794b6344b79ace87334e71beaf5a023bb48795cb1eda1e3053204ef426a38ce4
+    sha256: 2cd58990d7be62c35a14e61af1b173e9a4cfc9a601c225f6908ee02563cdb07f
     executable: false
   docs/workflows/adding-an-endpoint.md:
     sha256: 2dec456980bb440eb1b2897d1cffd41faff729d4bca6d729a85591d8f775ed72
@@ -130,13 +130,13 @@ files:
     sha256: 59359ce985123dcbdd4eeb3c433db8717d58d0236d46dca6899bf99ac10d78c5
     executable: true
   spec/controllers/docs_controller_spec.rb:
-    sha256: 9b900444ff4d2ce3a7b7568b8b6e7d25adfb927d8d1666dd27ea36e9ef6b70a9
+    sha256: dacf32d2f160df2dc70f178a66cc167e95003deaaa021e0f343cad38654e6a25
     executable: false
   spec/factory_bot_spec.rb:
     sha256: dfa50bf4c47bef9005c149a5b013ad1c9a2d164aa48d170f713a88fd07ffea38
     executable: false
-  spec/lib/api_reference_spec.rb:
-    sha256: b9d60e411aae8ae6c67c15b653fa197317560cdf0f38ef5d67318804dfdfb5cf
+  spec/lib/openapi_documents_spec.rb:
+    sha256: 4a3c036cecbd00640bd2057585d146513e455162eded9bb3608114e08a6a39ac
     executable: false
   spec/rails_helper.rb:
     sha256: cc096ebbc8418afecf94acf0b8f4679f25be588c208ae7478225a3cdc6e37dd0
@@ -206,8 +206,8 @@ report:
 - "          ok  Updated spec/support/openapi_components.rb"
 - "          ok  Updated config/initializers/rswag_api.rb"
 - "          ok  Updated app/controllers/docs_controller.rb"
-- "          ok  Updated app/lib/api_reference.rb"
-- "          ok  Updated spec/lib/api_reference_spec.rb"
+- "          ok  Updated app/lib/openapi_documents.rb"
+- "          ok  Updated spec/lib/openapi_documents_spec.rb"
 - "          ok  Updated spec/controllers/docs_controller_spec.rb"
 - "          ok  Updated app/views/docs/index.html.erb"
 - "          ok  Updated public/scalar/standalone.js"

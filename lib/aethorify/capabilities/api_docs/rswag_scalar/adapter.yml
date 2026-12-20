@@ -17,11 +17,11 @@ files:
 - path: app/controllers/docs_controller.rb
   source: app/controllers/docs_controller.rb.tt
   force: skip_existing
-- path: app/lib/api_reference.rb
-  source: app/lib/api_reference.rb.tt
+- path: app/lib/openapi_documents.rb
+  source: app/lib/openapi_documents.rb.tt
   force: skip_existing
-- path: spec/lib/api_reference_spec.rb
-  source: spec/lib/api_reference_spec.rb.tt
+- path: spec/lib/openapi_documents_spec.rb
+  source: spec/lib/openapi_documents_spec.rb.tt
   force: skip_existing
 - path: spec/controllers/docs_controller_spec.rb
   source: spec/controllers/docs_controller_spec.rb.tt
@@ -62,8 +62,13 @@ together:
 - - app/controllers/docs_controller.rb
   - app/views/docs/index.html.erb
   - spec/controllers/docs_controller_spec.rb
-  - app/lib/api_reference.rb
-  - spec/lib/api_reference_spec.rb
+  - app/lib/openapi_documents.rb
+  - spec/lib/openapi_documents_spec.rb
+# Files an earlier aethorify wrote at another path. While the app has one changed, its group is left alone,
+# and one the app did not change stays while the group is left alone, since the files it keeps still call it.
+renamed:
+  app/lib/api_reference.rb: app/lib/openapi_documents.rb
+  spec/lib/api_reference_spec.rb: spec/lib/openapi_documents_spec.rb
 gems:
   default:
   - name: rswag-api

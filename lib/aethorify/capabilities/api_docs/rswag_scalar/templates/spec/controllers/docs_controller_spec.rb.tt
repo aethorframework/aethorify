@@ -12,7 +12,7 @@ RSpec.describe DocsController, type: :request do
   # Gives the page a service whose documents are these versions, whatever the app has (it grows its own).
   def stub_api_versions(*versions)
     versions.each { |version| write_document(version) }
-    allow(ApiReference).to receive(:new).and_return(ApiReference.new(root: docs_root))
+    allow(OpenapiDocuments).to receive(:new).and_return(OpenapiDocuments.new(root: docs_root))
   end
 
   def write_document(version)

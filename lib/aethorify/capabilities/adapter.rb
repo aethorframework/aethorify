@@ -109,7 +109,7 @@ module Aethorify
     # same app path replaces the parent's, `omit:` drops a file of the parent's, and its gems replace the
     # parent's group by group. Its `together:` groups (FileGroup) add to the parent's, without the files it
     # omits.
-    Manifest = Data.define(:capability, :name, :default, :dir, :files, :gems, :groups) do
+    Manifest = Data.define(:capability, :name, :default, :dir, :files, :gems, :groups, :renamed) do
       class << self
         # @param dir [String] the adapter's directory, with adapter.yml and templates/
         # @return [Manifest]
@@ -132,6 +132,7 @@ module Aethorify
             files: Array(document[:files]).map { |file| ManifestFile.from(file, templates) },
             gems: document.fetch(:gems, {}),
             groups: Array(document[:together]).map { |paths| FileGroup.new(paths:) },
+            renamed: document.fetch(:renamed, {}).to_h { |old, new| [old.to_s, new] },
           )
         end
       end
@@ -145,6 +146,7 @@ module Aethorify
           files: over(inherited),
           gems: parent.gems.merge(gems),
           groups: parent.groups.filter_map { |group| group.without(omit) } + groups,
+          renamed: parent.renamed.merge(renamed),
         )
       end
 
@@ -177,15 +179,28 @@ module Aethorify
       # @param app [AppFiles]
       # @return [Array<Hold>] the groups of files `init` leaves alone because the app changed some of them
       def holds(app)
-        groups.filter_map { |group| group.hold(files, app) }
+        moved = changed_before_rename(app)
+        groups.filter_map { |group| group.hold(files, app, moved) }
+      end
+
+      # @param app [AppFiles]
+      # @return [Hash{String => String}] the files the app has under the path an earlier aethorify wrote
+      #   them at (`renamed:`) and changed, with the path they have now: they still belong to their group
+      def changed_before_rename(app)
+        renamed.select { |old, _new| app.changed_since_written?(old) }
       end
 
       # @param app [AppFiles]
       # @return [Array<Apply::FileHistory::Entry>] the copies `init` removes before it writes
       #   (Capabilities.leftovers). While it leaves a group alone, none of the other adapters of its capability:
-      #   the files it keeps may be theirs, and still load theirs.
+      #   the files it keeps may be theirs, and still load theirs. Nor the file of a held group under the
+      #   path it had before it was renamed, which the files it keeps still call.
       def leftovers(app)
-        holds(app).empty? ? Capabilities.leftovers(self) : Capabilities.retired_copies(self)
+        held = holds(app)
+        return Capabilities.leftovers(self) if held.empty?
+
+        kept = held.flat_map(&:paths)
+        Capabilities.retired_copies(self).reject { |entry| kept.include?(renamed[entry.path]) }
       end
 
       # @param context [Apply::Context] the app
@@ -278,6 +293,13 @@ module Aethorify
       def current?(file)
         relative = file.path
         file?(relative) && file.left_by_init?(read(relative), context.vars)
+      end
+
+      # @param relative [String] a path an earlier aethorify wrote (FileHistory), current or retired
+      # @return [Boolean] whether the app has the file and it is none of the versions it wrote
+      def changed_since_written?(relative)
+        entry = Apply::FileHistory.entry(relative)
+        file?(relative) && !entry&.stale?(read(relative), context.vars)
       end
 
       # @param edits [Hash{String => #apply}] app files, each with its patch

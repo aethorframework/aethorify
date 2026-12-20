@@ -21,18 +21,20 @@ and loads nothing from a CDN.
 | `spec/swagger_helper.rb`, `spec/support/openapi_components.rb` | written once |
 | `swagger/v1/swagger.yaml` | written once |
 | `config/initializers/rswag_api.rb` | written once |
-| `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb`, `app/lib/api_reference.rb` | written once |
-| `spec/controllers/docs_controller_spec.rb`, `spec/lib/api_reference_spec.rb` | written once |
+| `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb`, `app/lib/openapi_documents.rb` | written once |
+| `spec/controllers/docs_controller_spec.rb`, `spec/lib/openapi_documents_spec.rb` | written once |
 | `public/scalar/standalone.js` (Scalar API Reference 1.88.0, licence next to it) | written once |
 | `public/aethor/brand.css`, `public/aethor/aethor-logo.svg` (the brand any viewer can use: palette, typeface, floating mark, credits) | written once |
 | `public/aethor/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
 | `public/scalar/aethor.css`, `public/scalar/aethor.js` (the brand on Scalar: its colors, the mark and the credits in its sidebar) | written once |
 
+`app/lib/api_reference.rb` and `spec/lib/api_reference_spec.rb` (0.7.1 and earlier) are the same two files under their old names (`renamed:` in `adapter.yml`): the app's changes to them count as changes to the group, and `init` removes them only when it updates the group.
+
 An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar
 page and its controller spec when it never changed them, and loses `public/rapidoc/rapidoc-min.js` when
 it is the copy `init` wrote.
 
-**Versions.** `ApiReference` finds the documents `swagger/v*/swagger.yaml`. With one version Scalar opens it. With several it gets one source per version, the newest first and the default, and shows a selector at the top of the sidebar; the version goes in the URL (`/#v1`, `/#v2`), so each one has a link. Every document is also served at `/api-docs/<version>/swagger.yaml`.
+**Versions.** `OpenapiDocuments` finds the documents `swagger/v*/swagger.yaml`. With one version Scalar opens it. With several it gets one source per version, the newest first and the default, and shows a selector at the top of the sidebar; the version goes in the URL (`/#v1`, `/#v2`), so each one has a link. Every document is also served at `/api-docs/<version>/swagger.yaml`.
 
 Gems: `rswag-api`, and `rswag-specs` (development and test).
 

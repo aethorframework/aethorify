@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-20
+
+### Fixed
+
+- The API docs page failed with `uninitialized constant ApiReference` in an app whose inflections declare the acronym `API` (`inflect.acronym("API")`): Zeitwerk then expects `api_reference.rb` to define `APIReference`. The class is now `OpenapiDocuments` (`app/lib/openapi_documents.rb`), a name no acronym touches. `init` removes the old `app/lib/api_reference.rb` and its spec when the app never changed them. When the app changed a docs file, `init` leaves the group alone as before, and keeps the old class and spec with it, since the files it keeps still call them. When the app changed only the old class or its spec, `init` leaves the group alone and names that file.
+
 ## [0.7.1] - 2026-12-20
 
 ### Changed

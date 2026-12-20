@@ -43,12 +43,12 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
       }
     end
 
-    # Scalar's settings, from the ApiReference class the adapter wrote, loaded apart from this suite's constants.
+    # Scalar's settings, from the OpenapiDocuments class the adapter wrote, loaded apart from this suite's constants.
     def configuration
       adapter.apply
       sandbox = Module.new
-      sandbox.module_eval(File.read(File.join(root, "app/lib/api_reference.rb")))
-      sandbox.const_get(:ApiReference)::OPTIONS
+      sandbox.module_eval(File.read(File.join(root, "app/lib/openapi_documents.rb")))
+      sandbox.const_get(:OpenapiDocuments)::OPTIONS
     end
 
     # Scalar only proxies requests in its standalone client (layout `web`); an empty proxyUrl keeps
@@ -83,7 +83,7 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
 
     it "replaces the RapiDoc page with the Scalar one" do
       adapter.apply
-      expect(File.read(view)).to include("/scalar/standalone.js", "ApiReference.new.configuration")
+      expect(File.read(view)).to include("/scalar/standalone.js", "OpenapiDocuments.new.configuration")
     end
 
     it "keeps a page the app changed" do
@@ -141,6 +141,78 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
     it "says it also when init leaves the adapter alone" do
       File.write(controller, "class DocsController < ActionController::Base; end\n")
       expect(adapter).to be_present.and(have_attributes(standing_warnings: [a_string_including("docs_controller")]))
+    end
+  end
+
+  describe "#apply, an app whose docs class still has the name it had before 0.7.2" do
+    def history
+      Aethorify::Apply::FileHistory
+    end
+
+    def controller
+      File.join(root, "app/controllers/docs_controller.rb")
+    end
+
+    def old_class
+      File.join(root, "app/lib/api_reference.rb")
+    end
+
+    def old_spec
+      File.join(root, "spec/lib/api_reference_spec.rb")
+    end
+
+    def old_controller
+      history.versions("app/controllers/docs_controller.rb").reverse.find { |body| body.include?("ApiReference") }
+    end
+
+    before do
+      adapter.apply
+      FileUtils.rm_f(File.join(root, "app/lib/openapi_documents.rb"))
+      FileUtils.rm_f(File.join(root, "spec/lib/openapi_documents_spec.rb"))
+      File.write(old_class, history.versions("app/lib/api_reference.rb").last)
+      File.write(old_spec, history.versions("spec/lib/api_reference_spec.rb").last)
+      File.write(controller, old_controller)
+    end
+
+    it "removes the old class and its spec when the app changed none of the docs files" do
+      adapter.apply
+      expect([File.exist?(old_class), File.exist?(old_spec)]).to eq([false, false])
+    end
+
+    it "keeps the old class the held controller still calls" do
+      File.write(controller, "#{old_controller}# mine\n")
+      adapter.apply
+      expect(File).to exist(old_class)
+    end
+
+    it "keeps the old spec the held controller still needs" do
+      File.write(controller, "#{old_controller}# mine\n")
+      adapter.apply
+      expect(File).to exist(old_spec)
+    end
+
+    it "leaves the docs files alone when the app changed only the old class" do
+      File.write(old_class, "class ApiReference; end\n")
+      adapter.apply
+      expect(File.read(controller)).to eq(old_controller)
+    end
+
+    it "keeps the changed old class" do
+      File.write(old_class, "class ApiReference; end\n")
+      adapter.apply
+      expect(File.read(old_class)).to eq("class ApiReference; end\n")
+    end
+
+    it "keeps the old class when the app changed only its spec" do
+      File.write(old_spec, "# mine\n")
+      adapter.apply
+      expect(File).to exist(old_class)
+    end
+
+    it "says which old file the app changed" do
+      File.write(old_class, "class ApiReference; end\n")
+      expect(adapter.warnings(adapter.apply))
+        .to contain_exactly(a_string_including("the app changed app/lib/api_reference.rb"))
     end
   end
 
