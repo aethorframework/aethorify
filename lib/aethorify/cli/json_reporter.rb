@@ -30,11 +30,19 @@ module Aethorify
     #         "changed": ["app/controllers/docs_controller.rb"],
     #       },
     #     ],
+    #     "gaps": [
+    #       {
+    #         "adapter": "api_docs/rswag_scalar",
+    #         "path": "spec/swagger_helper.rb",
+    #         "missing": ["OpenapiComponents"],
+    #       },
+    #     ],
     #   }
     #
     # +missing+ is an adapter `init` would apply, +present+ one it leaves alone. A hold is a group of files
     # that only work together, which `init` leaves as they are because the app changed the ones in
-    # +changed+. +version+ changes only when a key is removed or changes meaning.
+    # +changed+. A gap is a file `init` keeps because the app changed it, which lacks the names in
+    # +missing+ that the files `init` writes use. +version+ changes only when a key is removed or changes meaning.
     class JsonReporter
       VERSION = 1
 
@@ -43,7 +51,8 @@ module Aethorify
         @io = io
         @adapters = []
         @warnings = []
-        @holds = []
+        # What `init` lists apart from the warnings, by key of the document.
+        @lists = { holds: [], gaps: [] }
       end
 
       # @param _message [String]
@@ -80,14 +89,20 @@ module Aethorify
       # @param label [String] the adapter
       # @param holds [Array<Capabilities::Hold>]
       def holds(label, holds)
-        @holds.concat(holds.map { |hold| hold.to_h.merge(adapter: label) })
+        @lists[:holds].concat(holds.map { |hold| hold.to_h.merge(adapter: label) })
+      end
+
+      # @param label [String] the adapter
+      # @param gaps [Array<Capabilities::Gap>]
+      def gaps(label, gaps)
+        @lists[:gaps].concat(gaps.map { |gap| gap.to_h.merge(adapter: label) })
       end
 
       # Writes the document: `init` calls it last.
       #
       # @param _message [String]
       def ok(_message)
-        @io.puts(JSON.generate(version: VERSION, adapters: @adapters, warnings: @warnings, holds: @holds))
+        @io.puts(JSON.generate(version: VERSION, adapters: @adapters, warnings: @warnings, **@lists))
       end
 
       private

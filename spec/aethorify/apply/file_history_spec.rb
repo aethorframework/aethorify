@@ -4,9 +4,8 @@ RSpec.describe Aethorify::Apply::FileHistory do
   include TmpRoot
 
   let(:path) { "swagger/v1/swagger.yaml" }
-  let(:vars) { { alias: "mngr", app_alias: "mngr", workspace_name: "kataxna" } }
-  # What aethorify 0.1 wrote for `swagger/v1/swagger.yaml` in an app named mngr.
-  let(:earlier) { %(openapi: "3.0.1"\ninfo:\n  title: "mngr API V1"\n  version: v1\npaths: {}\n) }
+  let(:vars) { { alias: "cart", app_alias: "cart", workspace_name: "acme" } }
+  let(:earlier) { %(openapi: "3.0.1"\ninfo:\n  title: "cart API V1"\n  version: v1\npaths: {}\n) }
 
   describe ".earlier?" do
     it "recognises a file an earlier aethorify wrote, rendered with the app's vars" do
@@ -18,7 +17,7 @@ RSpec.describe Aethorify::Apply::FileHistory do
     end
 
     it "does not take the version of another app for one" do
-      expect(described_class.earlier?(path, earlier.sub("mngr", "core"), vars:)).to be(false)
+      expect(described_class.earlier?(path, earlier.sub("cart", "pay"), vars:)).to be(false)
     end
 
     it "is false without a file" do
@@ -28,6 +27,24 @@ RSpec.describe Aethorify::Apply::FileHistory do
     it "is false for a retired file, which init removes instead" do
       body = described_class::ENTRIES.fetch("app/operations/operation_context.rb").versions.first
       expect(described_class.earlier?("app/operations/operation_context.rb", body, vars:)).to be(false)
+    end
+  end
+
+  describe ".earlier?, for the file an installer of another gem wrote" do
+    let(:helper) { "spec/rails_helper.rb" }
+    let(:installed) { YAML.safe_load_file(described_class::FILE).dig(helper, "upstream", "versions").first }
+
+    it "recognises it" do
+      expect(described_class.earlier?(helper, installed, vars:)).to be(true)
+    end
+
+    it "recognises it after the app reformatted it" do
+      reformatted = "# frozen_string_literal: true\n\n#{installed.tr("'", '"')}"
+      expect(described_class.earlier?(helper, reformatted, vars:)).to be(true)
+    end
+
+    it "does not take it for one once the app changed its code" do
+      expect(described_class.earlier?(helper, "#{installed}require \"webmock/rspec\"\n", vars:)).to be(false)
     end
   end
 

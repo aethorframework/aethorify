@@ -2,6 +2,7 @@
 
 require "yaml"
 
+require_relative "ruby_code"
 require_relative "template_body"
 
 module Aethorify
@@ -10,7 +11,9 @@ module Aethorify
     # by dev/file_history.rb from the git history), and what `init` does with them:
     #
     # - a `current` file is still written once (skip_existing): when the app's file is one of its
-    #   versions, the app never changed it, and it gets the current template;
+    #   versions, the app never changed it, and it gets the current template. So it does when the file is
+    #   the one the installer of another gem wrote (`upstream`, such as `rails g rspec:install`), which an
+    #   app may have before it runs `init`;
     # - a `retired` file is no longer written, because it moved into the gem: LegacyCopies removes it
     #   when it is one of its versions, or always when the gem owned it (`convention`).
     #
@@ -18,8 +21,15 @@ module Aethorify
     module FileHistory
       FILE = File.expand_path("file_history.yml", __dir__)
 
-      # One app file and the versions an earlier aethorify wrote.
-      Entry = Data.define(:path, :status, :capability, :force, :erb, :versions) do
+      # One app file and the versions an earlier aethorify wrote, with the code (RubyCode) of each version
+      # an installer of another gem wrote.
+      Entry = Data.define(:path, :status, :capability, :force, :erb, :versions, :upstream) do
+        # @param force [String, nil]
+        # @param upstream [Array<Array>] the code of each version an installer wrote
+        def initialize(force: nil, upstream: [], **)
+          super
+        end
+
         # @return [Boolean]
         def retired?
           status == "retired"
@@ -30,18 +40,23 @@ module Aethorify
           force == "convention"
         end
 
-        # Compared byte by byte: a binary version (a font) is kept as binary in file_history.yml.
+        # An earlier aethorify's version is compared byte by byte (a binary one, a font, is kept as binary
+        # in file_history.yml); an installer's by its code, since the app may have reformatted it.
         #
         # @param body [String] the app's file
         # @param vars [Hash] the app's template vars
         # @return [Boolean] whether `init` may replace or remove the file: the gem owned it, or it is one
-        #   of the versions an earlier aethorify wrote, so the app never changed it
+        #   of the versions an earlier aethorify or an installer wrote, so the app never changed it
         def stale?(body, vars)
           bytes = body.b
-          convention? || versions.any? { |template| rendered(template, vars)&.b == bytes }
+          convention? || versions.any? { |template| rendered(template, vars)&.b == bytes } || installed?(body)
         end
 
         private
+
+        def installed?(body)
+          upstream.any? && upstream.include?(RubyCode.of(body))
+        end
 
         # An earlier template may read a var the current ones no longer pass: it does not match.
         def rendered(template, vars)
@@ -51,10 +66,10 @@ module Aethorify
         end
       end
 
-      DEFAULTS = { force: nil }.freeze
       ENTRIES = YAML.safe_load_file(FILE).to_h do |path, entry|
         fields = entry.slice("status", "capability", "force", "erb", "versions").transform_keys(&:to_sym)
-        [path, Entry.new(path:, **DEFAULTS.merge(fields))]
+        upstream = Array(entry.dig("upstream", "versions")).map { |body| RubyCode.of(body) }
+        [path, Entry.new(path:, upstream:, **fields)]
       end.freeze
 
       module_function
@@ -63,7 +78,8 @@ module Aethorify
       # @param body [String, nil] the app's file
       # @param vars [Hash]
       # @return [Boolean] whether a file `init` still writes once is a version the app never changed
-      #   (current entries are never `convention`, so stale means written by an earlier aethorify)
+      #   (current entries are never `convention`, so stale means written by an earlier aethorify or an
+      #   installer)
       def earlier?(path, body, vars:)
         return false unless body
 

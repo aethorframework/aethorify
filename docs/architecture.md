@@ -95,7 +95,12 @@ Each file an adapter writes has a policy in its `adapter.yml`:
 | `skip_existing` | Written once, then the app's. `init` replaces it only while it is a version an earlier aethorify wrote and the app never changed. Files an adapter lists under `together:` are replaced as a group, and none of them when the app changed some (`Capabilities::FileGroup`) |
 
 To recognise "a version an earlier aethorify wrote", `apply/file_history.yml` records every version of
-every such file, generated from the git history by `rake file_history`. It is never edited by hand.
+every such file, generated from the git history by `rake file_history`. It is never edited by hand. A
+file whose `upstream:` names the installer of another gem (`rails g rspec:install`, `rails g
+rswag:install`) also records what each release of that installer wrote, fetched from RubyGems. Those are
+compared by their code (`Apply::RubyCode`, Prism tokens without comments or layout), so an app that only
+reformatted them still gets the current template. A file the app changed whose code lacks a name in its
+`needs:` is reported on every run (`Capabilities::Gap`).
 
 An adapter can also **patch** a file the app owns (for example, make `ApplicationController` include
 `Aethorify::JsonApi`). A patch is a class with `.apply(body)` that returns the edited body, and it is

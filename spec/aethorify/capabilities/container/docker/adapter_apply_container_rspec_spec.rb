@@ -10,7 +10,7 @@ RSpec.describe Aethorify::Capabilities::Container::Docker::Adapter, "#apply" do
   let(:messages) { File.join(root, "messages") }
 
   before do
-    context = Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+    context = Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
     described_class.new(context).apply
   end
 
@@ -34,7 +34,7 @@ RSpec.describe Aethorify::Capabilities::Container::Docker::Adapter, "#apply" do
           case "${@: -1}" in
             #{inspected.join("\n      ")}
           esac ;;
-        exec) [[ "$3" == printenv ]] && echo "postgres://db/core_development" ;;
+        exec) [[ "$3" == printenv ]] && echo "postgres://db/cart_development" ;;
       esac
       exit 0
     SH

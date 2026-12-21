@@ -13,9 +13,9 @@ RSpec.describe Aethorify::Capabilities::Quality::RspecRubocop::ModuleCommentPatc
 
     it "keeps the indentation of a nested class" do
       patch = described_class.new("Application", "The app.")
-      body = "module Core\n  class Application < Rails::Application\n  end\nend\n"
+      body = "module Cart\n  class Application < Rails::Application\n  end\nend\n"
       expect(patch.apply(body))
-        .to eq("module Core\n  # The app.\n  class Application < Rails::Application\n  end\nend\n")
+        .to eq("module Cart\n  # The app.\n  class Application < Rails::Application\n  end\nend\n")
     end
 
     it "leaves a class that already has a comment" do

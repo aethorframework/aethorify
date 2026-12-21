@@ -33,21 +33,21 @@ RSpec.describe Dev::Sandbox do
     end
 
     it "runs the sandbox aethorify in the apps directory" do
-      sandbox.call(%w[new core])
+      sandbox.call(%w[new cart])
       expect(runner)
         .to have_received(:stream)
-        .with(File.join(home, "gems/bin/aethorify"), "new", "core", chdir: File.join(home, "apps"), env: sandbox.env)
+        .with(File.join(home, "gems/bin/aethorify"), "new", "cart", chdir: File.join(home, "apps"), env: sandbox.env)
     end
 
     it "is false when aethorify fails" do
       allow(runner).to receive(:stream).and_return(false)
-      expect(sandbox.call(%w[new core])).to be(false)
+      expect(sandbox.call(%w[new cart])).to be(false)
     end
 
     it "replaces an app left by an earlier run" do
-      FileUtils.mkdir_p(File.join(home, "apps/core"))
-      sandbox.call(%w[new core])
-      expect(File).not_to exist(File.join(home, "apps/core"))
+      FileUtils.mkdir_p(File.join(home, "apps/cart"))
+      sandbox.call(%w[new cart])
+      expect(File).not_to exist(File.join(home, "apps/cart"))
     end
 
     it "warns about untracked files that do not ship" do
@@ -135,7 +135,7 @@ RSpec.describe Dev::Sandbox do
 
   describe "#reset" do
     it "removes the apps and keeps the installed gems" do
-      FileUtils.mkdir_p([File.join(home, "apps/core"), File.join(home, "gems")])
+      FileUtils.mkdir_p([File.join(home, "apps/cart"), File.join(home, "gems")])
       sandbox.reset
       expect([File.exist?(File.join(home, "apps")), File.exist?(File.join(home, "gems"))]).to eq([false, true])
     end
@@ -171,8 +171,8 @@ RSpec.describe Dev::Sandbox do
 
   describe "#shell" do
     it "opens in the app directory" do
-      FileUtils.mkdir_p(File.join(home, "apps/core"))
-      expect(sandbox.shell("core").first).to eq(File.join(home, "apps/core"))
+      FileUtils.mkdir_p(File.join(home, "apps/cart"))
+      expect(sandbox.shell("cart").first).to eq(File.join(home, "apps/cart"))
     end
 
     it "opens in the apps directory without a name" do
@@ -181,9 +181,9 @@ RSpec.describe Dev::Sandbox do
     end
 
     it "puts the sandbox install first and marks the shell" do
-      FileUtils.mkdir_p(File.join(home, "apps/core"))
-      expect(sandbox.shell("core").last)
-        .to include(sandbox.env).and(include("AETHORIFY_SANDBOX_SHELL" => File.join(home, "apps/core")))
+      FileUtils.mkdir_p(File.join(home, "apps/cart"))
+      expect(sandbox.shell("cart").last)
+        .to include(sandbox.env).and(include("AETHORIFY_SANDBOX_SHELL" => File.join(home, "apps/cart")))
     end
 
     it "explains how to create a missing app" do

@@ -146,7 +146,7 @@ module Aethorify
           # that lists them apart.
           def say_warnings(adapter, messages)
             messages.each { |message| reporter.warn(message) }
-            reporter.holds(adapter.label, adapter.standing_holds)
+            adapter.report_standing(reporter)
           end
 
           def reporter

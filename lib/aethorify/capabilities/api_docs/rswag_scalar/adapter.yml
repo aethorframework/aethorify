@@ -8,12 +8,22 @@ files:
 - path: spec/swagger_helper.rb
   source: spec/swagger_helper.rb.erb
   force: skip_existing
+  upstream:
+    gem: rswag-specs
+    template: lib/generators/rswag/specs/install/templates/swagger_helper.rb
+    since: "2.0"
+  needs: [OpenapiComponents]
 - path: spec/support/openapi_components.rb
   source: spec/support/openapi_components.rb.tt
   force: skip_existing
 - path: config/initializers/rswag_api.rb
   source: config/initializers/rswag_api.rb.tt
   force: skip_existing
+  upstream:
+    gem: rswag-api
+    template: lib/generators/rswag/api/install/templates/rswag_api.rb
+    since: "2.0"
+  needs: [swagger_filter]
 - path: app/controllers/docs_controller.rb
   source: app/controllers/docs_controller.rb.tt
   force: skip_existing

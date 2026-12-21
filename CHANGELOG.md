@@ -1,5 +1,19 @@
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
+### Added
+
+- `init` says when it keeps a file the app changed that lacks what the files it writes use: a `spec/swagger_helper.rb` without `OpenapiComponents`, a `config/initializers/rswag_api.rb` without `swagger_filter`, a `spec/rails_helper.rb` without `SpecCoverage`. The warning names what is missing and how to take the current template, on every run. `init --dry-run --json` lists those files under `gaps` (the document stays at version 1).
+
+### Fixed
+
+- `init` replaces the files the installers of rswag and RSpec write (`config/initializers/rswag_api.rb`, `spec/swagger_helper.rb`, `spec/rails_helper.rb`, `spec/spec_helper.rb`) when the app never changed them. It used to keep them, since the app had them before `init` ran, so an app that had run `rails g rswag:install` never got the workspace's name and description in its OpenAPI document, nor one document per API version, and nothing said so. They are compared by their code, so an app that only reformatted them (`rubocop -a`) or edited their comments still gets the current template, and the comments it added to them go.
+
+### Changed
+
+- The `spec/controllers/docs_controller_spec.rb` that `init` writes names its example service `Cart & Co`. `init` updates the file in an app that never changed it.
+
 ## [0.7.2] - 2026-12-20
 
 ### Fixed

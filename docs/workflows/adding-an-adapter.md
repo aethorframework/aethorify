@@ -23,6 +23,15 @@ shared files. Read [`../architecture.md`](../architecture.md) first for what cap
   `executable: true` for scripts.
   - `convention`: the gem owns the file and `init` keeps it as the template is.
   - `skip_existing`: written once, then the app's.
+
+  A `skip_existing` file can also have:
+  - `upstream:` the installer of another gem that writes the same file (`gem`, the `template` in that
+    gem, and the first release to look at, `since`), such as `rails g rspec:install` for
+    spec/rails_helper.rb. An app that ran it before `init` has that file. `init` replaces it while the app
+    has not changed its code (comments and `rubocop -a` reformatting do not count).
+  - `needs:` the names a Ruby file must use for the adapter's other files to work (`[swagger_filter]`).
+    When `init` keeps the file because the app changed it and its code lacks one of them, `init` says so
+    on every run, and `init --dry-run --json` lists it under `gaps`.
 - `gems`: under their Gemfile group (`default`, `development`, `test`, `development_test`), with a
   `constraint` when aethorify's templates or generated code depend on the gem's major.
 - `extends: <adapter>`: for an adapter that differs from another of its capability in a few files. List
@@ -74,8 +83,11 @@ comments the classes `api` then patches, and `automation` reads the workflows th
 
 ## 4. File history
 
-If it replaces files an earlier aethorify wrote, or writes an app path another adapter of its capability
-writes too, run `bundle exec rake file_history`, so `init` recognises the versions apps never changed.
+If it replaces files an earlier aethorify wrote, writes an app path another adapter of its capability
+writes too, or declares an `upstream:`, run `bundle exec rake file_history`, so `init` recognises the
+versions apps never changed. It fetches an `upstream:` from RubyGems the first time and when its source
+changes, and keeps the versions it recorded otherwise; `bundle exec rake file_history UPSTREAM=refresh`
+fetches them all again, for a new release of the gem.
 
 ## 5. Check the switch
 

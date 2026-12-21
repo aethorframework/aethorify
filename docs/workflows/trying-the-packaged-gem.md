@@ -5,8 +5,8 @@
 Run it again after every change: it rebuilds and reinstalls.
 
 ```bash
-bin/sandbox new core                      # build, install, then `aethorify new core` in the sandbox
-bin/sandbox shell core                    # a shell in the app, with the sandbox `aethorify` first
+bin/sandbox new cart                      # build, install, then `aethorify new cart` in the sandbox
+bin/sandbox shell cart                    # a shell in the app, with the sandbox `aethorify` first
 aethorify g resource Order name:string -o
 exit                                      # back to the checkout
 bin/sandbox pwd                           # print the apps directory (`apps` is an alias)
@@ -22,8 +22,8 @@ bin/sandbox clean                         # remove the whole sandbox
   first builds that checkout, its own path gems first, and installs it in the sandbox gems, so the build
   works before the dependency is published.
 - To use the sandbox `aethorify` in the current shell instead, run `eval "$(bin/sandbox env)"`.
-- `new NAME` replaces an app left by an earlier run. `rake "sandbox[new core]"` does the same as
-  `bin/sandbox new core`.
+- `new NAME` replaces an app left by an earlier run. `rake "sandbox[new cart]"` does the same as
+  `bin/sandbox new cart`.
 
 ## Things to know
 

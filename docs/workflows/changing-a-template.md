@@ -12,7 +12,7 @@ Three things keep that safe: the file history, the snapshots, and a try in a rea
 3. **Rewrite the snapshots and read their diff:**
    `UPDATE_SNAPSHOTS=1 bundle exec rspec spec/aethorify/cli/commands/init_spec.rb -e snapshot`. The diff
    must show exactly the change you meant.
-4. **Try it in a real app.** [`bin/sandbox new core`](trying-the-packaged-gem.md), then run the app's own
+4. **Try it in a real app.** [`bin/sandbox new cart`](trying-the-packaged-gem.md), then run the app's own
    checks. Templates run under the app's RuboCop and Reek, not the gem's.
 5. **Note it** under `## [Unreleased]` in `CHANGELOG.md`.
 
