@@ -8,7 +8,7 @@ RSpec.describe Aethorify::Capabilities::Container::Docker::Adapter do
   let(:dockerfile_dev) { File.join(root, "Dockerfile.dev") }
 
   let(:context) do
-    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
   end
 
   describe "#apply" do
@@ -19,9 +19,9 @@ RSpec.describe Aethorify::Capabilities::Container::Docker::Adapter do
       before do
         adapter.apply
         File.write(File.join(helpers, "compose_app.sh"), <<~SH)
-          compose_app_service() { echo core; }
+          compose_app_service() { echo cart; }
           compose_app_container_id() { echo abc123def456; }
-          compose_app_test_database_url() { echo "postgres://db/core_test"; }
+          compose_app_test_database_url() { echo "postgres://db/cart_test"; }
         SH
         FileUtils.mkdir_p(bin)
         File.write(File.join(bin, "docker"), %(#!/usr/bin/env bash\necho "$@" >> "#{root}/docker_calls"\n))

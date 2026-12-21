@@ -8,7 +8,7 @@ RSpec.describe Aethorify::Capabilities::Guides::Agents::Adapter do
   let(:readme) { File.join(root, "README.md") }
 
   let(:context) do
-    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
   end
 
   describe "#apply" do
@@ -29,7 +29,7 @@ RSpec.describe Aethorify::Capabilities::Guides::Agents::Adapter do
 
     it "writes a README named after the app when there is none" do
       adapter.apply
-      expect(File.read(readme)).to start_with("# core\n").and(include("workspace"))
+      expect(File.read(readme)).to start_with("# cart\n").and(include("workspace"))
     end
 
     it "replaces the stub Rails writes" do

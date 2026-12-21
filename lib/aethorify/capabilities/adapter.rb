@@ -8,12 +8,14 @@ require_relative "../apply/file_entry"
 require_relative "../apply/file_history"
 require_relative "../apply/legacy_copies"
 require_relative "../apply/path_outcome"
+require_relative "../apply/ruby_code"
 require_relative "../apply/report"
 require_relative "../apply/template_body"
 require_relative "standing_holds"
 require_relative "../gemfile/additions"
 require_relative "../gemfile/catalog"
 require_relative "../gemfile/removal"
+require_relative "file_gap"
 require_relative "file_group"
 require_relative "switch"
 
@@ -23,8 +25,9 @@ module Aethorify
 
     # One file of a manifest: its app path, its template (relative to `templates`, the templates/
     # directory of the adapter that lists it), when `init` may write it (`convention` always,
-    # `skip_existing` once) and whether it is executable.
-    ManifestFile = Data.define(:path, :source, :force, :executable, :templates) do
+    # `skip_existing` once), whether it is executable, and the names its code must use for the adapter's
+    # other files to work (`needs:`, of a Ruby file).
+    ManifestFile = Data.define(:path, :source, :force, :executable, :templates, :needs) do
       class << self
         # @param file [Hash] a `files:` entry of adapter.yml
         # @param templates [String] the templates/ directory of the adapter that lists it
@@ -36,8 +39,18 @@ module Aethorify
             force: file.fetch(:force),
             executable: file.fetch(:executable, false),
             templates: templates,
+            needs: file.fetch(:needs, []),
           )
         end
+      end
+
+      # @param app [AppFiles]
+      # @return [Gap, nil] the names the app's file lacks, when `init` keeps it because the app changed it
+      def gap(app)
+        return if needs.empty? || !changed_by?(app)
+
+        missing = needs - Apply::RubyCode.names(app.read(path))
+        Gap.new(path:, missing:) unless missing.empty?
       end
 
       # @return [Boolean] whether the gem owns the file, so `init` keeps it as the template is
@@ -181,6 +194,13 @@ module Aethorify
       def holds(app)
         moved = changed_before_rename(app)
         groups.filter_map { |group| group.hold(files, app, moved) }
+      end
+
+      # @param app [AppFiles]
+      # @return [Array<Gap>] the files `init` keeps because the app changed them, which lack what the
+      #   adapter's other files use
+      def gaps(app)
+        files.filter_map { |file| file.gap(app) }
       end
 
       # @param app [AppFiles]

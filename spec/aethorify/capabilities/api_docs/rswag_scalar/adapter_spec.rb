@@ -10,7 +10,7 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
   let(:routes) { File.join(root, "config/routes.rb") }
 
   let(:context) do
-    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
   end
 
   before do
@@ -141,6 +141,45 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter do
     it "says it also when init leaves the adapter alone" do
       File.write(controller, "class DocsController < ActionController::Base; end\n")
       expect(adapter).to be_present.and(have_attributes(standing_warnings: [a_string_including("docs_controller")]))
+    end
+  end
+
+  describe "#apply, an app that ran the rswag installers" do
+    let(:initializer) { File.join(root, "config/initializers/rswag_api.rb") }
+
+    let(:installed) do
+      YAML
+        .safe_load_file(Aethorify::Apply::FileHistory::FILE)
+        .dig("config/initializers/rswag_api.rb", "upstream", "versions")
+        .last
+    end
+
+    before do
+      FileUtils.mkdir_p(File.dirname(initializer))
+    end
+
+    it "replaces the file the installer wrote" do
+      File.write(initializer, installed)
+      adapter.apply
+      expect(File.read(initializer)).to include("AETHOR_SERVICE_DISPLAY_NAME")
+    end
+
+    it "keeps the file once the app changed it, and says what it lacks" do
+      File.write(initializer, installed.sub("/swagger", "/docs"))
+      expect(adapter.warnings(adapter.apply)).to include(
+        a_string_including("init kept config/initializers/rswag_api.rb", "lacks swagger_filter"),
+      )
+    end
+
+    it "lists what the file lacks for the tools that read init" do
+      File.write(initializer, installed.sub("/swagger", "/docs"))
+      expect(adapter.standing_gaps.map(&:to_h))
+        .to eq([{ path: "config/initializers/rswag_api.rb", missing: %w[swagger_filter] }])
+    end
+
+    it "says nothing of a file the app changed that has what the others use" do
+      File.write(initializer, %(Rswag::Api.configure { |c| c.swagger_filter = ->(_doc, _env) {} }\n))
+      expect(adapter.standing_gaps).to be_empty
     end
   end
 

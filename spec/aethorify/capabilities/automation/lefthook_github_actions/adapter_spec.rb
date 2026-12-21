@@ -9,7 +9,7 @@ RSpec.describe Aethorify::Capabilities::Automation::LefthookGithubActions::Adapt
   let(:workflows) { File.join(root, ".github/workflows") }
 
   let(:context) do
-    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+    Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
   end
 
   before do

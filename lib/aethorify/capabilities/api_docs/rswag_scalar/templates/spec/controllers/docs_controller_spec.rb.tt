@@ -63,19 +63,19 @@ RSpec.describe DocsController, type: :request do
 
     context "when the Aethor workspace names and describes the service" do
       before do
-        ENV["AETHOR_SERVICE_DISPLAY_NAME"] = "Core & Co"
+        ENV["AETHOR_SERVICE_DISPLAY_NAME"] = "Cart & Co"
         ENV["AETHOR_SERVICE_DESCRIPTION"] = "What the workspace says."
       end
 
       it "titles the page with the name of the workspace" do
         get(root_path)
-        expect(response.body).to include("<title>Core &amp; Co</title>")
+        expect(response.body).to include("<title>Cart &amp; Co</title>")
       end
 
       it "serves the OpenAPI document with that name and description" do
         get("/api-docs/v1/swagger.yaml")
         expect(YAML.safe_load(response.body)["info"]).to include(
-          "title" => "Core & Co",
+          "title" => "Cart & Co",
           "description" => "What the workspace says.",
         )
       end

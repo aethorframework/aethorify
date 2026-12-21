@@ -28,6 +28,13 @@ and loads nothing from a CDN.
 | `public/aethor/fonts/exo-2-latin-{400,600}.woff2` (Exo 2, SIL OFL 1.1, `OFL-Exo2.txt` next to them) | written once |
 | `public/scalar/aethor.css`, `public/scalar/aethor.js` (the brand on Scalar: its colors, the mark and the credits in its sidebar) | written once |
 
+An app that ran `rails g rswag:install` before `init` has the installer's `spec/swagger_helper.rb` and
+`config/initializers/rswag_api.rb` (`upstream:` in `adapter.yml`). `init` replaces them while the app has
+not changed their code; reformatting and comments do not count, and the app's own comments go with them.
+When the app changed one, `init` keeps it and, on every run, says what it lacks: `OpenapiComponents` in
+`spec/swagger_helper.rb` (the named schemas of `spec/openapi/`), `swagger_filter` in the initializer (the
+name and description the workspace gives the service).
+
 `app/lib/api_reference.rb` and `spec/lib/api_reference_spec.rb` (0.7.1 and earlier) are the same two files under their old names (`renamed:` in `adapter.yml`): the app's changes to them count as changes to the group, and `init` removes them only when it updates the group.
 
 An app set up with RapiDoc (0.2.x and earlier) that does not choose `rswag_rapidoc` gets the Scalar

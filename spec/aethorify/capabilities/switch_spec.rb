@@ -152,7 +152,7 @@ RSpec.describe Aethorify::Capabilities::Switch do
   # the app had.
   describe ".used?, with the api_docs adapters" do
     let(:context) do
-      Aethorify::Apply::Context.new(root: app_root, vars: { "app_alias" => "core", "workspace_name" => "acme" })
+      Aethorify::Apply::Context.new(root: app_root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
     end
 
     def scalar = Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter

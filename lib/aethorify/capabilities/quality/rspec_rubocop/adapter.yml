@@ -20,9 +20,18 @@ files:
 - path: spec/spec_helper.rb
   source: spec/spec_helper.rb.tt
   force: skip_existing
+  upstream:
+    gem: rspec-core
+    template: lib/rspec/core/project_initializer/spec/spec_helper.rb
+    since: "3.12"
 - path: spec/rails_helper.rb
   source: spec/rails_helper.rb.tt
   force: skip_existing
+  upstream:
+    gem: rspec-rails
+    template: lib/generators/rspec/install/templates/spec/rails_helper.rb
+    since: "6.0"
+  needs: [SpecCoverage]
 - path: spec/factory_bot_spec.rb
   source: spec/factory_bot_spec.rb.tt
   force: skip_existing

@@ -19,8 +19,15 @@
 # HEAD left it, then the working tree. A branch's own commits are left out, its last one included: a
 # squash merge drops them, and the working tree is what the last one holds once committed. So the file is
 # the same before and after a commit, on the branch and, once squashed, on main.
+#
+# A file whose `upstream:` names the installer of another gem that writes it too (`rails g rspec:install`)
+# also records each version that installer wrote, fetched from RubyGems (dev/upstream_templates.rb). The
+# recorded ones stay while the `upstream:` stays the same, so it runs offline; fetch them again with
+# `bundle exec rake file_history UPSTREAM=refresh` when the gem releases a new template.
 require "open3"
 require "yaml"
+
+require_relative "upstream_templates"
 
 # Maintainer tools of the aethorify checkout (`dev/`): not part of the gem.
 module Dev
@@ -37,8 +44,9 @@ module Dev
     YAML
 
     # One file a manifest (or the old contract) lists: the capability that writes it, its app path, its
-    # template (a path in the checkout), its policy and whether its adapter is the default one.
-    Entry = Data.define(:capability, :path, :source, :force, :default) do
+    # template (a path in the checkout), its policy, whether its adapter is the default one and the
+    # installer of another gem that writes it too (`upstream:`, a Hash), if any.
+    Entry = Data.define(:capability, :path, :source, :force, :default, :upstream) do
       class << self
         # @param manifest [Hash] a parsed adapter.yml
         # @param dir [String] the adapter's directory in the checkout
@@ -61,20 +69,22 @@ module Dev
             source: "#{templates}/#{file.fetch("source")}",
             force: file.fetch("force"),
             default: false,
+            upstream: file["upstream"],
           )
         end
       end
 
-      # @param versions [Array<String>] every version written
-      # @param template [String] the current template
-      # @param shared [Array<String>] the current templates of every adapter that writes the file, when
-      #   more than one does: an app may have any of them
-      # @return [Hash, nil] the record of a file still written once, when it had earlier versions
-      def current_record(versions, template, shared = [])
-        return unless force == "skip_existing"
+      # @param earlier [Array<String>] the versions written before the current template, and the current
+      #   templates of the other adapters that write the file (an app may have any of them)
+      # @param templates [UpstreamTemplates] the versions the installers of other gems wrote
+      # @return [Hash, nil] the record of a file still written once, when it had earlier versions or an
+      #   installer writes it (`upstream`)
+      def current_record(earlier, templates)
+        installed = upstream && templates.record(path, upstream)
+        return unless force == "skip_existing" && (earlier.any? || installed)
 
-        earlier = (versions - [template]) | shared
-        { "status" => "current", "capability" => capability, "erb" => erb?, "versions" => earlier } if earlier.any?
+        record = { "status" => "current", "capability" => capability, "erb" => erb?, "versions" => earlier }
+        installed ? record.merge("upstream" => installed) : record
       end
 
       # @param versions [Array<String>]
@@ -256,9 +266,12 @@ module Dev
     end
 
     # @param root [String] the checkout
-    def initialize(root)
+    # @param upstream [UpstreamTemplates, nil] the versions the installers of other gems wrote; by default
+    #   the ones file_history.yml records, fetched again from RubyGems with `UPSTREAM=refresh`
+    def initialize(root, upstream: UpstreamTemplates.of_checkout(root, File.join(root, OUTPUT)))
       @root = root
       @git = Git.new(root)
+      @upstream = upstream
     end
 
     # @return [Hash] the counts of current and retired files written
@@ -281,7 +294,8 @@ module Dev
 
     def record_for(path, last, versions)
       now = tree.current.fetch(path) { return last.retired_record(versions) }
-      now.current_record(versions, tree.read(now), tree.shared_templates(path))
+      earlier = (versions - [tree.read(now)]) | tree.shared_templates(path)
+      now.current_record(earlier, @upstream)
     end
 
     def tree
