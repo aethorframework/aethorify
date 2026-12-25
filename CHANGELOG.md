@@ -1,5 +1,22 @@
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+### Changed
+
+- The API reference page at the root of the app is [aethor-docs-engine](https://github.com/aethorframework/docs-engine), a gem the app mounts, instead of files `init` copied into it. `api_docs` adds the gem (`~> 0.1.1`), mounts it last in `config/routes.rb` (at `/`, or at `/docs` when the app has its own root, which `init` says), and writes `config/initializers/aethor_docs.rb` and `spec/requests/docs_spec.rb`. The page is the one it was: Scalar with the Aethor brand, one document per API version with a selector, the same access by environment (`DOCS_BASIC_AUTH_USER` and `DOCS_BASIC_AUTH_PASSWORD` in staging, 404 in production), nothing loaded from another host. A new viewer or brand now reaches the app with a `bundle update aethor-docs-engine`.
+- `rswag_rapidoc` is the same files with `config.viewer = :rapidoc`. The RapiDoc page now has the version selector and the Aethor brand too.
+- aethorify no longer ships the viewers' bundles and fonts (about 5.5 MB), and `THIRD_PARTY_LICENSES.md` goes with them: the engine and `aethor-design-system` ship them, with their licences.
+
+### Migration
+
+An app set up by 0.8.0 or earlier has the page in its own tree. `init` moves it to the engine:
+
+- It removes each file of the old page the app never changed: `app/controllers/docs_controller.rb`, `app/views/docs/index.html.erb`, `app/lib/openapi_documents.rb` (`app/lib/api_reference.rb` before 0.7.2), their specs, and `public/scalar/`, `public/aethor/` and `public/rapidoc/rapidoc-min.js`.
+- It replaces `root "docs#index"` with the engine's mount.
+- When the app changed the controller, the view, the documents class or their specs, `init` keeps all of them, the files under `public/` they load and the root, does not mount the engine nor write its initializer and request spec, and says so on every run (`init --dry-run --json` lists them under `holds`). To move to the engine, delete those files and `root "docs#index"`, and run `aethorify init` again; a page of your own goes in `app/views/aethor_docs/pages/show.html.erb`.
+- The excludes `init` added for `DocsController` to `.reek.yml` and `.rubocop.yml` stay; delete them once the controller is gone.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added

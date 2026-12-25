@@ -17,6 +17,7 @@ require_relative "../gemfile/catalog"
 require_relative "../gemfile/removal"
 require_relative "file_gap"
 require_relative "file_group"
+require_relative "superseded_group"
 require_relative "switch"
 
 module Aethorify
@@ -121,8 +122,8 @@ module Aethorify
     # the same capability starts from its files and gems and lists only what differs: a file of the
     # same app path replaces the parent's, `omit:` drops a file of the parent's, and its gems replace the
     # parent's group by group. Its `together:` groups (FileGroup) add to the parent's, without the files it
-    # omits.
-    Manifest = Data.define(:capability, :name, :default, :dir, :files, :gems, :groups, :renamed) do
+    # omits, and so do its `superseded:` groups (SupersededGroup).
+    Manifest = Data.define(:capability, :name, :default, :dir, :files, :gems, :groups, :renamed, :superseded) do
       class << self
         # @param dir [String] the adapter's directory, with adapter.yml and templates/
         # @return [Manifest]
@@ -144,9 +145,18 @@ module Aethorify
             dir: dir,
             files: Array(document[:files]).map { |file| ManifestFile.from(file, templates) },
             gems: document.fetch(:gems, {}),
+            **groups_of(document),
+          )
+        end
+
+        # The files that go together: its own (`together:`), its own under the path they had before
+        # (`renamed:`), and those of an earlier aethorify that its files replace (`superseded:`).
+        def groups_of(document)
+          {
             groups: Array(document[:together]).map { |paths| FileGroup.new(paths:) },
             renamed: document.fetch(:renamed, {}).to_h { |old, new| [old.to_s, new] },
-          )
+            superseded: Array(document[:superseded]).map { |group| SupersededGroup.from(group) },
+          }
         end
       end
 
@@ -160,6 +170,7 @@ module Aethorify
           gems: parent.gems.merge(gems),
           groups: parent.groups.filter_map { |group| group.without(omit) } + groups,
           renamed: parent.renamed.merge(renamed),
+          superseded: parent.superseded + superseded,
         )
       end
 
@@ -190,10 +201,18 @@ module Aethorify
       end
 
       # @param app [AppFiles]
-      # @return [Array<Hold>] the groups of files `init` leaves alone because the app changed some of them
+      # @return [Array<Hold, SupersededHold>] the groups of files `init` leaves alone because the app changed some
+      #   of them: groups of its own files, and groups of files an earlier aethorify wrote that its files replace
       def holds(app)
         moved = changed_before_rename(app)
-        groups.filter_map { |group| group.hold(files, app, moved) }
+        groups.filter_map { |group| group.hold(files, app, moved) } + superseded_holds(app)
+      end
+
+      # @param app [AppFiles]
+      # @return [Array<SupersededHold>] the groups of files an earlier aethorify wrote that `init` keeps, since the
+      #   app changed one, instead of writing the files that replace them
+      def superseded_holds(app)
+        superseded.filter_map { |group| group.hold(app) }
       end
 
       # @param app [AppFiles]
@@ -214,13 +233,25 @@ module Aethorify
       # @return [Array<Apply::FileHistory::Entry>] the copies `init` removes before it writes
       #   (Capabilities.leftovers). While it leaves a group alone, none of the other adapters of its capability:
       #   the files it keeps may be theirs, and still load theirs. Nor the file of a held group under the
-      #   path it had before it was renamed, which the files it keeps still call.
+      #   path it had before it was renamed, which the files it keeps still call, nor a file it keeps.
       def leftovers(app)
         held = holds(app)
         return Capabilities.leftovers(self) if held.empty?
 
-        kept = held.flat_map(&:paths)
-        Capabilities.retired_copies(self).reject { |entry| kept.include?(renamed[entry.path]) }
+        kept = kept_paths(held)
+        Capabilities.retired_copies(self).reject { |entry| kept.include?(entry.path) }
+      end
+
+      # @param held [Array<Hold, SupersededHold>]
+      # @return [Array<String>] the files the groups keep, and those of them under the path they had before
+      def kept_paths(held)
+        held.flat_map(&:paths).then { |kept| kept + renamed_before(kept) }
+      end
+
+      # @param paths [Array<String>]
+      # @return [Array<String>] the paths an earlier aethorify wrote those files at (`renamed:`)
+      def renamed_before(paths)
+        renamed.filter_map { |old, new| old if paths.include?(new) }
       end
 
       # @param context [Apply::Context] the app
@@ -234,9 +265,10 @@ module Aethorify
       end
 
       # @param app [AppFiles]
-      # @return [Array<ManifestFile>] the files `init` may write: all but those of the groups it leaves alone
+      # @return [Array<ManifestFile>] the files `init` may write: all but those of the groups it leaves alone, and
+      #   those that replace a group it keeps
       def updatable(app)
-        held = holds(app).flat_map(&:paths)
+        held = holds(app).flat_map(&:withheld)
         files.reject { |file| held.include?(file.path) }
       end
 

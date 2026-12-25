@@ -10,7 +10,6 @@ Read [`../architecture.md`](../architecture.md) to know where things are and
 | Change what `init` writes in an app (a template or an `adapter.yml`) | [changing-a-template.md](changing-a-template.md) |
 | Add or change an `aethorify` command | [adding-a-command.md](adding-a-command.md) |
 | Change `aethorify g endpoint` or `aethor:endpoint` | [changing-the-endpoint-generator.md](changing-the-endpoint-generator.md) |
-| Replace a vendored build (Scalar, RapiDoc, fonts) | [updating-a-vendored-build.md](updating-a-vendored-build.md) |
 | Raise the cap of a gem or of Rails | [raising-a-gem-cap.md](raising-a-gem-cap.md) |
 | Try my change the way a user gets the gem | [trying-the-packaged-gem.md](trying-the-packaged-gem.md) |
 | Publish a version | [releasing.md](releasing.md) |

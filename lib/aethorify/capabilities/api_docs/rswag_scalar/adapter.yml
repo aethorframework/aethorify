@@ -24,65 +24,47 @@ files:
     template: lib/generators/rswag/api/install/templates/rswag_api.rb
     since: "2.0"
   needs: [swagger_filter]
-- path: app/controllers/docs_controller.rb
-  source: app/controllers/docs_controller.rb.tt
+- path: config/initializers/aethor_docs.rb
+  source: config/initializers/aethor_docs.rb.tt
   force: skip_existing
-- path: app/lib/openapi_documents.rb
-  source: app/lib/openapi_documents.rb.tt
-  force: skip_existing
-- path: spec/lib/openapi_documents_spec.rb
-  source: spec/lib/openapi_documents_spec.rb.tt
-  force: skip_existing
-- path: spec/controllers/docs_controller_spec.rb
-  source: spec/controllers/docs_controller_spec.rb.tt
-  force: skip_existing
-- path: app/views/docs/index.html.erb
-  source: app/views/docs/index.html.erb.tt
-  force: skip_existing
-- path: public/scalar/standalone.js
-  source: public/scalar/standalone.js
-  force: skip_existing
-- path: public/scalar/aethor.css
-  source: public/scalar/aethor.css
-  force: skip_existing
-- path: public/scalar/aethor.js
-  source: public/scalar/aethor.js
-  force: skip_existing
-- path: public/aethor/brand.css
-  source: public/aethor/brand.css
-  force: skip_existing
-- path: public/aethor/aethor-logo.svg
-  source: public/aethor/aethor-logo.svg
-  force: skip_existing
-- path: public/aethor/fonts/exo-2-latin-400.woff2
-  source: public/aethor/fonts/exo-2-latin-400.woff2
-  force: skip_existing
-- path: public/aethor/fonts/exo-2-latin-600.woff2
-  source: public/aethor/fonts/exo-2-latin-600.woff2
-  force: skip_existing
-- path: public/aethor/fonts/OFL-Exo2.txt
-  source: public/aethor/fonts/OFL-Exo2.txt
+- path: spec/requests/docs_spec.rb
+  source: spec/requests/docs_spec.rb.tt
   force: skip_existing
 - path: swagger/v1/swagger.yaml
   source: swagger/v1/swagger.yaml.erb
   force: skip_existing
-# Files that only work together: init updates them together, and leaves them all as they are when the
-# app changed some of them (see Capabilities::FileGroup).
-together:
-- - app/controllers/docs_controller.rb
+# The API reference page earlier aethorify versions wrote into the app, which aethor-docs-engine replaces (the files
+# of `by:`, and the mount). init removes it while the app changed none of `paths:`; when it changed one, init keeps
+# them, and the files the page loads (`loads:`), with the page's root route, and neither writes the files of `by:`
+# nor mounts the engine (see Capabilities::SupersededGroup).
+superseded:
+- by:
+  - config/initializers/aethor_docs.rb
+  - spec/requests/docs_spec.rb
+  paths:
+  - app/controllers/docs_controller.rb
   - app/views/docs/index.html.erb
   - spec/controllers/docs_controller_spec.rb
   - app/lib/openapi_documents.rb
   - spec/lib/openapi_documents_spec.rb
-# Files an earlier aethorify wrote at another path. While the app has one changed, its group is left alone,
-# and one the app did not change stays while the group is left alone, since the files it keeps still call it.
-renamed:
-  app/lib/api_reference.rb: app/lib/openapi_documents.rb
-  spec/lib/api_reference_spec.rb: spec/lib/openapi_documents_spec.rb
+  - app/lib/api_reference.rb
+  - spec/lib/api_reference_spec.rb
+  loads:
+  - public/scalar/standalone.js
+  - public/scalar/aethor.css
+  - public/scalar/aethor.js
+  - public/aethor/brand.css
+  - public/aethor/aethor-logo.svg
+  - public/aethor/fonts/exo-2-latin-400.woff2
+  - public/aethor/fonts/exo-2-latin-600.woff2
+  - public/aethor/fonts/OFL-Exo2.txt
+  - public/rapidoc/rapidoc-min.js
 gems:
   default:
   - name: rswag-api
     constraint: "~> 2.0"
+  - name: aethor-docs-engine
+    constraint: "~> 0.1.1"
   development_test:
   - name: rswag-specs
     constraint: "~> 2.0"

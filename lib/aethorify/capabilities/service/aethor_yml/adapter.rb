@@ -17,7 +17,7 @@ module Aethorify
           FILE = "aethor.yml"
           DOCUMENTS = "swagger/v*/swagger.yaml"
           VERSION = %r{/v(\d+)/swagger\.yaml\z}
-          # The version a service starts with, before its document is generated (OpenapiDocuments::FIRST).
+          # The version a service starts with, before its document is generated (AethorDocs::Sources::Files::FIRST).
           FIRST_VERSION = "v1"
 
           # The edit of `spec.api`: the versions that have a document, written when the file exists.

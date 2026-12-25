@@ -1,25 +1,10 @@
-# The rswag_rapidoc adapter of the api_docs capability: rswag_scalar with RapiDoc as the page that
-# renders the OpenAPI document. It lists only what differs; everything else is rswag_scalar's.
+# The rswag_rapidoc adapter of the api_docs capability: rswag_scalar with RapiDoc as the viewer of the API reference
+# page. It lists only what differs; everything else is rswag_scalar's.
 ---
 capability: api_docs
 adapter: rswag_rapidoc
 extends: rswag_scalar
-omit:
-- public/scalar/standalone.js
-- public/scalar/aethor.css
-- public/scalar/aethor.js
-- public/aethor/brand.css
-- public/aethor/aethor-logo.svg
-- public/aethor/fonts/exo-2-latin-400.woff2
-- public/aethor/fonts/exo-2-latin-600.woff2
-- public/aethor/fonts/OFL-Exo2.txt
 files:
-- path: spec/controllers/docs_controller_spec.rb
-  source: spec/controllers/docs_controller_spec.rb.tt
-  force: skip_existing
-- path: app/views/docs/index.html.erb
-  source: app/views/docs/index.html.erb.tt
-  force: skip_existing
-- path: public/rapidoc/rapidoc-min.js
-  source: public/rapidoc/rapidoc-min.js
+- path: config/initializers/aethor_docs.rb
+  source: config/initializers/aethor_docs.rb.tt
   force: skip_existing

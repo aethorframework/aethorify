@@ -71,6 +71,34 @@ RSpec.describe Aethorify::Apply::FileHistory do
     end
   end
 
+  describe "Entry#stale?, for a file recorded by its digests" do
+    let(:bundle) { "/* a viewer's bundle */\n" }
+
+    let(:entry) do
+      described_class::Entry.new(
+        path: "public/viewer/bundle.js",
+        status: "retired",
+        capability: "api_docs",
+        force: "skip_existing",
+        erb: false,
+        digests: [Digest::SHA256.hexdigest(bundle)],
+      )
+    end
+
+    it "recognises the bytes an earlier aethorify wrote" do
+      expect(entry.stale?(bundle, {})).to be(true)
+    end
+
+    it "does not take other bytes for them" do
+      expect(entry.stale?("#{bundle}// mine\n", {})).to be(false)
+    end
+
+    it "records the viewers' bundles in file_history.yml by their digests" do
+      expect(described_class.entry("public/scalar/standalone.js"))
+        .to have_attributes(versions: [], digests: [/\A\h{64}\z/])
+    end
+  end
+
   describe ".retired" do
     it "lists the files a capability removes" do
       expect(described_class.retired("operations").map(&:path))

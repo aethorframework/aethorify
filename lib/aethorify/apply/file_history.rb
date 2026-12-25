@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "yaml"
 
 require_relative "ruby_code"
@@ -17,16 +18,19 @@ module Aethorify
     # - a `retired` file is no longer written, because it moved into the gem: LegacyCopies removes it
     #   when it is one of its versions, or always when the gem owned it (`convention`).
     #
-    # Versions of ERB templates are rendered with the app's vars before they are compared.
+    # Versions of ERB templates are rendered with the app's vars before they are compared. A retired file whose
+    # versions are large (a viewer's bundle) has their SHA-256 (`digests`) instead.
     module FileHistory
       FILE = File.expand_path("file_history.yml", __dir__)
 
-      # One app file and the versions an earlier aethorify wrote, with the code (RubyCode) of each version
-      # an installer of another gem wrote.
-      Entry = Data.define(:path, :status, :capability, :force, :erb, :versions, :upstream) do
+      # One app file and the versions an earlier aethorify wrote (or their SHA-256), with the code (RubyCode) of
+      # each version an installer of another gem wrote.
+      Entry = Data.define(:path, :status, :capability, :force, :erb, :versions, :digests, :upstream) do
         # @param force [String, nil]
+        # @param versions [Array<String>]
+        # @param digests [Array<String>] the SHA-256 of each version, for a file whose versions are not kept
         # @param upstream [Array<Array>] the code of each version an installer wrote
-        def initialize(force: nil, upstream: [], **)
+        def initialize(force: nil, versions: [], digests: [], upstream: [], **)
           super
         end
 
@@ -49,10 +53,16 @@ module Aethorify
         #   of the versions an earlier aethorify or an installer wrote, so the app never changed it
         def stale?(body, vars)
           bytes = body.b
-          convention? || versions.any? { |template| rendered(template, vars)&.b == bytes } || installed?(body)
+          convention? ||
+            versions.any? { |template| rendered(template, vars)&.b == bytes } ||
+            digested?(bytes) || installed?(body)
         end
 
         private
+
+        def digested?(bytes)
+          digests.any? && digests.include?(Digest::SHA256.hexdigest(bytes))
+        end
 
         def installed?(body)
           upstream.any? && upstream.include?(RubyCode.of(body))
@@ -67,7 +77,7 @@ module Aethorify
       end
 
       ENTRIES = YAML.safe_load_file(FILE).to_h do |path, entry|
-        fields = entry.slice("status", "capability", "force", "erb", "versions").transform_keys(&:to_sym)
+        fields = entry.slice("status", "capability", "force", "erb", "versions", "digests").transform_keys(&:to_sym)
         upstream = Array(entry.dig("upstream", "versions")).map { |body| RubyCode.of(body) }
         [path, Entry.new(path:, upstream:, **fields)]
       end.freeze

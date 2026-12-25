@@ -4,9 +4,12 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagScalar::RubocopPatch do
   describe ".apply" do
     let(:body) { "inherit_gem:\n  rubocop-shopify: rubocop.yml\n" }
 
-    it "excludes the docs controller and the rswag request specs" do
-      expect(described_class.apply(body))
-        .to include("Rails/ApplicationController:", "RSpec/EmptyExampleGroup:", "- spec/requests/**/*")
+    it "excludes the rswag request specs" do
+      expect(described_class.apply(body)).to include("RSpec/EmptyExampleGroup:", "- spec/requests/**/*")
+    end
+
+    it "excludes no controller, since the page is the engine's" do
+      expect(described_class.apply(body)).not_to include("Rails/ApplicationController")
     end
 
     it "adds the staging environments" do

@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# The API reference page of aethor-docs-engine (config/initializers/aethor_docs.rb).
+RSpec.describe "API reference" do
+  it "shows the page" do
+    get(aethor_docs.root_path)
+    expect(response).to have_http_status(:ok)
+  end
+
+  it "points the page at the documents rswag-api serves" do
+    get(aethor_docs.root_path)
+    expect(response.body).to include("/api-docs/v")
+  end
+end

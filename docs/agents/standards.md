@@ -59,7 +59,6 @@ not the gem's.
 |---|---|---|
 | `lib/aethorify/apply/file_history.yml` | Generated from git history by `dev/file_history.rb`; CI regenerates and compares it | The generator or the templates, then `bundle exec rake file_history` |
 | `spec/fixtures/init/*.snapshot.yml` | Characterisation snapshots of `init` | The template, then `UPDATE_SNAPSHOTS=1 bundle exec rspec spec/aethorify/cli/commands/init_spec.rb -e snapshot`; review the diff |
-| `lib/aethorify/capabilities/*/*/templates/public/` (Scalar `standalone.js`, RapiDoc `rapidoc-min.js`, Exo 2 fonts) | Third-party builds, vendored as published | Replace with a newer official build, keep its licence next to it and in `THIRD_PARTY_LICENSES.md` |
 
 `file_history.yml` lists the versions of app files that `main`'s commits wrote, up to where the branch
 left it, plus the working tree. A version that existed only in an intermediate commit never reached an

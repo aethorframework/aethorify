@@ -32,23 +32,12 @@ RSpec.describe Aethorify::Capabilities::FileGroup do
   end
 
   describe "the groups of the adapters" do
-    let(:groups) do
-      [
-        Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter,
-        Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter,
-      ].map { |adapter| adapter::MANIFEST.groups.flat_map(&:paths) }
-    end
-
     it "name only files their adapter writes" do
       strays = Aethorify::Capabilities::ADAPTERS.flat_map do |adapter|
         manifest = adapter::MANIFEST
         manifest.groups.flat_map(&:paths) - manifest.files.map(&:path)
       end
       expect(strays).to be_empty
-    end
-
-    it "include the docs page in both api_docs adapters" do
-      expect(groups).to all(include("app/controllers/docs_controller.rb", "app/views/docs/index.html.erb"))
     end
   end
 
