@@ -16,6 +16,11 @@ AllCops:
     - "vendor/**/*"
     - "tmp/**/*"
 
+# rubocop-shopify disables it; this gem holds lines to RuboCop's default limit.
+Layout/LineLength:
+  Enabled: true
+  Max: 120
+
 # The gem has two kinds of code. The `aethorify` command is plain Ruby: it runs without Rails or
 # ActiveSupport, so the Rails cops (which suggest `blank?`, `index_with`, `delegate`, ...) would
 # break it. The runtime classes, the Railtie and the generators run inside a Rails app, and so do

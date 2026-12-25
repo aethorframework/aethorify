@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -8,13 +9,17 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  quality:
+  rspec:
+    name: RSpec
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -25,14 +30,43 @@ jobs:
       - name: RSpec
         run: bundle exec rspec --format progress
 
+  quality:
+    name: RuboCop and Reek
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
       - name: RuboCop
-        timeout-minutes: 5
         run: bundle exec rubocop --no-server --format github
 
-      # Explicit paths: `bundler-cache` installs the gems in vendor/bundle/, which Reek must not walk.
+      # .reek.yml excludes vendor/, where `bundler-cache` installs the gems.
       - name: Reek
-        timeout-minutes: 5
-        run: bundle exec reek lib spec dev
+        run: bundle exec reek .
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: bundler-audit
+        run: bundle exec bundler-audit check --update
 
   # lib/aethorify/apply/file_history.yml must be what dev/file_history.rb writes from the history apps
   # get: main up to where the branch left it, then the checked-out tree (the pushed commit). A version
@@ -40,11 +74,12 @@ jobs:
   # commit, not the pull request's merge with main, with the whole history (origin/main included), so
   # the same file passes on the branch and, once squashed, on main.
   file-history:
+    name: File history
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0

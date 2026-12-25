@@ -204,8 +204,12 @@ module Aethorify
         "Run an Aethor generator in the current app: resource, entity, page or endpoint, each a Rails generator " \
         "with the Aethor layer on top (blueprint, contracts, rswag spec). Any other Rails generator runs as with " \
         "bin/rails generate. GENERATOR --help shows its options.",
-        ["aethorify g resource Order total:decimal", "aethorify g endpoint orders --collection", "aethorify g model Tag name:string",
-         "aethorify g resource --help"],
+        [
+          "aethorify g resource Order total:decimal",
+          "aethorify g endpoint orders --collection",
+          "aethorify g model Tag name:string",
+          "aethorify g resource --help",
+        ],
       )
       stop_on_unknown_option! :generate
       def generate(*args)

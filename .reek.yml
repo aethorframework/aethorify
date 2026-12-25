@@ -1,6 +1,8 @@
 ---
 exclude_paths:
-  - vendor/bundle/
+  - vendor/
+  - plans/
+  - graphify-out/
   - tmp/
   - coverage/
   - pkg/

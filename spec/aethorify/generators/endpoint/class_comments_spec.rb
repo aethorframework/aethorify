@@ -36,8 +36,8 @@ RSpec.describe Aethorify::Generators::Endpoint::ClassComments do
 
   it "comments the model Rails wrote" do
     write("app/models/order.rb", "# frozen_string_literal: true\n\nclass Order < ApplicationRecord\nend\n")
-    commented = "# frozen_string_literal: true\n\n# Order: the model the V1::OrdersController endpoints read and write." \
-      "\nclass Order < ApplicationRecord\nend\n"
+    commented = "# frozen_string_literal: true\n\n# Order: the model the V1::OrdersController endpoints " \
+      "read and write.\nclass Order < ApplicationRecord\nend\n"
     expect(comments.changes).to eq([["app/models/order.rb", commented]])
   end
 

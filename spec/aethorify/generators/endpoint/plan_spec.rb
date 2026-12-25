@@ -218,10 +218,9 @@ RSpec.describe Aethorify::Generators::Endpoint::Plan do
     end
 
     it "extends the resources line the version has" do
-      write_routes("Rails.application.routes.draw do\n  namespace :v1 do\n    resources :orders, only: %i[index]\n  end\nend\n")
-      expect(plan.route_changes).to eq(
-        [nil, "Rails.application.routes.draw do\n  namespace :v1 do\n    resources :orders, only: %i[index create]\n  end\nend\n"]
-      )
+      draw = ->(actions) { "Rails.application.routes.draw do\n  namespace :v1 do\n    #{actions}\n  end\nend\n" }
+      write_routes(draw.call("resources :orders, only: %i[index]"))
+      expect(plan.route_changes).to eq([nil, draw.call("resources :orders, only: %i[index create]")])
     end
 
     it "adds a line when only an unversioned route has the resource" do

@@ -195,7 +195,8 @@ module Dev
 
       # @return [String] the name in the gemspec of the checkout
       def gem_name
-        @gem_name ||= gemspec_text[/^\s*spec\.name\s*=\s*"([^"]+)"/, 1] || raise(Error, "no gem name in #{gemspec_path}")
+        @gem_name ||= gemspec_text[/^\s*spec\.name\s*=\s*"([^"]+)"/, 1] ||
+          raise(Error, "no gem name in #{gemspec_path}")
       end
 
       # The version file the gemspec requires (`require_relative "lib/aethor_kit/version"`).

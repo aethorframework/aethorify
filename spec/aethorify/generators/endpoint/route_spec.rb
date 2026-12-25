@@ -66,10 +66,9 @@ RSpec.describe Aethorify::Generators::Endpoint::Route do
     end
 
     it "extends the line of its version and leaves the other version's" do
-      source = "namespace :v2 do\n  resources :orders, only: %i[index]\nend\n#{block("resources :orders, only: %i[show]")}"
-      expect(route.extension(source)).to eq(
-        "namespace :v2 do\n  resources :orders, only: %i[index]\nend\n#{block("resources :orders, only: %i[index show]")}"
-      )
+      other = "namespace :v2 do\n  resources :orders, only: %i[index]\nend\n"
+      source = "#{other}#{block("resources :orders, only: %i[show]")}"
+      expect(route.extension(source)).to eq("#{other}#{block("resources :orders, only: %i[index show]")}")
     end
 
     it "changes nothing when the actions are listed" do

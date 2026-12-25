@@ -20,7 +20,7 @@ Every change ends with the same checks, at zero failures and offenses:
 ```bash
 bundle exec rspec
 bundle exec rubocop
-bundle exec reek lib spec dev     # always with a path: without one it checks nothing
+bundle exec reek .                # always with a path: without one it checks nothing
 ```
 
 To add a workflow, create `docs/workflows/<verb-the-task>.md`, with numbered steps and links to the

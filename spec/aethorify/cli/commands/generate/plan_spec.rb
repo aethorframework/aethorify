@@ -43,8 +43,8 @@ RSpec.describe Aethorify::CLI::Commands::Generate::Plan do
       end
 
       it "gives it to the Aethor layer of entity" do
-        expect(steps("entity", "Order", "total:decimal", "--api-version", "v2", "--actions", "index", "show", "--no-helper"))
-          .to eq([entity_step, [*actions_step, "--api-version", "v2"]])
+        arguments = %w[entity Order total:decimal --api-version v2 --actions index show --no-helper]
+        expect(steps(*arguments)).to eq([entity_step, [*actions_step, "--api-version", "v2"]])
       end
 
       it "gives it to the generator of endpoint" do
