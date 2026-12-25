@@ -67,6 +67,30 @@ RSpec.describe Dev::FileHistory do
     write_page("v2\n")
   end
 
+  describe "Entry#retired_record" do
+    let(:entry) do
+      described_class::Entry.new(
+        capability: "docs",
+        path: "public/a.js",
+        source: "a.js",
+        force: "skip_existing",
+        default: false,
+        upstream: nil,
+      )
+    end
+
+    it "records the versions of a small file" do
+      expect(entry.retired_record(["v1\n"])).to include("versions" => ["v1\n"])
+    end
+
+    it "records the SHA-256 of each version when one is large, and not the versions" do
+      large = "x" * (described_class::LARGE + 1)
+      expect(entry.retired_record(["v1\n", large]))
+        .to include("digests" => [Digest::SHA256.hexdigest("v1\n"), Digest::SHA256.hexdigest(large)])
+        .and(satisfy { |record| !record.key?("versions") })
+    end
+  end
+
   describe "#call" do
     it "records the version main released as an earlier one" do
       expect(generate.dig("public/index.html", "versions")).to eq(["v1\n"])

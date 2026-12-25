@@ -39,6 +39,11 @@ module Aethorify
         { paths:, changed: }
       end
 
+      # @return [Array<String>] the files `init` does not write while it leaves the group alone
+      def withheld
+        paths
+      end
+
       # @return [String] what `init` tells the operator
       def message
         [

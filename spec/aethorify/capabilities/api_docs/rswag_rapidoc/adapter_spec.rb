@@ -6,7 +6,7 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter do
   subject(:adapter) { described_class.new(context) }
 
   let(:scalar) { Aethorify::Capabilities::ApiDocs::RswagScalar::Adapter }
-  let(:view) { File.join(root, "app/views/docs/index.html.erb") }
+  let(:initializer) { File.join(root, "config/initializers/aethor_docs.rb") }
 
   let(:context) do
     Aethorify::Apply::Context.new(root: root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
@@ -19,70 +19,44 @@ RSpec.describe Aethorify::Capabilities::ApiDocs::RswagRapidoc::Adapter do
   end
 
   describe "MANIFEST" do
-    let(:own) do
-      described_class::MANIFEST
-        .files
-        .select { |file| file.templates == File.join(described_class::MANIFEST.dir, "templates") }
+    it "writes the files of rswag_scalar" do
+      expect(described_class::MANIFEST.files.map(&:path)).to eq(scalar::MANIFEST.files.map(&:path))
     end
 
-    it "writes the RapiDoc script in place of Scalar's" do
-      paths = described_class::MANIFEST.files.map(&:path)
-      expect(paths - scalar::MANIFEST.files.map(&:path)).to eq(["public/rapidoc/rapidoc-min.js"])
-    end
-
-    it "writes its own page and its spec from its templates" do
-      expect(own.map(&:path)).to contain_exactly(
-        "app/views/docs/index.html.erb",
-        "spec/controllers/docs_controller_spec.rb",
-        "public/rapidoc/rapidoc-min.js",
-      )
+    it "writes only the engine's initializer from its own templates" do
+      own = described_class::MANIFEST.files.select { |file| file.templates.start_with?(described_class::MANIFEST.dir) }
+      expect(own.map(&:path)).to eq(["config/initializers/aethor_docs.rb"])
     end
 
     it "keeps the gems of rswag_scalar" do
       expect(described_class::MANIFEST.gems).to eq(scalar::MANIFEST.gems)
     end
-
-    it "does not write Scalar" do
-      expect(described_class::MANIFEST.files.map(&:path)).not_to include("public/scalar/standalone.js")
-    end
   end
 
   describe "#apply" do
-    it "renders the docs with RapiDoc" do
+    it "draws the page with RapiDoc" do
       adapter.apply
-      expect(File.read(view)).to include("rapi-doc", "/rapidoc/rapidoc-min.js")
+      expect(File.read(initializer)).to include("config.viewer = :rapidoc")
     end
 
     it "writes the files it shares with rswag_scalar" do
       adapter.apply
-      expect(File).to exist(File.join(root, "spec/swagger_helper.rb"))
+      expect(File).to exist(File.join(root, "spec/requests/docs_spec.rb"))
     end
   end
 
   describe "#apply on an app that has the rswag_scalar adapter" do
     before { scalar.new(context).apply }
 
-    it "replaces the Scalar page with the RapiDoc one" do
+    it "turns the viewer to RapiDoc" do
       adapter.apply
-      expect(File.read(view)).to include("rapi-doc")
+      expect(File.read(initializer)).to include("config.viewer = :rapidoc")
     end
 
-    it "removes the Scalar script init wrote" do
+    it "keeps an initializer the app changed" do
+      File.write(initializer, "# mine\n")
       adapter.apply
-      expect(File).not_to exist(File.join(root, "public/scalar/standalone.js"))
-    end
-
-    it "keeps a page the app changed" do
-      File.write(view, "<!-- mine -->\n")
-      adapter.apply
-      expect(File.read(view)).to eq("<!-- mine -->\n")
-    end
-
-    it "keeps the Scalar files while it keeps the docs files, since the page still loads them" do
-      File.write(view, "<!-- mine -->\n")
-      adapter.apply
-      expect(%w[public/scalar/standalone.js public/aethor/brand.css].map { |path| File.join(root, path) })
-        .to all(satisfy { |path| File.exist?(path) })
+      expect(File.read(initializer)).to eq("# mine\n")
     end
   end
 

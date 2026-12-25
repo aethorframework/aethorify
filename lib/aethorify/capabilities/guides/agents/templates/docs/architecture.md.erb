@@ -13,19 +13,17 @@ app/
   controllers/
     application_controller.rb    # ActionController::API + Aethorify::JsonApi (JSON:API rendering, errors)
     v1/                          # the controllers of API version v1, one directory per version
-    docs_controller.rb           # API reference home on / (env-gated; see docs/agents/standards.md §6.4)
   operations/
     application_operation.rb     # base of every operation (< Aethorify::Operation, dry-operation)
     application_organizer.rb     # multi-step flows of small operations, one transaction (Aethorify::Organizer)
   contracts/application_contract.rb    # base of the Dry::Validation contracts
   blueprints/application_blueprint.rb  # base of the JSON:API serializers (< Aethorify::Blueprint)
   models/application_record.rb
-  lib/openapi_documents.rb           # the API versions the reference page lists (swagger/v*/swagger.yaml)
   jobs/application_job.rb
-  views/docs/index.html.erb      # API reference page
 config/
   routes.rb                      # /up, / (docs), /api-docs (OpenAPI); /v1/... added by the generators
   initializers/rswag_api.rb      # serves swagger/ under /api-docs
+  initializers/aethor_docs.rb    # the API reference page on / (aethor-docs-engine; env-gated, standards §6.4)
 lib/templates/aethor/endpoint/   # optional: your own templates for the gem's endpoint generator
 spec/
   controllers/                   # docs controller

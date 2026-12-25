@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+# The API reference page (aethor-docs-engine, mounted in config/routes.rb): the documents rswag writes
+# (swagger/v*/swagger.yaml), served by rswag-api at /api-docs, drawn with the Aethor brand. Anyone reads it in
+# development and test; staging asks for DOCS_BASIC_AUTH_USER and DOCS_BASIC_AUTH_PASSWORD; production answers 404.
+AethorDocs.configure do |config|
+  config.viewer = :rapidoc
+end

@@ -291,13 +291,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
     it "applies the adapter .aethorify.yml names" do
       choose("adapters:\n  api_docs: rswag_rapidoc\n")
       run_init
-      expect(File.read(app_file("app/views/docs/index.html.erb"))).to include("rapi-doc")
-    end
-
-    it "does not write the default adapter's files" do
-      choose("adapters:\n  api_docs: rswag_rapidoc\n")
-      run_init
-      expect(File).not_to exist(app_file("public/scalar/standalone.js"))
+      expect(File.read(app_file("config/initializers/aethor_docs.rb"))).to include("config.viewer = :rapidoc")
     end
 
     it "switches back to the default when the choice goes" do
@@ -305,7 +299,7 @@ RSpec.describe Aethorify::CLI::Commands::Init do
       run_init
       FileUtils.rm_f(app_file(".aethorify.yml"))
       run_init
-      expect(File).not_to exist(app_file("public/rapidoc/rapidoc-min.js"))
+      expect(File.read(app_file("config/initializers/aethor_docs.rb"))).to include("config.viewer = :scalar")
     end
 
     it "stops on an adapter the capability does not have" do

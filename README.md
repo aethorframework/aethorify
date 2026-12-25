@@ -6,7 +6,7 @@ Aethorify turns a Rails app into an API microservice. It applies the conventions
 
 - **Containers:** a development image and entrypoint, and the production `Dockerfile` that Rails generates, tied to `.ruby-version`. The database runs in its own container and is reached through `DATABASE_URL`.
 - **Quality:** RuboCop, Reek, Brakeman, bundler-audit, SimpleCov and Lefthook hooks.
-- **API documentation:** OpenAPI with `rswag` and a Scalar home page.
+- **API documentation:** OpenAPI with `rswag` and an API reference home page ([aethor-docs-engine](https://github.com/aethorframework/docs-engine), Scalar or RapiDoc).
 - **Context:** `AGENTS.md` and `docs/` (architecture, standards, workflows) for contributors and coding agents.
 - **CI:** GitHub Actions to verify the code and publish the production image to GHCR.
 
@@ -89,7 +89,7 @@ Active Storage stays. The options are checked against the installed Rails, and `
 | `guides` | `agents` | `README.md` (in place of the stub Rails writes; a README you wrote is kept), `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/` |
 | `operations` | `dry_operation` | The `aethorify` gem in the Gemfile, and `app/operations/`: `ApplicationOperation < Aethorify::Operation`, the base class of operations built on [dry-operation](https://hanakai.org/learn/dry/dry-operation/), and `ApplicationOrganizer`, which includes `Aethorify::Organizer` to compose small operations with `expects` and `promises` when one grows too large |
 | `api` | `json_api` | The JSON:API conventions: `Aethorify::JsonApi` included in `ApplicationController`, `ApplicationBlueprint < Aethorify::Blueprint` and `ApplicationContract` |
-| `api_docs` | `rswag_scalar` (or `rswag_rapidoc`) | OpenAPI with `rswag-api` and `rswag-specs`, a Scalar home page served at `/` (RapiDoc with `rswag_rapidoc`) and the API spec at `/api-docs` |
+| `api_docs` | `rswag_scalar` (or `rswag_rapidoc`) | OpenAPI with `rswag-api` and `rswag-specs`, the API spec at `/api-docs`, and the home page at `/`: `aethor-docs-engine` drawing it with Scalar (RapiDoc with `rswag_rapidoc`) |
 | `service` | `aethor_yml` | `aethor.yml`, the manifest that tells an Aethor orchestrator what the service is and needs ([schema](https://schema.aethorframework.org/service/v1.json)). It is written once, with the app's alias; `init` keeps its `spec.api` (the API versions, from `swagger/v*/swagger.yaml`) in step and reports what the schema rejects |
 | `automation` | `lefthook_github_actions` | `lefthook.yml`, GitHub Actions `verify.yml` (RuboCop, Reek and RSpec, plus Brakeman and bundler-audit when no other workflow runs Brakeman) and `image.yml` (production image to GHCR). The actions of the workflows Rails generates (`ci.yml`) move to the majors these templates use |
 
@@ -141,6 +141,6 @@ Everyone interacting in Aethorify's codebase and issue trackers is expected to f
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE.txt). Third-party software is listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Licensed under the [Apache License 2.0](LICENSE.txt).
 
 "Aethor", "Aethor Framework", "Aethorify" and the Aethor logo are trademarks of Aethor Framework and are not covered by the code license; see [TRADEMARKS.md](TRADEMARKS.md) and [NOTICE](NOTICE).

@@ -14,7 +14,7 @@ patches.
 | [`guides`](guides/README.md) | `agents` | `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/`, the README |
 | [`operations`](operations/README.md) | `dry_operation` | `ApplicationOperation`, `ApplicationOrganizer`, the aethorify gem |
 | [`api`](api/README.md) | `json_api` | `ApplicationBlueprint`, `ApplicationContract`, `include Aethorify::JsonApi` |
-| [`api_docs`](api_docs/README.md) | `rswag_scalar` (or `rswag_rapidoc`) | rswag, `swagger/v1/swagger.yaml`, the Scalar (or RapiDoc) page at the root |
+| [`api_docs`](api_docs/README.md) | `rswag_scalar` (or `rswag_rapidoc`) | rswag, `swagger/v1/swagger.yaml`, the page of aethor-docs-engine at the root, with Scalar (or RapiDoc) |
 | [`service`](service/README.md) | `aethor_yml` | `aethor.yml`, the manifest an Aethor orchestrator reads, with `spec.api` kept in step with the API versions |
 | [`automation`](automation/README.md) | `lefthook_github_actions` | `lefthook.yml`, the `verify` (L0) and `image` (L1) workflows |
 
@@ -26,5 +26,7 @@ A file "written once" (`skip_existing`) is the app's after `init` writes it; `in
 while it is a version an earlier aethorify wrote, or the one the installer of another gem wrote
 (`upstream:`), and the app never changed it. A file that is "the gem's"
 (`convention`) is kept as its template is now. Files that only work together (`together:`) are updated as
-one: when the app changed some of them, `init` leaves them all and says so. When a template or an `adapter.yml` changes, run
+one: when the app changed some of them, `init` leaves them all and says so. Files an earlier aethorify wrote that
+others now replace (`superseded:`) go when the app never changed them, and stay, whole and in place of their
+replacement, when it changed one. When a template or an `adapter.yml` changes, run
 `bundle exec rake file_history` so `init` still recognises the versions earlier releases wrote.

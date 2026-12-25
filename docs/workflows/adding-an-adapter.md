@@ -38,12 +38,19 @@ shared files. Read [`../architecture.md`](../architecture.md) first for what cap
   only the differences. A file with the same app path replaces the other adapter's, `omit:` lists the app
   paths it does not write, and its gems replace the other adapter's group by group. Its `adapter.rb`
   inherits the other adapter's class, patches included. `api_docs/rswag_rapidoc` extends
-  `api_docs/rswag_scalar`, and inherits its `together:` groups without the files it omits.
+  `api_docs/rswag_scalar`, and inherits its `together:` groups without the files it omits, and its
+  `superseded:` groups.
 - `together:`: groups of `skip_existing` files that only work together, such as a controller, the view
   it renders and their specs. `init` updates a group as one: when the app changed some of its files, it
   leaves the whole group as it is and warns on every run (`Capabilities::FileGroup`). While it does, it
   does not remove the files of the other adapters of its capability, which the files it keeps may load.
   Each path must be one of the adapter's `files`.
+- `superseded:`: groups of files an earlier aethorify wrote and no longer writes (retired in
+  `file_history.yml`), with the files of this adapter that replace them (`by:`) and the files they load
+  (`loads:`). `init` removes each one the app never changed; when the app changed one of `paths:`, it keeps
+  them and the files they load, does not write the files of `by:`, and warns on every run
+  (`Capabilities::SupersededGroup`). The adapter's code can ask whether it does
+  (`manifest.superseded_holds`): `api_docs/rswag_scalar` then keeps the routes of the old page.
 
 ### `templates/`
 

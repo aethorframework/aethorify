@@ -7,7 +7,9 @@
 # - current: the file is still written once (skip_existing). `init` replaces a version of the list,
 #   one the app never changed, with the current template.
 # - retired: the file is no longer written (it moved into the gem). `init` removes a version of the
-#   list, and a `convention` file whatever its content, since the gem owned it.
+#   list, and a `convention` file whatever its content, since the gem owned it. A retired file with a version
+#   over 64 KiB (a viewer's bundle) records the SHA-256 of each version (`digests`) instead, so the gem
+#   carries no copy of it.
 #
 #   ruby dev/file_history.rb      # or: bundle exec rake file_history
 #
@@ -24,6 +26,7 @@
 # also records each version that installer wrote, fetched from RubyGems (dev/upstream_templates.rb). The
 # recorded ones stay while the `upstream:` stays the same, so it runs offline; fetch them again with
 # `bundle exec rake file_history UPSTREAM=refresh` when the gem releases a new template.
+require "digest"
 require "open3"
 require "yaml"
 
@@ -36,6 +39,8 @@ module Dev
     CAPABILITIES = "lib/aethorify/capabilities"
     MANIFEST = "adapter.yml"
     OUTPUT = "lib/aethorify/apply/file_history.yml"
+    # The size over which a retired file records the digests of its versions instead of the versions.
+    LARGE = 64 * 1024
     HEADER = <<~YAML
       # Every version of the app files an earlier aethorify wrote, by app path, and what `init` does with
       # them: `current` files get the current template when the app never changed them; `retired` files
@@ -88,9 +93,14 @@ module Dev
       end
 
       # @param versions [Array<String>]
-      # @return [Hash] the record of a file no longer written
+      # @return [Hash] the record of a file no longer written: its versions, or their SHA-256 when one is large
       def retired_record(versions)
-        { "status" => "retired", "capability" => capability, "force" => force, "erb" => erb?, "versions" => versions }
+        record = { "status" => "retired", "capability" => capability, "force" => force, "erb" => erb? }
+        if erb? || versions.none? { |body| body.bytesize > LARGE }
+          return record.merge("versions" => versions)
+        end
+
+        record.merge("digests" => versions.map { |body| Digest::SHA256.hexdigest(body) })
       end
 
       private

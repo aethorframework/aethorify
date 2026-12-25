@@ -4,68 +4,69 @@ module Aethorify
   module Capabilities
     module ApiDocs
       module RswagScalar
-        # Inserts RSwag API mount and the docs root into config/routes.rb without overwrite.
-        # Prefers the Rails scaffold root-comment section for readable placement.
+        # Inserts into config/routes.rb, without overwriting, the mount of rswag-api at /api-docs and the API
+        # reference page: aethor-docs-engine, mounted last, at the root, or at /docs when the app has its own root.
+        # The root an earlier aethorify gave its own page (`root "docs#index"`) gives way to the engine. An app whose
+        # earlier page `init` keeps gets PageRoutesPatch instead.
         class RoutesPatch
           API_MOUNT = '  mount Rswag::Api::Engine => "/api-docs"'
-          DOCS_ROOT = '  root "docs#index"'
+          ENGINE_MOUNT = %(  mount AethorDocs::Engine => "%<at>s")
           DRAW = /^(Rails\.application\.routes\.draw do[ \t]*\n)/
+          PAGE_ROOT = /^[ \t]*root[ \t(]+["']docs#index["'][ \t)]*\n/
           PRODUCT_ROOT = /\A\s*root\b(?!.*docs#index)/
-          ROOT_COMMENT = /^([ \t]*# Defines the root path route[^\n]*\n)(?:[ \t]*#\s*root\b[^\n]*\n)?/
 
           class << self
             # @param body [String]
             # @return [String]
             def apply(body)
-              block = insertion_block(body)
-              return body unless block
               return body unless body.match?(DRAW)
 
-              place(body, block)
+              insert(without_page_root(body), [api_line(body), engine_line(body)].compact)
             end
 
             # @param body [String]
-            # @return [Boolean]
+            # @return [Boolean] whether the app has a root of its own (not the one of an earlier aethorify's page)
             def root_occupied?(body)
               body.each_line.any? { |line| line.match?(PRODUCT_ROOT) }
             end
 
-            private
-
-            def insertion_block(body)
-              lines = pending_insertions(body)
-              return if lines.empty?
-
-              "#{lines.join("\n")}\n"
+            # @param body [String]
+            # @return [String, nil] the mount of rswag-api, unless the routes have one
+            def api_line(body)
+              API_MOUNT unless body.match?(/^\s*mount\s+Rswag::Api::Engine\b/)
             end
 
-            def place(body, block)
-              return body.sub(ROOT_COMMENT, "\\1#{block}") if body.match?(ROOT_COMMENT)
-
-              insert_before_draw_end(body, block)
-            end
-
-            def pending_insertions(body)
-              lines = []
-              lines << API_MOUNT unless api_mounted?(body)
-              lines << DOCS_ROOT unless rooted?(body)
-              lines
-            end
-
-            def api_mounted?(body)
-              body.match?(/^\s*mount\s+Rswag::Api::Engine\b/)
-            end
-
+            # @param body [String]
+            # @return [Boolean] whether the routes have a root, whoever's it is
             def rooted?(body)
               body.each_line.any? { |line| line.match?(/\A\s*root\b/) }
             end
 
-            def insert_before_draw_end(body, block)
-              lines = body.lines
-              index = lines.rindex { |line| line.match?(/^end\s*$/) }
-              return "#{body.sub(/\n*\z/, "\n")}#{block}" unless index
+            # @param body [String]
+            # @param lines [Array<String>]
+            # @return [String] the body with the lines before the `end` of the routes, or at the end of the file
+            def insert(body, lines)
+              lines.empty? ? body : before_end(body, "#{lines.join("\n")}\n")
+            end
 
-              (lines[0...index] + [block] + lines[index..]).join
+            private
+
+            def before_end(body, block)
+              rows = body.lines
+              index = rows.rindex { |line| line.match?(/^end\s*$/) }
+              index ? (rows[0...index] + [block] + rows[index..]).join : "#{body.sub(/\n*\z/, "\n")}#{block}"
+            end
+
+            def engine_line(body)
+              format(ENGINE_MOUNT, at: root_occupied?(body) ? "/docs" : "/") unless engine_mounted?(body)
+            end
+
+            def without_page_root(body)
+              engine_mounted?(body) ? body : body.gsub(PAGE_ROOT, "")
+            end
+
+            def engine_mounted?(body)
+              body.match?(/^\s*mount\s+AethorDocs::Engine\b/)
             end
           end
         end

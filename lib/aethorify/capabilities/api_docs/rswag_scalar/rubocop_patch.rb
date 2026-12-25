@@ -4,19 +4,12 @@ module Aethorify
   module Capabilities
     module ApiDocs
       module RswagScalar
-        # Appends DocsController RuboCop excludes and staging/review envs to .rubocop.yml.
+        # Appends to .rubocop.yml the RSpec exclude rswag's request specs need, and the staging and review environments.
         class RubocopPatch
           # What each block configures, found by its marker: the block is appended when the marker is
-          # not in the file yet. The second block is there because RuboCop RSpec does not see rswag's
+          # not in the file yet. The first block is there because RuboCop RSpec does not see rswag's
           # `path`/`get`/`response` as examples.
           BLOCKS = {
-            "app/controllers/docs_controller.rb" => <<~YAML,
-
-              # HTML + HTTP basic for the docs page; ApplicationController is ActionController::API.
-              Rails/ApplicationController:
-                Exclude:
-                  - app/controllers/docs_controller.rb
-            YAML
             "RSpec/EmptyExampleGroup" => <<~YAML,
 
               RSpec/EmptyExampleGroup:

@@ -147,9 +147,8 @@ RSpec.describe Aethorify::Capabilities::Switch do
     end
   end
 
-  # The api_docs adapters both write the docs page and its spec, each from its own template, and
-  # file_history.yml lists both templates for those paths: a shared page tells nothing of which adapter
-  # the app had.
+  # The api_docs adapters write the same files, the engine's initializer each from its own template, and
+  # file_history.yml lists both templates for it: a shared file tells nothing of which adapter the app had.
   describe ".used?, with the api_docs adapters" do
     let(:context) do
       Aethorify::Apply::Context.new(root: app_root, vars: { "app_alias" => "cart", "workspace_name" => "acme" })
@@ -171,11 +170,6 @@ RSpec.describe Aethorify::Capabilities::Switch do
     it "does not take a stock RapiDoc app for one that had Scalar" do
       rapidoc.new(context).apply
       expect(described_class.used?(scalar::MANIFEST, rapidoc::MANIFEST, context)).to be(false)
-    end
-
-    it "takes an app with the RapiDoc script for one that had RapiDoc" do
-      rapidoc.new(context).apply
-      expect(described_class.used?(rapidoc::MANIFEST, scalar::MANIFEST, context)).to be(true)
     end
   end
 
