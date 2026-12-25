@@ -9,7 +9,7 @@ is the index; the detail is in `docs/`.
 ```bash
 bundle exec rspec
 bundle exec rubocop
-bundle exec reek lib spec dev     # always with a path: without one it checks nothing
+bundle exec reek .                # always with a path: without one it checks nothing
 bin/sandbox new cart              # build and install the gem, then create an app with it
 bin/sandbox build [--reset]       # only build and install (--reset: remove the installed gems first)
 bin/sandbox reset                 # remove the sandbox apps; `clean` removes the whole sandbox

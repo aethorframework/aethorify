@@ -61,7 +61,8 @@ module Aethorify
           return unless layer
           return if File.read(File.join(@root, "Gemfile")).match?(GEM_LINE)
 
-          raise Error, "the #{layer} generator comes with the aethorify gem, which the Gemfile lacks: run aethorify init"
+          raise Error,
+            "the #{layer} generator comes with the aethorify gem, which the Gemfile lacks: run aethorify init"
         rescue Errno::ENOENT
           raise Error, "not a Rails app (missing Gemfile)"
         end

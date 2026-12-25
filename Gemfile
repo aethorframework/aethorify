@@ -7,6 +7,7 @@ ruby file: ".ruby-version"
 gemspec
 
 group :development do
+  gem "bundler-audit", "~> 0.9"
   gem "lefthook", "~> 2.3"
   gem "rubocop", "~> 1.93"
   gem "rubocop-performance", "~> 1.27"

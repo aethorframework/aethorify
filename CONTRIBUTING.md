@@ -17,7 +17,7 @@ bundle exec rspec
 bundle exec rubocop
 ```
 
-The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec, RuboCop and Reek (`bundle exec reek lib spec dev`), which CI runs. RuboCop and Reek keep their default configuration: fix an offense in the code, not in `.rubocop.yml` or `.reek.yml`.
+The Ruby version is pinned in `.ruby-version`. Pull requests must pass RSpec, RuboCop and Reek (`bundle exec reek .`), which CI runs. RuboCop and Reek keep their default configuration: fix an offense in the code, not in `.rubocop.yml` or `.reek.yml`.
 
 `dev/` holds the maintainer tools (`bin/bump`, `bin/sandbox`, `rake file_history`), under a `Dev` module; the gem ships only `lib/` and `exe/`, so none of it reaches users. Their specs live in `spec/dev/`. `bin/sandbox` has `build [--reset]`, `shell [NAME]`, `pwd`, `env`, `reset` and `clean`; any other arguments run `aethorify` from the sandbox install (see [trying the packaged gem](docs/workflows/trying-the-packaged-gem.md)).
 

@@ -54,14 +54,22 @@ RSpec.describe Aethorify::CLI::GemSetup do
 
       before do
         allow(Aethorify::Support::ProcessRunner).to receive(:capture).and_return(ToolResult.ok(""))
-        File.write(
-          gemfile,
-          %(gem "rails", "~> 8.1.4"\ngem "puma", ">= 5.0"\ngem "bootsnap", require: false\ngem "reek"\n),
-        )
-        File.write(
-          File.join(root, "Gemfile.lock"),
-          "GEM\n  specs:\n    bootsnap (1.26.2)\n    puma (8.2.0)\n    rails (8.1.4)\n    reek (6.6.1)\n\nDEPENDENCIES\n",
-        )
+        File.write(gemfile, <<~GEMFILE)
+          gem "rails", "~> 8.1.4"
+          gem "puma", ">= 5.0"
+          gem "bootsnap", require: false
+          gem "reek"
+        GEMFILE
+        File.write(File.join(root, "Gemfile.lock"), <<~LOCK)
+          GEM
+            specs:
+              bootsnap (1.26.2)
+              puma (8.2.0)
+              rails (8.1.4)
+              reek (6.6.1)
+
+          DEPENDENCIES
+        LOCK
         setup.call
       end
 

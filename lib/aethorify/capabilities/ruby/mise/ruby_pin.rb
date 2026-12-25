@@ -91,7 +91,10 @@ module Aethorify
             HARDCODED_FROM = %r{^FROM\s+(?:docker\.io/library/)?ruby:\d[\w.-]*}
             # The COPY before `bundle install`: the Gemfile reads its Ruby from .ruby-version (`ruby file:`),
             # so the file has to be in the image with it.
-            GEMFILE_COPY = /^(?<copy>COPY\s+(?:--\S+\s+)*Gemfile\s+Gemfile\.lock)(?<rest>(?!.*\.ruby-version)\s+[^\n]*)$/
+            GEMFILE_COPY = /
+              ^(?<copy>COPY\s+(?:--\S+\s+)*Gemfile\s+Gemfile\.lock)
+              (?<rest>(?!.*\.ruby-version)\s+[^\n]*)$
+            /x
             # `ruby:$RUBY_VERSION-slim`, `ruby:${RUBY_VERSION}`, `ruby:${RUBY_VERSION:?}-slim`, or a version
             # default (`${RUBY_VERSION:-3.3}`); the aligned form, whose default is a variant, is left alone.
             LOOSE_VAR = /ruby:(?:\$RUBY_VERSION\b|\$\{RUBY_VERSION(?::\?[^}]*|:-\d[^}]*)?\})(?<variant>-[a-z][\w.]*)?/

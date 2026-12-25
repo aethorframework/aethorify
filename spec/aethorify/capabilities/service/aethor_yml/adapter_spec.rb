@@ -17,6 +17,19 @@ RSpec.describe Aethorify::Capabilities::Service::AethorYml::Adapter do
   end
 
   describe "#apply" do
+    let(:data) do
+      <<~YAML
+        apiVersion: aethorframework.org/v1
+        kind: Service
+        metadata:
+          name: orders
+        spec:
+          runtime: rails
+          http:
+            port: 4000
+      YAML
+    end
+
     it "writes the manifest with the alias of the app" do
       swagger("v1")
       adapter.apply
@@ -36,7 +49,6 @@ RSpec.describe Aethorify::Capabilities::Service::AethorYml::Adapter do
 
     it "leaves the file as the operator left it, but for `spec.api`" do
       swagger("v1")
-      data = "apiVersion: aethorframework.org/v1\nkind: Service\nmetadata:\n  name: orders\nspec:\n  runtime: rails\n  http:\n    port: 4000\n"
       File.write(manifest_path, data)
       adapter.apply
       expect(document.dig("spec", "http")).to eq("port" => 4000)

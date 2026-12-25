@@ -44,7 +44,8 @@ module Aethorify
 
             class << self
               # @param line [String]
-              # @return [Capabilities::Automation::LefthookGithubActions::Actions::Candidate, nil] nil for lines that are not remote, release-pinned actions
+              # @return [Capabilities::Automation::LefthookGithubActions::Actions::Candidate, nil] nil for lines that
+              #   are not remote, release-pinned actions
               def parse(line)
                 match = line.match(Capabilities::Automation::LefthookGithubActions::Actions::Candidate::USES_LINE)
                 return unless match

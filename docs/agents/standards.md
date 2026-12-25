@@ -8,7 +8,7 @@ is in [`../architecture.md`](../architecture.md); the task checklists are in [`.
 - RuboCop and Reek run at their **default strict configuration**. Fix an offense in the code or the
   spec. Never relax a cop in `.rubocop.yml` or `.reek.yml`, and never add `# rubocop:disable` or
   `# :reek:`. The gem has none today.
-- Run Reek with a path: `bundle exec reek lib spec dev`. Without one it reads stdin and checks nothing.
+- Run Reek with a path: `bundle exec reek .`. Without one it reads stdin and checks nothing.
 - One concern per class and per method. If a method needs a comment to separate two parts, split it.
 - Public methods and classes carry a YARD comment with `@param`, `@return` and `@raise` when they apply.
 - `# frozen_string_literal: true` on every Ruby file.

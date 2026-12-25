@@ -1,0 +1,31 @@
+# GitHub Dependabot configuration
+# Dependabot opens pull requests for security updates only (`open-pull-requests-limit: 0` turns the version
+# updates off). The operator brings the other updates into their own pull request (`bundle update`, and the
+# commit SHA of an action with its release in the comment), so a dependency bump lands with the change that needs
+# it and not as a stream of separate pull requests. Dependabot cannot be triggered by a pull request, only by a
+# schedule, which is why the version updates are off and not conditional.
+# https://docs.github.com/en/code-security/dependabot
+
+version: 2
+updates:
+  # Ruby gem dependencies
+  - package-ecosystem: "bundler"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  # GitHub Actions used by the workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "chore"
+      include: "scope"

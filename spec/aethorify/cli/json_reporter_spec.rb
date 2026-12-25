@@ -82,9 +82,9 @@ RSpec.describe Aethorify::CLI::JsonReporter do
     it "lists the files an adapter kept that lack what the others use" do
       reporter.gaps("api_docs/rswag_scalar", [gap])
       reporter.ok("Dry-run complete")
-      expect(document["gaps"]).to eq(
-        [{ "adapter" => "api_docs/rswag_scalar", "path" => "spec/swagger_helper.rb", "missing" => %w[OpenapiComponents] }],
-      )
+      expect(document["gaps"]).to eq([
+        { "adapter" => "api_docs/rswag_scalar", "path" => gap.path, "missing" => %w[OpenapiComponents] },
+      ])
     end
 
     it "is empty when no adapter kept such a file" do

@@ -5,7 +5,8 @@ module Aethorify
     module Endpoint
       # The rswag operations of a request spec, as Ruby source: one per action.
       class RequestSpecOperations
-        # @param names [Hash] `:class_name`, `:tag` (plural class name), `:singular`, `:plural` (humanized) and `:type` (JSON:API type)
+        # @param names [Hash] `:class_name`, `:tag` (plural class name), `:singular`, `:plural` (humanized) and
+        #   `:type` (JSON:API type)
         # @param factory [String] the factory, as Ruby source (`:order`)
         # @param valid_attributes [String] Ruby source of attributes that create a valid record
         def initialize(names, factory, valid_attributes)

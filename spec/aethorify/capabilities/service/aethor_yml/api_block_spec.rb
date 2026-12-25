@@ -18,6 +18,18 @@ RSpec.describe Aethorify::Capabilities::Service::AethorYml::ApiBlock do
   end
 
   describe "#apply" do
+    let(:preserved) do
+      <<~YAML
+        spec:
+          api:
+            openapi: /api-docs/v1/swagger.yaml
+            # keep
+            custom: 1
+          database:
+            engine: none
+      YAML
+    end
+
     it "writes only openapi for one version" do
       expect(apply(minimal, "v1")).to end_with("  api:\n    openapi: /api-docs/v1/swagger.yaml\n")
     end
@@ -56,9 +68,7 @@ RSpec.describe Aethorify::Capabilities::Service::AethorYml::ApiBlock do
 
     it "keeps the other keys of an api block the operator extended" do
       body = "spec:\n  api:\n    # keep\n    custom: 1\n    openapi: /old\n  database:\n    engine: none\n"
-      expect(apply(body, "v1")).to eq(
-        "spec:\n  api:\n    openapi: /api-docs/v1/swagger.yaml\n    # keep\n    custom: 1\n  database:\n    engine: none\n"
-      )
+      expect(apply(body, "v1")).to eq(preserved)
     end
 
     context "when a list sits at the indent of its key" do

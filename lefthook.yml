@@ -1,11 +1,15 @@
-# Lefthook configuration for security and quality checks
+# Lefthook configuration for quality and security checks
 # https://github.com/evilmartians/lefthook
 #
-# pre-commit -> fast feedback, scoped ONLY to the staged/modified files.
-# pre-push   -> broader guarantees, scoped to the WHOLE project.
+# pre-commit -> fast feedback, scoped to the staged files.
+# pre-push   -> the checks of the whole project. RuboCop runs only its safety and correctness
+#               departments here; the full run is on pre-commit (staged files) and in CI.
 #
-# Gem-scoped (no Rails container helpers).
+# Dependency vulnerabilities are covered by bundler-audit. Brakeman is not used: this is a plain gem
+# (its templates are Rails code, checked in the generated apps).
 # Prefer `bundle exec` so hooks work without a global gem install.
+#
+# Install the hooks once with `bundle exec lefthook install`.
 
 pre-commit:
   parallel: true
@@ -31,3 +35,9 @@ pre-push:
 
     rubocop-security:
       run: bundle exec rubocop --only ThreadSafety,Security,Performance,Naming,Bundler,Gemspec,Rake
+
+    reek:
+      run: bundle exec reek .
+
+    bundler-audit:
+      run: bundle exec bundle-audit check --update

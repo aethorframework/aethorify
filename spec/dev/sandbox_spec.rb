@@ -22,9 +22,9 @@ RSpec.describe Dev::Sandbox do
 
     it "installs the gem in the sandbox" do
       sandbox.call([])
-      expect(runner)
-        .to have_received(:capture)
-        .with(RbConfig.ruby, "-S", "gem", "install", package, "--no-document", "--silent", chdir: root, env: sandbox.env)
+      expect(runner).to have_received(:capture).with(
+        RbConfig.ruby, "-S", "gem", "install", package, "--no-document", "--silent", chdir: root, env: sandbox.env
+      )
     end
 
     it "only installs without arguments" do
@@ -81,6 +81,21 @@ RSpec.describe Dev::Sandbox do
 
       def kit_package = File.join(home, "dependencies", "aethor-cli-kit.gem")
 
+      def build_params
+        [
+          RbConfig.ruby,
+          "-S",
+          "gem",
+          "build",
+          "aethor-cli-kit.gemspec",
+          "--silent",
+          "--output",
+          kit_package,
+          chdir: kit,
+          env: {},
+        ]
+      end
+
       before do
         FileUtils.mkdir_p(kit)
         FileUtils.touch(File.join(kit, "aethor-cli-kit.gemspec"))
@@ -93,9 +108,7 @@ RSpec.describe Dev::Sandbox do
 
       it "builds the dependency from its checkout" do
         sandbox.build
-        expect(runner).to have_received(:capture).with(
-          RbConfig.ruby, "-S", "gem", "build", "aethor-cli-kit.gemspec", "--silent", "--output", kit_package, chdir: kit, env: {}
-        )
+        expect(runner).to have_received(:capture).with(*build_params)
       end
 
       it "installs the dependency in the sandbox gems" do
