@@ -1,5 +1,20 @@
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-27
+
+### Changed
+
+- The development image's start script is `bin/entrypoint.dev`, in place of `bin/docker-entrypoint.dev`;
+  `Dockerfile.dev` stays as it is and starts the new path. The `aethor.yml` schema accepts `spec.build.file` and
+  `spec.build.target`, and keeps `spec.build.dockerfile` as deprecated.
+
+### Migration
+
+An app set up by 0.9.0 or earlier starts `bin/docker-entrypoint.dev`. `init` removes it, writes
+`bin/entrypoint.dev` and updates `Dockerfile.dev` while the app never changed that file. When it changed it, `init`
+keeps the earlier script while `Dockerfile.dev` still starts it; point `Dockerfile.dev` at `bin/entrypoint.dev`
+and the next `init` removes it. `aethor migrate` renames `spec.build.dockerfile` of the app's `aethor.yml`.
+
 ## [0.9.0] - 2026-12-25
 
 ### Changed

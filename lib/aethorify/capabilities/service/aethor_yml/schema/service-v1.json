@@ -41,10 +41,20 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "dockerfile": {
-              "description": "Development image, relative to the repository root.",
+            "file": {
+              "description": "Development image, relative to the repository root. When omitted: Dockerfile.dev, else the first of Containerfile.dev, dev.dockerfile and dev.containerfile the repository has.",
               "type": "string",
               "default": "Dockerfile.dev"
+            },
+            "dockerfile": {
+              "description": "Deprecated: the name of file in earlier releases.",
+              "type": "string",
+              "deprecated": true
+            },
+            "target": {
+              "description": "The stage of a multi-stage image to build; the last one when omitted.",
+              "type": "string",
+              "minLength": 1
             },
             "workdir": {
               "description": "Where the checkout is mounted in the container.",

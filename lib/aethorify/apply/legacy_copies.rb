@@ -20,6 +20,8 @@ module Aethorify
       NEEDS = {
         "app/operations/operation_context.rb" => %w[app/operations/application_organizer.rb OperationContext],
         "spec/operations/operation_context_spec.rb" => %w[app/operations/application_organizer.rb OperationContext],
+        # The start script of earlier versions, while a Dockerfile.dev the app changed still starts it.
+        "bin/docker-entrypoint.dev" => %w[Dockerfile.dev docker-entrypoint.dev],
       }.freeze
 
       class << self
