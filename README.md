@@ -83,7 +83,7 @@ Active Storage stays. The options are checked against the installed Rails, and `
 
 | Capability | Adapter | What it adds |
 |---|---|---|
-| `container` | `docker` | `Dockerfile.dev`, `bin/docker-entrypoint.dev`, `docs/containers.md`, and scripts that run the app and its specs in the Compose app service (or on the host with `DATABASE_URL` when none runs) |
+| `container` | `docker` | `Dockerfile.dev`, `bin/entrypoint.dev`, `docs/containers.md`, and scripts that run the app and its specs in the Compose app service (or on the host with `DATABASE_URL` when none runs) |
 | `ruby` | `mise` | `mise.toml`, a Gemfile that reads the Ruby version from `.ruby-version`, and the production `Dockerfile` with the version Rails baked into `ARG RUBY_VERSION` removed so the build takes it from `.ruby-version`. It never writes `.ruby-version` |
 | `quality` | `rspec_rubocop` | The RSpec harness (`rspec-rails`, and `factory_bot_rails` as the only source of test data, with a spec that lints every factory), RuboCop and Reek configuration, SimpleCov, and the quality gems (`brakeman`, `bundler-audit`, `reek`, `rubocop-*`, `vcr`, `webmock`) |
 | `guides` | `agents` | `README.md` (in place of the stub Rails writes; a README you wrote is kept), `AGENTS.md`, `docs/architecture.md`, `docs/agents/standards.md`, `docs/workflows/` |

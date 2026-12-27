@@ -45,6 +45,11 @@ RSpec.describe Aethorify::Capabilities::Container::Docker::Adapter do
       expect(File.read(dockerfile_dev)).not_to include("--mount=type=secret")
     end
 
+    it "starts the image with bin/entrypoint.dev" do
+      adapter.apply
+      expect(File.read(dockerfile_dev)).to include('ENTRYPOINT ["/rails/bin/entrypoint.dev"]')
+    end
+
     it "leaves the files Rails generates to Rails" do
       adapter.apply
       %w[Dockerfile bin/docker-entrypoint .dockerignore config/database.yml].each do |name|

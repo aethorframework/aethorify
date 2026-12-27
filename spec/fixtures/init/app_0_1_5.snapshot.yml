@@ -22,7 +22,7 @@ files:
     sha256: dc3d2eefcc33493cda7cf2f95fe9048968ddb61bc6a153fe8594740c3743efe5
     executable: false
   Dockerfile.dev:
-    sha256: c959882ac65e3637848f43bf979ec5f3157f8842be0282cb7831224b06cd763a
+    sha256: 3126f1096062f8cd94f33cad807e180b1ea59ee023b43c272264ee705abd85c0
     executable: false
   Gemfile:
     sha256: '007490142a83360ee067b1b75aca4091b450f738aeaa5616f5f5340274dc166c'
@@ -45,7 +45,7 @@ files:
   app/operations/application_organizer.rb:
     sha256: b6c4a3f66252d95ad1f00b5c35854c9d349572aaff252039bf41424bbfe31205
     executable: false
-  bin/docker-entrypoint.dev:
+  bin/entrypoint.dev:
     sha256: edb565ff5ce7d42c3bcf037f8374d2583dca2e6ded886c345e69557023264fe7
     executable: true
   config/application.rb:
@@ -61,13 +61,13 @@ files:
     sha256: 52a1feeb5f9ce40d009db5da485845c99564721b1177db97222d479fe09fe014
     executable: false
   docs/agents/standards.md:
-    sha256: 3542bbab22829d0bf61677de810687bde25e40d4cc831a474f39905a374811c8
+    sha256: 1c7419e770d5f478344783b4f9a280e949325b26a03206b4195102eedd767622
     executable: false
   docs/architecture.md:
     sha256: 9c336f292e7bb1d48c4474555b227f31e63baefddcae1631a1971be4de8830b1
     executable: false
   docs/containers.md:
-    sha256: 9ebd5fe758562db7d44d87a2bac223b21a9ea423be22635ea886f46b9f87d1d8
+    sha256: 261de0d0022079a071146eefff66cc4ff47c4d4473979e636951fd7690c72d79
     executable: false
   docs/workflows/README.md:
     sha256: 8ab13994a8deb589a3a620ecf6810f35054af5d3a2679cd24aef9c3dc27eb7b2
@@ -125,11 +125,12 @@ files:
     executable: false
 report:
 - "         run  Standardizing container/docker"
+- "          ok  Removed bin/docker-entrypoint.dev"
 - "          ok  Updated script/helpers/compose_app.sh"
 - "          ok  Updated script/helpers/container_rspec.sh"
-- "        skip  Unchanged Dockerfile.dev"
-- "        skip  Unchanged bin/docker-entrypoint.dev"
-- "        skip  Unchanged docs/containers.md"
+- "          ok  Updated Dockerfile.dev"
+- "          ok  Updated bin/entrypoint.dev"
+- "          ok  Updated docs/containers.md"
 - "        skip  Skipping ruby/mise (already present)"
 - "         run  Standardizing quality/rspec_rubocop"
 - "          ok  Updated script/helpers/unit_tests.sh"

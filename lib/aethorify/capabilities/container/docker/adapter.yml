@@ -15,8 +15,8 @@ files:
 - path: Dockerfile.dev
   source: Dockerfile.dev.erb
   force: skip_existing
-- path: bin/docker-entrypoint.dev
-  source: bin/docker-entrypoint.dev
+- path: bin/entrypoint.dev
+  source: bin/entrypoint.dev
   force: convention
   executable: true
 - path: docs/containers.md

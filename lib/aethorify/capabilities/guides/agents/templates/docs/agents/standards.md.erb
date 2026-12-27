@@ -60,7 +60,7 @@ on network `<%= workspace_name %>`), or `DATABASE_URL` set on the host to a Post
 With neither, the helpers skip RSpec with a notice. Do not document Redis, message brokers, or cloud
 keys until the Gemfile and deployment contract require them.
 
-`bin/docker-entrypoint.dev` follows the container boot contract; it is not required to duplicate
+`bin/entrypoint.dev` follows the container boot contract; it is not required to duplicate
 the full helper header unless you are intentionally aligning it.
 
 ---

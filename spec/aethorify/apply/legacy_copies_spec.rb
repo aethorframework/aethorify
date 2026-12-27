@@ -65,6 +65,30 @@ RSpec.describe Aethorify::Apply::LegacyCopies do
       expect(remove.first.verbose_message(changed_label: "Updated")).to eq(["ok", "Removed #{copy.path}"])
     end
 
+    context "with the start script of earlier versions" do
+      def remove_script
+        described_class
+          .new(root, {})
+          .remove(context, [Aethorify::Apply::FileHistory.entry("bin/docker-entrypoint.dev")])
+      end
+
+      before do
+        write("bin/docker-entrypoint.dev", "#!/bin/bash -e\n")
+      end
+
+      it "keeps it while a Dockerfile.dev the app changed starts it" do
+        write("Dockerfile.dev", "FROM ruby\nENTRYPOINT [\"/rails/bin/docker-entrypoint.dev\"]\n")
+        remove_script
+        expect(File).to exist(File.join(root, "bin/docker-entrypoint.dev"))
+      end
+
+      it "removes it once Dockerfile.dev starts another script" do
+        write("Dockerfile.dev", "FROM ruby\nENTRYPOINT [\"/rails/bin/entrypoint.dev\"]\n")
+        remove_script
+        expect(File).not_to exist(File.join(root, "bin/docker-entrypoint.dev"))
+      end
+    end
+
     context "with a dry run" do
       let(:mode) { :dry_run }
 
