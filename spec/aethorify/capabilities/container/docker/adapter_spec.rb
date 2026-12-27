@@ -64,4 +64,34 @@ RSpec.describe Aethorify::Capabilities::Container::Docker::Adapter do
       expect(File.read(dockerfile_dev)).to eq(custom)
     end
   end
+
+  describe "#standing_warnings" do
+    let(:script) { File.join(root, "bin/docker-entrypoint.dev") }
+
+    before do
+      FileUtils.mkdir_p(File.join(root, "bin"))
+      File.write(script, "#!/bin/bash -e\n")
+    end
+
+    context "when a Dockerfile.dev the app changed still starts the earlier script" do
+      before do
+        File.write(dockerfile_dev, "FROM ruby\nENTRYPOINT [\"/rails/bin/docker-entrypoint.dev\"]\n")
+      end
+
+      it "says it keeps the script and how to let it go" do
+        expect(adapter.standing_warnings)
+          .to include(start_with("Kept bin/docker-entrypoint.dev: Dockerfile.dev still starts it"))
+      end
+    end
+
+    context "when Dockerfile.dev starts the script of this version" do
+      before do
+        File.write(dockerfile_dev, "FROM ruby\nENTRYPOINT [\"/rails/bin/entrypoint.dev\"]\n")
+      end
+
+      it "says nothing about it" do
+        expect(adapter.standing_warnings).to be_empty
+      end
+    end
+  end
 end

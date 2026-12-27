@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-27
+
+### Fixed
+
+- `init` says, on every run, when it keeps `bin/docker-entrypoint.dev` because a `Dockerfile.dev` the app changed
+  still starts it, and how to let it go (point the `ENTRYPOINT` at `/rails/bin/entrypoint.dev` and run `init`
+  again). It kept the script silently.
+
 ## [0.10.0] - 2026-12-27
 
 ### Changed
